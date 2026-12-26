@@ -1,5 +1,11 @@
 # Änderungen am Sternenentdecker
 
+## Version 1.12
+26. Dezember 2026, Kompass beim Ziel
+
+- Neu: Öffnest du ein Ziel, steht ganz oben, in welcher Richtung und wie hoch es zu finden ist.
+- Neu: Auf dem Handy zeigt dir ein kleiner Kompass, wohin du dich drehen musst.
+
 ## Version 1.10
 26. Dezember 2026, Rundgang vervollständigt
 
