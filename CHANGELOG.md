@@ -1,5 +1,11 @@
 # Änderungen am Sternenentdecker
 
+## Version 1.9
+26. Dezember 2026, Rundgang zum Mittippen
+
+- Neu: Der Rundgang zeigt jetzt auch die Wege zwischen den Bereichen. Du tippst selbst auf die hervorgehobenen Stellen, zum Beispiel vom Ziel zum Himmel.
+- Neu: Der Bereich „Termine“ ist mit dabei.
+
 ## Version 1.8
 26. Dezember 2026, Rundgang und Hilfe
 
