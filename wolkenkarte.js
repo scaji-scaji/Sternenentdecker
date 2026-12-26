@@ -34,7 +34,8 @@ function weich(w,sp,ze){const F=12,B=(sp-1)*F,H=(ze-1)*F,c=neueFlaeche(B,H),x=c.
  for(let j=0;j<H;j++)for(let i=0;i<B;i++){const u=(i+.5)/F,v=(j+.5)/F,x0=Math.floor(u),y0=Math.floor(v),gx=g(u-x0),gy=g(v-y0);let s=0,n=0;
   for(let b=0;b<4;b++)for(let a=0;a<4;a++){const q=w[Math.max(0,Math.min(ze-1,y0+b-1))*sp+Math.max(0,Math.min(sp-1,x0+a-1))];if(Number.isFinite(q)){s+=q*gx[a]*gy[b];n+=gx[a]*gy[b]}}
   d.data.fill(255,(j*B+i)*4,(j*B+i)*4+3);d.data[(j*B+i)*4+3]=n?s/n*2.55:0}x.putImageData(d,0,0);return c}
-function wertAmOrt(b){const[w,su,o,no]=k.q.grenzen,x=Math.floor((k.lon-w)/(o-w)*b.width),y=Math.floor((no-k.lat)/(no-su)*b.height),d=b.getContext('2d').getImageData(x-1,y-1,3,3).data;let s=0;for(let i=3;i<36;i+=4)s+=d[i];return Math.round(s/9/2.55)}
+function wertAmOrt(b){return b.wert??=misst(b)}
+function misst(b){const[w,su,o,no]=k.q.grenzen,x=Math.floor((k.lon-w)/(o-w)*b.width),y=Math.floor((no-k.lat)/(no-su)*b.height),d=b.getContext('2d').getImageData(x-1,y-1,3,3).data;let s=0;for(let i=3;i<36;i+=4)s+=d[i];return Math.round(s/9/2.55)}
 
 // ---- Grundkarte: Küsten, Grenzen, Flüsse, Orte ----
 async function ladeKarte(){return karte??=await(await fetch('grundkarte.json')).json()}
@@ -72,11 +73,14 @@ function zeichne(){if(!dlg.open||!k?.q)return;const W=cv.clientWidth,H=cv.client
  let n=0;for(const[t,a,o]of karte?.orte||[]){if(n>=11)break;const x=X(kmX(o)),y=Y(kmY(a));if(x<0||x>W||y<0||y>H||Math.hypot(x-mx,y-my)<24)continue;if(text(t,x,y-8,13)){punkt(x,y,2.5,f('--ink'));n++}}}
 
 // ---- Zeit ----
-function zeige(i){k.i=Math.max(0,Math.min(k.q.stunden.length-1,i));const n=Math.round(k.i),t=k.q.stunden[n],b=k.q.bilder[n],c=b?wertAmOrt(b):null,satz=c==null?'wird geladen':`${wolkenwort(c)}, ${c} % Wolken`;
+// Der Dienst liefert volle Stunden (weit im Voraus alle drei). Dazwischen wird überblendet, der Regler springt in halben Stunden.
+const HALB=30*MIN,zeitBei=i=>{const l=k.q.stunden,a=Math.floor(i);return l[a]+(i-a)*((l[a+1]??l[a])-l[a])};
+function stelleVon(t){const l=k.q.stunden;let a=0;while(a<l.length-2&&l[a+1]<=t)a++;return l.length<2?0:Math.max(0,Math.min(l.length-1,a+(t-l[a])/(l[a+1]-l[a])))}
+function zeige(i){k.i=Math.max(0,Math.min(k.q.stunden.length-1,i));const l=k.q.stunden,n=Math.round((zeitBei(k.i)-l[0])/HALB),t=l[0]+n*HALB,j=stelleVon(t),a=Math.floor(j),b1=k.q.bilder[a],b2=j>a?k.q.bilder[a+1]:b1,c=b1&&b2?Math.round(wertAmOrt(b1)*(1-j+a)+wertAmOrt(b2)*(j-a)):null,satz=c==null?'wird geladen':`${wolkenwort(c)}, ${c} % Wolken`;
  regler.value=n;regler.setAttribute('aria-valuetext',uhr(t)+' Uhr');$('wUhr').textContent=uhr(t)+' Uhr';$('wHier').textContent=satz;cv.setAttribute('aria-label',`Wolkenkarte rund um ${k.name}, ${uhr(t)} Uhr. Am Ort ${satz}. Ziehen verschiebt, zwei Finger zoomen.`);male()}
 function halt(){if(lauf)cancelAnimationFrame(lauf);lauf=0;knopf.textContent='Abspielen'}
-function spiele(){if(lauf){halt();return zeige(Math.round(k.i))}if(k.i>=k.q.stunden.length-1)zeige(0);knopf.textContent='Anhalten';let alt=performance.now();
- const schritt=t=>{const i=Math.floor(k.i),bereit=k.q.bilder[i]&&(k.q.bilder[i+1]||i+1>=k.q.stunden.length);if(bereit)zeige(k.i+Math.min(100,t-alt)/900);alt=t;if(k.i>=k.q.stunden.length-1)return halt();lauf=requestAnimationFrame(schritt)};lauf=requestAnimationFrame(schritt)}
+function spiele(){if(lauf){halt();return zeige(stelleVon(k.q.stunden[0]+regler.value*HALB))}if(k.i>=k.q.stunden.length-1)zeige(0);knopf.textContent='Anhalten';let alt=performance.now();
+ const schritt=t=>{const i=Math.floor(k.i),bereit=k.q.bilder[i]&&(k.q.bilder[i+1]||i+1>=k.q.stunden.length);if(bereit)zeige(stelleVon(zeitBei(k.i)+Math.min(100,t-alt)/900*STD));alt=t;if(k.i>=k.q.stunden.length-1)return halt();lauf=requestAnimationFrame(schritt)};lauf=requestAnimationFrame(schritt)}
 // Läuft die Nacht schon, beginnt die Karte jetzt, sonst sobald es dunkel ist
 function anfang(N,l){const jetzt=Date.now(),t=jetzt>N.von&&jetzt<N.bis?jetzt:N.dunkelVon??N.su+STD;return l.reduce((a,x,i)=>Math.abs(x-t)<Math.abs(l[a]-t)?i:a,0)}
 
@@ -85,8 +89,8 @@ async function hole(){const mein=++nr,dies=k,weg=()=>mein!==nr||!dlg.open;halt()
   try{q=await feineQuelle(dies.N);if(q){i=anfang(dies.N,q.stunden);q.bilder[i]=await q.holen(i)}}catch{q=null}
   if(weg())return;if(!q){q=await groberErsatz(dies.N);i=anfang(dies.N,q.stunden)}
   const g=await grund;if(weg())return;dies.q=q;if(g)dies.pfade=Object.fromEntries(['kueste','grenze','land','fluss','see'].map(n=>[n,linien(g[n])]));
-  $('wStatus').hidden=true;$('wInhalt').hidden=false;regler.max=q.stunden.length-1;
-  $('wQuelle').innerHTML=(dies.n>3?'So weit im Voraus ist die Karte nur eine Tendenz. ':'')+(q.quelle==='raster'?'Vereinfachte Karte in groben Schritten von rund 25 km, kleine Lücken fehlen. Stand: '+uhr(q.stand)+' Uhr, Daten: <a href="https://open-meteo.com/">Open-Meteo</a>.':`Vorhersage von ${uhr(q.stand)} Uhr, Raster rund ${q.quelle==='d2'?2:7} km. Daten: <a href="https://www.dwd.de/">Deutscher Wetterdienst</a>.`);
+  $('wStatus').hidden=true;$('wInhalt').hidden=false;regler.max=Math.round((q.stunden.at(-1)-q.stunden[0])/HALB);
+  $('wQuelle').innerHTML=(dies.n>3?'So weit im Voraus ist die Karte nur eine Tendenz. ':'')+(q.quelle==='raster'?'Vereinfachte Karte in groben Schritten von rund 25 km, kleine Lücken fehlen. Stand: '+uhr(q.stand)+' Uhr, Daten: <a href="https://open-meteo.com/">Open-Meteo</a>.':`Vorhersage von ${uhr(q.stand)} Uhr, Raster rund ${q.quelle==='d2'?2:7} km. Daten: <a href="https://www.dwd.de/">Deutscher Wetterdienst</a>.`)+' Zeiten zwischen den Vorhersagen sind berechnet.';
   zeige(i);
   // Die übrigen Stunden im Hintergrund, die nächsten zuerst
   if(q.holen)for(const j of q.stunden.map((_,j)=>j).filter(j=>j!==i).sort((a,b)=>Math.abs(a-i)-Math.abs(b-i)))q.holen(j).catch(()=>q.holen(j)).then(b=>{q.bilder[j]=b;if(!weg()&&Math.abs(k.i-j)<1)lauf?male():zeige(k.i)}).catch(()=>{if(!weg()){// Fehlende Stunde: Nachbarbild zeigen
@@ -107,7 +111,7 @@ cv.addEventListener('wheel',e=>{e.preventDefault();if(k?.q)zoome(Math.exp(-e.del
 cv.addEventListener('dblclick',e=>k?.q&&zoome(1.8,...stelle(e)));
 cv.addEventListener('keydown',e=>{const r={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!k?.q)return;if(r){s.x+=r[0]*s.km*.12;s.y+=r[1]*s.km*.12;male()}else if(e.key==='+')zoome(1.5);else if(e.key==='-')zoome(1/1.5);else return;e.preventDefault()});
 $('wNah').onclick=()=>zoome(1.6);$('wWeit').onclick=()=>zoome(1/1.6);$('wMitte').onclick=()=>{s={x:0,y:0,km:START_KM};male()};
-$('wolkenAuf').onclick=oeffne;$('wZu').onclick=()=>dlg.close();$('wNochmal').onclick=hole;knopf.onclick=spiele;regler.oninput=()=>{halt();zeige(+regler.value)};
+$('wolkenAuf').onclick=oeffne;$('wZu').onclick=()=>dlg.close();$('wNochmal').onclick=hole;knopf.onclick=spiele;regler.oninput=()=>{halt();zeige(stelleVon(k.q.stunden[0]+regler.value*HALB))};
 dlg.addEventListener('close',()=>{nr++;halt();finger.clear();if(k)k.q=null});new ResizeObserver(male).observe(cv);document.fonts?.ready.then(male);
 window.Wolkenkarte={neuMalen:male};
 }

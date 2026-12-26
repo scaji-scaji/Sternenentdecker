@@ -1,5 +1,10 @@
 # Änderungen am Sternenentdecker
 
+## Version 1.5
+26. Dezember 2026, Halbe Stunden
+
+- Neu: Die Uhrzeit der Wolkenkarte lässt sich in Schritten von 30 Minuten einstellen. Der Wetterdienst liefert volle Stunden, die Zeiten dazwischen berechnet die App.
+
 ## Version 1.4
 26. Dezember 2026, Feinere Wolkenkarte
 
