@@ -1,5 +1,11 @@
 # Änderungen am Sternenentdecker
 
+## Version 1.3
+26. Dezember 2026, Wolkenkarte
+
+- Neu: „Wolkenkarte“ unter „Licht und Wolken in dieser Nacht“ zeigt die vorhergesagten Wolken rund um deinen Ort.
+- Neu: Du kannst die Nacht Stunde für Stunde durchgehen oder abspielen und siehst, wann eine Lücke zu dir zieht.
+
 ## Version 1.2
 26. Dezember 2026, Bessere Wolkenvorhersage
 

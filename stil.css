@@ -163,3 +163,6 @@ body>.kopf{position:sticky;top:0;z-index:4;background:var(--bg);padding-block:8p
 /* Blickfeld */
 #infoFeld{display:block;min-height:44px;margin:-4px auto 8px}#blickfeld select{width:100%;margin-bottom:14px}#blickfeld figure{margin:0 0 14px}#blickfeld figure svg{display:block;width:min(100%,290px,42dvh);margin:0 auto 8px}#fWege button{font-size:15px;padding:0 12px}#fWerte{margin-top:14px}
 .kreis{fill:none;stroke:var(--leise);stroke-width:1;opacity:.75}.kreis.an{stroke:var(--akzent);stroke-width:2.4;opacity:1}.umriss{fill:var(--mond);fill-opacity:.22;stroke:var(--mond);stroke-width:1.4;stroke-dasharray:4 2.5}#fEigen{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}#blickfeld .feld{margin-top:10px}#blickfeld #fTel{margin-bottom:14px}
+/* Wolkenkarte */
+#wolkenAuf{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;max-width:460px;margin:12px 0 10px;border-color:var(--akzent)}#wolkenAuf svg{width:24px;height:24px;fill:none;stroke:var(--akzent);stroke-width:1.8;stroke-linejoin:round}
+#wolkenkarte h2{margin-bottom:4px}#wStatus{margin:18px 0 14px}#wBild{display:block;width:min(100%,max(220px,calc((94dvh - 330px)/1.2)));margin:12px auto 4px;border-radius:14px}#wUhr{font:600 28px/1.1 "Josefin Sans",sans-serif}#wHier{color:var(--leise)}
