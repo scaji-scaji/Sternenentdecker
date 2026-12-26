@@ -1,5 +1,12 @@
 # Änderungen am Sternenentdecker
 
+## Version 1.7
+26. Dezember 2026, Filter für Ziele
+
+- Neu: „Filter“ unter „Heute“ zeigt nur die Ziele, die du suchst: nach Art, Helligkeit, Himmelsrichtung und Mindesthöhe.
+- Neu: Mit Richtung oder Höhe siehst du gleich die Uhrzeiten, zu denen ein Ziel dort steht.
+- Geändert: Die Auswahl nach Art steht jetzt mit im Filter.
+
 ## Version 1.6
 26. Dezember 2026, Am Teleskop
 

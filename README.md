@@ -9,7 +9,7 @@ Die App braucht keine Anmeldung. Orte, Ausrüstung und Notizen bleiben im Speich
 Reines HTML, CSS und JavaScript ohne Bauschritt. Zum Ausprobieren im Ordner `python3 -m http.server` starten und `http://localhost:8000` öffnen. GPS und Bewegungssensoren brauchen `https` oder `localhost`.
 
 - `rechnen.js`: Astronomie, `daten.js`, `objekte.js`, `hintergrund.js`: Sterne, Objekte, Texte
-- `app.js`: Oberfläche, Himmelskarte, Wolken, `plan.js`: Planung, `info.js`: Infobox, `suchen.js`: Aufsuchkarte
+- `app.js`: Oberfläche, Himmelskarte, Wolken, `plan.js`: Planung, `info.js`: Infobox, `suchen.js`: Aufsuchkarte, `filter.js`: Filter für Ziele
 - `orte.js`, `fotos.js`: Orte und Einrichtung, `ausruestung.js`, `geraete.js`: Ausrüstung, `blickfeld.js`: Okulare vergleichen, `wolkenkarte.js`: Wolkenkarte, `grundkarte.json`: Küsten, Grenzen, Flüsse und Orte dafür, `tagebuch.js`: Notizen
 - `bewegung.js`: Karte folgt dem Handy, `teleskop.js`: Handy auf dem Rohr zeigt den Weg zum Ziel, `zurueck.js`: Zurück-Geste, `stand.js`: zuletzt geöffnete Stelle, `sicherung.js`: Sicherung
 
