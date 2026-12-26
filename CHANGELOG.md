@@ -1,5 +1,12 @@
 # Änderungen am Sternenentdecker
 
+## Version 1.4
+26. Dezember 2026, Feinere Wolkenkarte
+
+- Neu: Die Wolkenkarte zeigt die Wolken jetzt rund zehnmal feiner, direkt aus der Vorhersage des Deutschen Wetterdienstes.
+- Neu: Du kannst die Karte verschieben und zoomen, mit zwei Fingern oder den Knöpfen + und −.
+- Neu: Küsten, Grenzen, Flüsse und mehr Orte helfen beim Zurechtfinden. Beim Abspielen ziehen die Wolken fließend weiter.
+
 ## Version 1.3
 26. Dezember 2026, Wolkenkarte
 

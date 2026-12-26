@@ -1,0 +1,44 @@
+name: Wolkenbilder
+# Lädt alle drei Stunden die Wolkenvorhersage des Deutschen Wetterdienstes und legt sie als kleine Bilder
+# in den Zweig „wolkenbilder“. Die Website liest sie dort. Der Zweig enthält immer nur den neuesten Stand.
+on:
+  schedule:
+    - cron: '27 1-22/3 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [werkzeug/wolkenbilder.py, .github/workflows/wolkenbilder.yml]
+permissions:
+  contents: write
+  actions: write
+concurrency: wolkenbilder
+jobs:
+  bilder:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: pip install eccodes==2.51.0 eccodeslib==2.50.2.38 numpy==2.5.3 pillow==13.0.0 scipy==1.18.1
+      - name: Bisherigen Stand holen
+        run: |
+          mkdir ../bilder
+          if git fetch --depth=1 origin wolkenbilder; then git archive FETCH_HEAD | tar -x -C ../bilder; fi
+      - run: python werkzeug/wolkenbilder.py ../bilder
+      - name: Veröffentlichen
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd ../bilder
+          git init -q -b wolkenbilder
+          git add -A
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -q -m 'Wolkenbilder'
+          git push -q --force "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git" wolkenbilder
+      # GitHub schaltet Zeitpläne nach 60 Tagen ohne Änderungen ab. Das Einschalten setzt die Frist zurück.
+      - name: Zeitplan wach halten
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/wolkenbilder.yml/enable"
