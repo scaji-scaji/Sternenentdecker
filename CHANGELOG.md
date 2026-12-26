@@ -1,5 +1,12 @@
 # Änderungen am Sternenentdecker
 
+## Version 1.8
+26. Dezember 2026, Rundgang und Hilfe
+
+- Neu: Ein kurzer Rundgang zeigt in acht Schritten, wo du was findest.
+- Neu: „Häufige Fragen“ beantwortet, wie die Funktionen gedacht sind und was bei Problemen hilft.
+- Neu: „Begriffe von A bis Z“ erklärt Wörter wie Barlow-Linse, Bildfeld oder mag. Du kommst auch aus der Infobox und vom Okularvergleich dorthin.
+
 ## Version 1.7
 26. Dezember 2026, Filter für Ziele
 
