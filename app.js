@@ -95,7 +95,7 @@ const STERN3=STERNE.map(s=>[vek(s[0],s[1]),s[2],s[3]]),NAME3=STERNNAMEN.map(s=>[
 function karte(){const W=cv.clientWidth,H=cv.clientHeight,d=Math.min(2,devicePixelRatio||1);if(!W)return;if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=W*d;cv.height=H*d}cx.setTransform(d,0,0,d,0,0);
  const folge=z.blick,m=matrix(z.t),c=folge?folge.c:enu(z.az,z.hoehe),re=folge?folge.re:[Math.cos(z.az*RAD),-Math.sin(z.az*RAD),0],ob=folge?folge.ob:[-Math.sin(z.hoehe*RAD)*Math.sin(z.az*RAD),-Math.sin(z.hoehe*RAD)*Math.cos(z.az*RAD),Math.cos(z.hoehe*RAD)],S=H/1.5*z.zoom;
  const F={ink:farbe('ink'),leise:farbe('leise'),linie:farbe('linie'),mond:farbe('mond'),akz:farbe('akzent'),boden:farbe('boden')},rot=document.documentElement.classList.contains('rot');
- const pe=(e,min=-.3)=>{const k=e[0]*c[0]+e[1]*c[1]+e[2]*c[2];if(k<min&&min===-.3)return null;const f=2/(1+Math.max(k,-.98));return[W/2+S*f*(e[0]*re[0]+e[1]*re[1]),H/2-S*f*(e[0]*ob[0]+e[1]*ob[1]+e[2]*ob[2])]};
+ const pe=(e,min=-.3)=>{const k=e[0]*c[0]+e[1]*c[1]+e[2]*c[2];if(k<min&&min===-.3)return null;const f=2/(1+Math.max(k,-.98));return[W/2+S*f*(e[0]*re[0]+e[1]*re[1]+e[2]*re[2]),H/2-S*f*(e[0]*ob[0]+e[1]*ob[1]+e[2]*ob[2])]};
  const pv=v=>pe(enu(...hor(m,v))),drin=p=>p&&p[0]>-20&&p[0]<W+20&&p[1]>-20&&p[1]<H+20;
  const sonne=hor(m,koerper('Sun',z.t)),g=cx.createLinearGradient(0,0,0,H),tag=folge?0:Math.max(0,Math.min(1,(sonne[1]+14)/14));
  g.addColorStop(0,farbe('himmel1'));g.addColorStop(1,farbe('himmel2'));cx.fillStyle=g;cx.fillRect(0,0,W,H);

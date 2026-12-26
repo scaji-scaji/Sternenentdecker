@@ -1,5 +1,10 @@
 # Änderungen am Sternenentdecker
 
+## Version 1.12.1
+26. Dezember 2026, Himmelskarte bei schräg gehaltenem Handy
+
+- Behoben: „Handy folgen“ zeichnet den Himmel jetzt auch dann richtig, wenn du das Handy seitlich verkippst. Bisher standen Sterne und Ziele dann an der falschen Stelle, Pfeil und Gradangabe stimmten.
+
 ## Version 1.12
 26. Dezember 2026, Kompass beim Ziel
 
