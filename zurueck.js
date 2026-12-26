@@ -1,4 +1,4 @@
-// Zurück-Geste: schließt zuerst das oberste Fenster, dann „Handy folgen“, dann geht es zu „Heute“. Erst danach verlässt sie die App.
+// Zurück-Geste: beendet einen laufenden Rundgang, schließt sonst zuerst das oberste Fenster, dann „Handy folgen“, dann geht es zu „Heute“. Erst danach verlässt sie die App.
 // Für jede offene Ebene liegt ein Eintrag im Verlauf des Browsers. history.state.tiefe sagt, wie viele es sind.
 {
 let ebenen=[],unterwegs=false;
@@ -11,7 +11,7 @@ function abgleich(){lies();if(unterwegs)return;const soll=ebenen.length,ist=tief
  // Ohne vorherigen Fingertipp überspringt der Browser neue Einträge. Dann erst beim ersten Tipp anlegen.
  else if(soll>ist&&navigator.userActivation?.hasBeenActive!==false)for(let i=ist+1;i<=soll;i++)history.pushState({tiefe:i},'')}
 function schliesse(x){if(x==='bereich')App.ansicht('heute');else if(x==='folgt')Bewegung.stopp();else if(x.dispatchEvent(new Event('cancel',{cancelable:true})))x.close()}
-addEventListener('popstate',()=>{if(unterwegs){unterwegs=false;abgleich();return}lies();while(ebenen.length>tiefe())schliesse(ebenen.pop());abgleich()});
+addEventListener('popstate',()=>{if(unterwegs){unterwegs=false;abgleich();return}Rundgang.beende();lies();while(ebenen.length>tiefe())schliesse(ebenen.pop());abgleich()});
 const seh=new MutationObserver(abgleich);
 document.querySelectorAll('dialog').forEach(d=>seh.observe(d,{attributes:true,attributeFilter:['open']}));document.querySelectorAll('.ansicht').forEach(d=>seh.observe(d,{attributes:true,attributeFilter:['hidden']}));seh.observe(wurzel,{attributes:true,attributeFilter:['class']});
 document.addEventListener('click',()=>abgleich(),{capture:true,once:true});abgleich();

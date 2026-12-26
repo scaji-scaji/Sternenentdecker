@@ -68,7 +68,7 @@ function oeffne(id,n,von){const o=ALLE.find(x=>x.id===id);if(!o)return;n=n??App.
  ${o.bild?`<h3>Das siehst du in deinem ${teleskopName()}</h3><div class="ansehen">${erstes?skizze(erstes,zl[0].r?.best.t??t).replace('Skizze: Blick durchs Okular.','Skizze: '+esc(erstes.name)+' im Okular.'):''}<div><p>${esc(satz(BILD_DOBSON[id]))}</p></div></div>${zielListe(zl,n,id)}`:''}<h3>${o.bild?'So findest du das Sternbild':'Das siehst du in deinem '+teleskopName()}</h3><div class="ansehen">${o.bild?'':'<div>'+skizze(o,t)+'<button type="button" class="weg" id="infoFeld">Okulare vergleichen</button></div>'}<div><p>${esc(satz(sehen))}</p>${erwartung?`<p>${esc(erwartung)}</p>`:''}${stoer.length?`<p class="hinweis">${stoer.join(' ')}</p>`:''}</div></div>${id==='Jupiter'?jupitermonde(t):''}
  <h3>Das nimmst du dazu</h3><dl>${werkzeug(o).map(x=>`<dt>${x[0]}</dt><dd>${esc(x[1])}</dd>`).join('')}</dl><button type="button" class="weg" id="infoGeraete">Meine Ausrüstung ändern</button>
  <h3>Hintergrund</h3><p>${esc(o.bild?HINTER_BILD[id]:o.koerper?HINTER_PLANET[id]:h?h[2]:'')}</p>
- <h3>Auf einen Blick</h3><dl>${f.map(x=>`<dt>${x[0]}</dt><dd>${esc(x[1])}</dd>`).join('')}</dl>`;
+ <h3>Auf einen Blick</h3><dl>${f.map(x=>`<dt>${x[0]}</dt><dd>${esc(x[1])}</dd>`).join('')}</dl><button type="button" class="link begriffLink" data-hilfe="begriffe">Begriffe erklärt</button>`;
  const bk=document.getElementById('infoSuchen');bk.hidden=!karte;bk.onclick=()=>Suchen.oeffne(id,n);
  const am=document.getElementById('infoTeleskop');if(am)am.onclick=()=>Teleskop.oeffne(id);
  const vergleich=document.getElementById('infoFeld');if(vergleich)vergleich.onclick=()=>Blickfeld.oeffne(id,t);
