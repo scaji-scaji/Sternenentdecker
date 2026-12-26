@@ -1,5 +1,12 @@
 # Änderungen am Sternenentdecker
 
+## Version 1.2
+26. Dezember 2026, Bessere Wolkenvorhersage
+
+- Neu: Die Wolkenvorhersage kommt jetzt von Open-Meteo, mit feinerem Raster für die nächsten zwei Tage. Fällt der Dienst aus, springt Bright Sky ein.
+- Neu: Unter „Licht und Wolken in dieser Nacht“ siehst du hohe, mittlere und tiefe Wolken getrennt. Ziehen nur hohe Schleier durch, sagt dir das der Überblick.
+- Neu: Ein kurzer Hinweis erscheint, wenn Tau, Reif oder kräftige Böen zu erwarten sind.
+
 ## Version 1.1
 26. Dezember 2026, Blickfeld vergleichen
 

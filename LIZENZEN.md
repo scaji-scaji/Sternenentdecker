@@ -7,7 +7,7 @@
 | [GeoNames](https://www.geonames.org/), Postleitzahlen für DE, AT, CH, LU | `ortsliste.json`, gekürzt und gerundet | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de) |
 | Josefin Sans, Nunito Sans | `schrift/` | SIL Open Font License 1.1, Texte in `schrift/` |
 
-Die Wolkenvorhersage stammt vom Deutschen Wetterdienst und wird über [Bright Sky](https://brightsky.dev/) abgerufen.
+Die Wolkenvorhersage stammt vom Deutschen Wetterdienst und wird über [Open-Meteo](https://open-meteo.com/) abgerufen ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de), auf einzelne Werte gekürzt), bei einem Ausfall über [Bright Sky](https://brightsky.dev/). Open-Meteo ist nur für nicht-kommerzielle Nutzung kostenlos, also ohne Werbung und Abos.
 
 ## d3-celestial
 

@@ -9,17 +9,36 @@ let wetter=null,wetterZustand='laedt',liste=[];const beiAenderung=[];
 // ---- Wolken ----
 const wolke=ms=>{if(!wetter)return null;const i=Math.round((ms-wetter.start)/STD);const w=wetter.gesamt[i];return w==null?null:w};
 const wolkenwort=w=>w<20?'klar':w<45?'meist klar':w<75?'wechselnd bewölkt':'bewölkt';
-// Deutscher Wetterdienst über Bright Sky, direkt vom Gerät abgefragt. Die Lage geht nur auf 0,1 Grad (rund 10 km) gerundet hinaus.
+// Open-Meteo, ersatzweise Bright Sky, direkt vom Gerät abgefragt. Die Lage geht nur auf 0,1 Grad (rund 10 km) gerundet hinaus.
 const wetterOrt=p=>p.lat.toFixed(1)+'/'+p.lon.toFixed(1);let wetterNr=0;
+const WETTERFELDER={gesamt:['cloud_cover','cloud_cover'],tief:['cloud_cover_low'],mittel:['cloud_cover_mid'],hoch:['cloud_cover_high'],temp:['temperature_2m','temperature'],tau:['dew_point_2m','dew_point'],boe:['wind_gusts_10m','wind_gust_speed']};
+const QUELLEN={openmeteo:'<a href="https://open-meteo.com/">Open-Meteo</a>',brightsky:'<a href="https://brightsky.dev/">Bright Sky</a>'};
 function wetterAusSpeicher(){const w=merken.lies('wetter');wetter=platz!==START_ORT&&w&&w.ort===wetterOrt(platz)&&Array.isArray(w.gesamt)&&Number.isFinite(w.start)&&Date.now()-w.stand<3*TAG?w:null;wetterZustand='laedt'}
-async function ladeWetter(){const nr=++wetterNr,p=platz;if(p===START_ORT||wetter&&Date.now()-wetter.stand<STD)return;wetterZustand='laedt';
- try{const tag=t=>new Date(t).toISOString().slice(0,10),r=await fetch(`https://api.brightsky.dev/weather?lat=${p.lat.toFixed(1)}&lon=${p.lon.toFixed(1)}&date=${tag(Date.now()-TAG)}&last_date=${tag(Date.now()+10*TAG)}&tz=UTC`);
-  if(nr!==wetterNr)return;if(r.status===404)wetterZustand='keine';else{if(!r.ok)throw Error();const l=(await r.json()).weather;if(nr!==wetterNr)return;
-   const start=Date.parse(l[0].timestamp),gesamt=[];for(const x of l)gesamt[Math.round((Date.parse(x.timestamp)-start)/STD)]=x.cloud_cover;
-   wetter={ort:wetterOrt(p),start,stand:Date.now(),gesamt:Array.from(gesamt,x=>Number.isFinite(x)?x:null)};merken.setz('wetter',wetter)}}
- catch{if(nr!==wetterNr)return;wetterZustand='fehler'}alles()}
-function wolkenNacht(N){const bis=ende(N,z.fenster),h=[];for(let t=Math.ceil((N.su+STD/2)/STD)*STD;t<=bis;t+=STD){const w=wolke(t);if(w!=null)h.push([t,w])}
- if(h.length<3)return null;const m=h.reduce((s,x)=>s+x[1],0)/h.length;let b=null;for(let i=0;i<h.length-1;i++){const q=(h[i][1]+h[i+1][1])/2;if(!b||q<b.w)b={w:q,t:h[i][0]}}return{m,b}}
+async function holeJson(url){const c=new AbortController(),ablauf=setTimeout(()=>c.abort(),12000);try{const r=await fetch(url,{signal:c.signal});if(!r.ok)throw Error('HTTP '+r.status);return await r.json()}finally{clearTimeout(ablauf)}}
+// Bringt beide Dienste in dieselbe Form: je Feld eine Liste mit einem Wert pro Stunde ab start
+function wetterForm(quelle,ort,zeiten,wert){const start=zeiten[0],w={ort,quelle,start,stand:Date.now()};
+ for(const f in WETTERFELDER){const l=[];zeiten.forEach((t,i)=>l[Math.round((t-start)/STD)]=wert(f,i));w[f]=Array.from(l,x=>Number.isFinite(x)?x:null)}
+ if(!w.gesamt.some(x=>x!=null))throw Error('keine Wolkendaten');return w}
+async function vonOpenMeteo(p){const h=(await holeJson(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat.toFixed(1)}&longitude=${p.lon.toFixed(1)}&hourly=${Object.values(WETTERFELDER).map(f=>f[0]).join()}&models=dwd_icon_seamless&past_days=1&forecast_days=8&timeformat=unixtime&timezone=GMT`)).hourly;
+ return wetterForm('openmeteo',wetterOrt(p),h.time.map(t=>t*1000),(f,i)=>h[WETTERFELDER[f][0]]?.[i])}
+async function vonBrightSky(p){const tag=t=>new Date(t).toISOString().slice(0,10),l=(await holeJson(`https://api.brightsky.dev/weather?lat=${p.lat.toFixed(1)}&lon=${p.lon.toFixed(1)}&date=${tag(Date.now()-TAG)}&last_date=${tag(Date.now()+10*TAG)}&tz=UTC`)).weather;
+ return wetterForm('brightsky',wetterOrt(p),l.map(x=>Date.parse(x.timestamp)),(f,i)=>l[i][WETTERFELDER[f][1]])}
+async function ladeWetter(){const nr=++wetterNr,p=platz;if(p===START_ORT||wetter?.quelle&&Date.now()-wetter.stand<STD)return;wetterZustand='laedt';let w=null;
+ for(const hole of[vonOpenMeteo,vonBrightSky]){try{w=await hole(p)}catch{}if(nr!==wetterNr)return;if(w)break}
+ if(w){wetter=w;merken.setz('wetter',w)}else wetterZustand='fehler';alles()}
+const wetterwert=(f,t)=>wetter?.[f]?.[Math.round((t-wetter.start)/STD)]??null;
+const nachtstunden=N=>{const l=[];for(let t=Math.ceil((N.su+STD/2)/STD)*STD;t<=ende(N,z.fenster);t+=STD)l.push(t);return l};
+function wolkenNacht(N){const h=nachtstunden(N).map(t=>[t,wolke(t)]).filter(x=>x[1]!=null);
+ if(h.length<3)return null;const m=h.reduce((s,x)=>s+x[1],0)/h.length;let b=null;for(let i=0;i<h.length-1;i++){const q=(h[i][1]+h[i+1][1])/2;if(!b||q<b.w)b={w:q,t:h[i][0]}}
+ // Schleier: viel Wolken, aber fast nur in großer Höhe
+ const d=h.map(([t])=>[wetterwert('tief',t),wetterwert('mittel',t)]).filter(x=>x[0]!=null&&x[1]!=null).map(x=>Math.max(...x));
+ return{m,b,schleier:m>=45&&d.length===h.length&&d.reduce((s,x)=>s+x,0)/d.length<25}}
+// Tau und Wind nur erwähnen, wenn sie beim Beobachten stören
+function tauUndWind(N){const l=nachtstunden(N).filter(t=>t>Date.now()-STD),s=[];
+ const nass=l.find(t=>{const a=wetterwert('temp',t),b=wetterwert('tau',t),w=wetterwert('boe',t);return a!=null&&b!=null&&a-b<=2&&(w==null||w<25)});
+ if(nass!=null)s.push((wetterwert('temp',nass)<=0?'Reif':'Tau')+' auf der Optik ist möglich, etwa ab '+uhr(nass)+' Uhr.');
+ const boe=Math.max(0,...l.map(t=>wetterwert('boe',t)??0));if(boe>=30)s.push('Böen bis '+Math.round(boe)+' km/h: Stell dich windgeschützt auf.');
+ return s.join(' ')}
 
 function mondSvg(p,hell){const r=11,k=Math.cos(p*RAD)*r,re=p<180,x=Math.abs(k).toFixed(1);
  const d=re?`M13 2A${r} ${r} 0 0 1 13 24A${x} ${r} 0 0 ${k>0?0:1} 13 2Z`:`M13 2A${r} ${r} 0 0 0 13 24A${x} ${r} 0 0 ${k>0?1:0} 13 2Z`;
@@ -31,11 +50,11 @@ function naechte(){const a=$('naechte'),s=a.scrollLeft;a.innerHTML=Array.from({l
 function kopf(N){$('datum').textContent=datumLang(N.mt);
  const top=[];for(const r of liste){if(top.length<3&&!top.some(x=>x.o.kat===r.o.kat&&r.o.kat!=='planeten'))top.push(r)}
  const nm=top.map(r=>r.o.name),w=wolkenNacht(N);
- const truebe=w&&w.m>=85;let beste=null;for(let n=0;n<10;n++){const q=wolkenNacht(nacht(n));if(q&&(!beste||q.m<beste.m))beste={n,m:q.m}}
+ const truebe=w&&w.m>=85&&!w.schleier;let beste=null;for(let n=0;n<10;n++){const q=wolkenNacht(nacht(n));if(q&&(!beste||q.m<beste.m))beste={n,m:q.m}}
  $('titel').textContent=truebe?(z.n?'Voraussichtlich zu viele Wolken':'Heute voraussichtlich zu viele Wolken'):nm.length?(z.n?'':'Heute: ')+(nm.length>1?nm.slice(0,-1).join(', ')+' und '+nm.at(-1):nm[0]):'Sternenhimmel';
  const mondH=N.s.filter(x=>x.mond[1]>5&&x.sonne<-10&&x.t<=ende(N,z.fenster)).length/6;
  const m=N.hell<.25||mondH<1?'Der Mond stört kaum, gute Bedingungen für Galaxien und Nebel.':N.hell>.6?'Der helle Mond überstrahlt schwache Galaxien und Nebel.':'Der Mond hellt den Himmel etwas auf.';
- $('lage').textContent=(truebe?Math.round(w.m)+' % Wolken. ':w?'Der Himmel wird '+wolkenwort(w.m)+' ('+Math.round(w.m)+' % Wolken'+(w.m>=20&&w.b.w<w.m-12?', am klarsten zwischen '+teile(w.b.t,{hour:'2-digit'}).replace(' Uhr','')+' und '+teile(w.b.t+2*STD,{hour:'2-digit'})+'':'')+'). ':'')+(truebe?'Falls es aufklart, steht unten, was sich lohnt.':m)+(beste&&beste.n!==z.n&&w&&w.m-beste.m>=10?' Am klarsten bisher: '+datumLang(nacht(beste.n).mt)+' ('+Math.round(beste.m)+' %).':'')}
+ $('lage').textContent=(truebe?Math.round(w.m)+' % Wolken. ':w?.schleier?'Es ziehen vor allem hohe, meist dünne Wolken durch ('+Math.round(w.m)+' %). Mond und Planeten sind oft trotzdem zu sehen. ':w?'Der Himmel wird '+wolkenwort(w.m)+' ('+Math.round(w.m)+' % Wolken'+(w.m>=20&&w.b.w<w.m-12?', am klarsten zwischen '+teile(w.b.t,{hour:'2-digit'}).replace(' Uhr','')+' und '+teile(w.b.t+2*STD,{hour:'2-digit'})+'':'')+'). ':'')+(truebe?'Falls es aufklart, steht unten, was sich lohnt.':m)+(beste&&beste.n!==z.n&&w&&w.m-beste.m>=10?' Am klarsten bisher: '+datumLang(nacht(beste.n).mt)+' ('+Math.round(beste.m)+' %).':'')}
 const pos=(N,t)=>((t-N.von)/(N.bis-N.von)*100).toFixed(2);
 const stueck=(N,a,b,stil)=>`<i style="left:${pos(N,a)}%;width:${(pos(N,b)-pos(N,a)).toFixed(2)}%;${stil}"></i>`;
 // Volle Stunden für die Uhrzeitskala, alle drei Stunden
@@ -44,14 +63,15 @@ function verlauf(N){
  const st=stunden(N).map(([t,h])=>`<span style="left:${pos(N,t)}%">${h}</span>`);
  const licht=N.s.slice(0,-1).map(x=>stueck(N,x.t,x.t+10*MIN,`background:var(--mond);opacity:${Math.max(0,Math.min(1,(x.sonne+16)/16)).toFixed(2)}`)).join('');
  const mond=N.s.slice(0,-1).filter(x=>x.mond[1]>0).map(x=>stueck(N,x.t,x.t+10*MIN,`background:var(--mond);opacity:${(.15+.8*N.hell).toFixed(2)}`)).join('');
- let wo='';for(let t=Math.floor(N.von/STD)*STD;t<N.bis;t+=STD){const w=wolke(t);if(w!=null)wo+=stueck(N,Math.max(N.von,t-STD/2),Math.min(N.bis,t+STD/2),`background:var(--wolke);opacity:${(w/100).toFixed(2)}`)}
+ const balken=f=>{let b='';for(let t=Math.floor(N.von/STD)*STD;t<N.bis;t+=STD){const w=wetterwert(f,t);if(w!=null)b+=stueck(N,Math.max(N.von,t-STD/2),Math.min(N.bis,t+STD/2),`background:var(--wolke);opacity:${(w/100).toFixed(2)}`)}return b};
+ const wo=balken('gesamt'),hoehen=wo?[['hoch','hoch'],['mittel','mittel'],['tief','tief']].map(([f,n])=>[n,balken(f)]).filter(x=>x[1]):[],tw=tauUndWind(N);
  const f=[['Sonnenuntergang',uhr(N.su)],['Richtig dunkel',N.dunkelVon?uhr(N.dunkelVon)+' bis '+uhr(N.dunkelBis):'wird es heute nicht'],['Mond',phasenname(N.phase)+', '+Math.round(N.hell*100)+' %'],N.mondAuf&&['Mondaufgang',uhr(N.mondAuf)],N.mondUnter&&['Monduntergang',uhr(N.mondUnter)],['Sonnenaufgang',uhr(N.sa)]].filter(Boolean);
  $('verlauf').innerHTML=`<div class="fakten">${f.map(x=>`<span>${x[0]} <b>${x[1]}</b></span>`).join('')}</div>
  <div class="spur"><span>Restlicht</span><div class="bahn">${licht}</div></div><div class="spur"><span>Mondlicht</span><div class="bahn">${mond}</div></div>
- ${wo?`<div class="spur"><span>Wolken</span><div class="bahn">${wo}</div></div>`:''}<div class="spur"><span>Uhrzeit</span><div class="achse">${st.join('')}</div></div>`;
+ ${wo?`<div class="spur"><span>Wolken</span><div class="bahn">${wo}</div></div>`:''}${hoehen.map(([n,b])=>`<div class="spur schicht"><span>${n}</span><div class="bahn">${b}</div></div>`).join('')}<div class="spur"><span>Uhrzeit</span><div class="achse">${st.join('')}</div></div>${tw?`<p class="hinweis">${tw}</p>`:''}`;
  const link=` <a href="https://clearoutside.com/forecast/${platz.lat.toFixed(2)}/${platz.lon.toFixed(2)}">Wolken bei Clear Outside prüfen</a>`;
  const alt=wetter&&Date.now()-wetter.stand>18*STD;
- $('wetterinfo').innerHTML=!wetter?(platz===START_ORT?'Die Wolkenvorhersage kommt, sobald du einen Ort gewählt hast.':{laedt:'Die Wolkenvorhersage wird geladen.',keine:'Für diesen Ort gibt es keine Wolkenvorhersage.',fehler:'Die Wolkenvorhersage ist gerade nicht erreichbar.'}[wetterZustand]+link):(wo?'Je heller der Wolkenbalken, desto dichter die Wolken. ':'Für diese Nacht gibt es noch keine Wolkenvorhersage. ')+'Stand: '+datum(wetter.stand)+', '+uhr(wetter.stand)+' Uhr.'+(alt?' Die Vorhersage ist älter als 18 Stunden.':'')+(z.n>3&&wo?' So weit im Voraus ist sie nur eine Tendenz.':'')+link}
+ $('wetterinfo').innerHTML=!wetter?(platz===START_ORT?'Die Wolkenvorhersage kommt, sobald du einen Ort gewählt hast.':{laedt:'Die Wolkenvorhersage wird geladen.',fehler:'Die Wolkenvorhersage ist gerade nicht erreichbar.'}[wetterZustand]+link):(wo?'Je heller der Balken, desto dichter die Wolken. '+(hoehen.length?'Hohe Wolken sind oft dünn und stören bei Mond und Planeten weniger als tiefe. ':''):'Für diese Nacht gibt es noch keine Wolkenvorhersage. ')+'Stand: '+datum(wetter.stand)+', '+uhr(wetter.stand)+' Uhr'+(QUELLEN[wetter.quelle]?', Daten: '+QUELLEN[wetter.quelle]:'')+'.'+(alt?' Die Vorhersage ist älter als 18 Stunden.':'')+(z.n>3&&wo?' So weit im Voraus ist sie nur eine Tendenz.':'')+link}
 
 // ---- Liste ----
 function rechne(){const N=nacht(z.n);liste=ALLE.map(o=>pruefe(o,N,z.fenster)).filter(Boolean).sort((a,b)=>b.punkte-a.punkte)}
