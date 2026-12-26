@@ -1,0 +1,16 @@
+# Sternenentdecker
+
+Eine Web-App auf Deutsch, die zeigt, was am eigenen Beobachtungsort wann und wo am Himmel zu sehen ist: Planeten, Sternbilder, Galaxien, Nebel und Sternhaufen, mit Wolkenvorhersage, Himmelskarte, Aufsuchkarten und Tagebuch.
+
+Die App braucht keine Anmeldung. Orte, Ausrüstung und Notizen bleiben im Speicher des Browsers.
+
+## Aufbau
+
+Reines HTML, CSS und JavaScript ohne Bauschritt. Zum Ausprobieren im Ordner `python3 -m http.server` starten und `http://localhost:8000` öffnen. GPS und Bewegungssensoren brauchen `https` oder `localhost`.
+
+- `rechnen.js`: Astronomie, `daten.js`, `objekte.js`, `hintergrund.js`: Sterne, Objekte, Texte
+- `app.js`: Oberfläche, Himmelskarte, Wolken, `plan.js`: Planung, `info.js`: Infobox, `suchen.js`: Aufsuchkarte
+- `orte.js`, `fotos.js`: Orte und Einrichtung, `ausruestung.js`, `geraete.js`: Ausrüstung, `tagebuch.js`: Notizen
+- `bewegung.js`: Karte folgt dem Handy, `zurueck.js`: Zurück-Geste, `stand.js`: zuletzt geöffnete Stelle, `sicherung.js`: Sicherung
+
+Fremde Bestandteile und Lizenzen stehen in [LIZENZEN.md](LIZENZEN.md).

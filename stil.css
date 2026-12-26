@@ -1,0 +1,161 @@
+@font-face{font-family:"Josefin Sans";font-weight:600;font-display:swap;src:url(schrift/josefin-sans-600.woff2) format("woff2")}
+@font-face{font-family:"Nunito Sans";font-weight:400;font-display:swap;src:url(schrift/nunito-sans-400.woff2) format("woff2")}
+@font-face{font-family:"Nunito Sans";font-weight:600;font-display:swap;src:url(schrift/nunito-sans-600.woff2) format("woff2")}
+@font-face{font-family:"Nunito Sans";font-weight:700;font-display:swap;src:url(schrift/nunito-sans-700.woff2) format("woff2")}
+:root{color-scheme:dark;--bg:#0d2a33;--tief:#081c23;--feld:#15404b;--linie:#2c5b66;--ink:#f4efdf;--leise:#a9c3c4;--akzent:#ff9f8a;--mond:#f6e7b8;--himmel1:#06161d;--himmel2:#1b5260;--boden:#040d11;--wolke:#c3d2d3}
+:root.rot{--bg:#120000;--tief:#0a0000;--feld:#2a0300;--linie:#5a0c04;--ink:#ff5a45;--leise:#c93a28;--akzent:#ff3b22;--mond:#ff6a50;--himmel1:#050000;--himmel2:#240300;--boden:#000;--wolke:#8a2417}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Josefin Sans","Nunito Sans",sans-serif;font-weight:600;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,6vw,48px)}h2{font-size:28px;margin-bottom:14px}h3{font-size:20px;margin:28px 0 8px}p{margin:0}
+.band{padding-inline:max(16px,calc((100vw - 1100px)/2))}
+header{padding-block:18px 16px}.kopf{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px;color:var(--leise)}
+#lage{margin-top:10px;max-width:62ch}
+button,select{font:inherit;color:var(--ink);background:var(--feld);border:1px solid var(--linie);border-radius:22px;min-height:44px;padding:0 16px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--tief);border-color:var(--ink);font-weight:700}
+:focus-visible{outline:3px solid var(--akzent);outline-offset:2px}
+a{color:var(--akzent)}.klein{font-size:14px;color:var(--leise)}
+.scroll{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}.scroll>*{flex:none}
+#naechte{padding:4px max(16px,calc((100vw - 1100px)/2)) 14px}
+#naechte button{border-radius:14px;padding:8px 6px;width:74px;display:grid;justify-items:center;gap:4px;font-size:14px;line-height:1.2}
+#naechte svg{width:26px;height:26px}
+#himmelFeld{background:var(--tief)}#karte{display:block;width:100%;height:clamp(360px,56vh,520px);touch-action:none;overscroll-behavior:contain;user-select:none;-webkit-user-select:none;cursor:grab}
+#richtung{padding:10px max(16px,calc((100vw - 1100px)/2))}#richtung button{min-width:48px;padding:0 12px}
+.zeit{display:grid;grid-template-columns:1fr auto;gap:4px 14px;align-items:center;padding-block:4px 18px}
+.zeit label{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}#uhr{font:600 28px/1.1 "Josefin Sans",sans-serif}#blick{color:var(--leise)}
+input[type=range]{width:100%;height:44px;accent-color:var(--akzent);margin:0;background:none}
+.wahl{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.spur{display:grid;grid-template-columns:76px 1fr;gap:10px;align-items:center;margin-bottom:8px;font-size:14px}
+.bahn{position:relative;height:20px;border-radius:5px;background:var(--tief);overflow:hidden}.bahn i{position:absolute;top:0;bottom:0}
+.achse{position:relative;height:20px;color:var(--leise)}.achse span{position:absolute;transform:translateX(-50%)}
+.fakten{display:flex;flex-wrap:wrap;gap:6px 26px;margin:14px 0 10px}.fakten b{font-weight:700}
+details{border-top:1px solid var(--linie)}#liste details:last-child{border-bottom:1px solid var(--linie)}
+summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:2px 14px;padding:14px 0}summary::-webkit-details-marker{display:none}
+summary b{font:600 20px/1.2 "Josefin Sans",sans-serif}summary .r{text-align:right;font-weight:700;color:var(--mond)}summary .u{color:var(--leise);font-size:14px}summary .u:nth-of-type(3){text-align:right}
+summary .bahn{grid-column:1/-1;height:7px;margin-top:6px}.bahn .s{background:var(--akzent)}.bahn .p{background:var(--ink);width:3px;margin-left:-1px}
+.mehrinfo{padding:0 0 18px;max-width:68ch}.mehrinfo p{margin-bottom:8px}.hinweis{color:var(--mond)}
+#mehr{margin-top:16px}.ev{display:grid;grid-template-columns:104px 1fr;gap:2px 14px;padding:12px 0;border-top:1px solid var(--linie);width:100%;text-align:left;background:none;border-radius:0;border-width:1px 0 0;min-height:44px;align-items:start}
+.ev .d{color:var(--mond);font-weight:700}.ev b{display:block}.ev small{font-size:14px;color:var(--leise);display:block}
+#regler{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:0 32px;margin:14px 0}#regler label{display:grid;grid-template-columns:84px 1fr 44px;gap:10px;align-items:center}#regler output{text-align:right;font-weight:700}
+footer{padding-block:36px 40px;max-width:80ch}
+@media(min-width:800px){#liste{display:grid;grid-template-columns:1fr 1fr;gap:0 40px;align-items:start}#highlights,#spaeter{display:grid;grid-template-columns:1fr 1fr;gap:0 40px}}
+[hidden]{display:none!important}
+body>.kopf{padding-block:14px 0;margin:0}.kopf+div header{padding-top:12px}#datum{color:var(--leise);margin-bottom:4px}
+.reiter{display:flex;background:var(--tief);border-radius:24px;padding:3px}.reiter a{color:var(--ink);text-decoration:none;padding:0 18px;border-radius:21px;min-height:42px;display:grid;place-items:center}.reiter a[aria-current]{background:var(--ink);color:var(--tief);font-weight:700}
+#aPlanen{padding-top:20px}#planinfo{margin-top:10px;max-width:62ch}#aPlanen>section{padding-block:22px 12px}
+input[type=search]{font:inherit;color:var(--ink);background:var(--tief);border:1px solid var(--linie);border-radius:22px;min-height:44px;padding:0 16px;flex:1 1 240px}
+.tafel{overflow-x:auto;margin-inline:-16px;padding-inline:16px}.tafel table{border-collapse:separate;border-spacing:3px;font-size:14px}
+.tafel th{font-weight:600;text-align:left}.tafel .name{position:sticky;left:-16px;background:var(--bg);width:112px;min-width:112px;padding:4px 6px 4px 16px;line-height:1.2;z-index:1}
+.tafel td{padding:0}.tafel td>*{display:grid;place-items:center;width:62px;height:44px;border-radius:8px;border:0;padding:0;font-size:14px;color:var(--ink)}.tafel td .q{background:color-mix(in srgb,var(--akzent) var(--g),var(--feld));color:var(--ink)}.tafel td .q.stark{color:var(--tief)}.tafel td .top{outline:3px solid var(--ink);outline-offset:-3px;font-weight:700}
+.tafel thead button{width:62px;min-height:78px;border-radius:12px;padding:5px 0;display:grid;justify-items:center;font-size:13px;line-height:1.25}.tafel thead svg{width:20px;height:20px}
+#ablauf h2{margin-top:26px}.lauf{list-style:none;margin:12px 0;padding:0}.lauf li{border-top:1px solid var(--linie)}.lauf li:last-child{border-bottom:1px solid var(--linie)}
+.lauf button{display:grid;grid-template-columns:70px 1fr;gap:0 12px;width:100%;text-align:left;background:none;border:0;border-radius:0;padding:12px 0}.lauf time{font:600 22px/1.2 "Josefin Sans",sans-serif;color:var(--mond)}.lauf b{display:block}.lauf small{color:var(--leise);font-size:14px}
+#auswahl label,#empfehlung label{display:grid;grid-template-columns:30px 1fr auto;gap:2px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--linie);cursor:pointer;min-height:52px}#auswahl input,#empfehlung input{width:22px;height:22px;accent-color:var(--akzent)}#auswahl b,#empfehlung b{display:block;line-height:1.25}#auswahl small,#empfehlung small{display:block;font-size:14px;color:var(--leise)}#auswahl .r,#empfehlung .r{text-align:right;font-size:14px;color:var(--mond)}
+@media(min-width:800px){#auswahl,#empfehlung{display:grid;grid-template-columns:1fr 1fr;gap:0 40px}.tafel .name{width:200px;min-width:200px}}
+#planTage{margin-top:18px}#empfKnoepfe{margin-top:14px}#alleObjekte{border-bottom:1px solid var(--linie);padding-bottom:4px}
+#favoriten{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:26px 40px;margin-bottom:20px}#favoriten header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0}#favoriten h3{margin:0;font-size:22px}
+#favoriten .weg{background:none;border:0;padding:0;color:var(--leise);font-size:14px;text-decoration:underline}#favoriten ol{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:6px}
+#favoriten li button{width:100%;border-radius:12px;padding:10px 14px;text-align:left;display:grid;grid-template-columns:1fr auto;gap:0 12px;align-items:baseline;border-color:transparent}#favoriten li time{font:600 20px/1.2 "Josefin Sans",sans-serif}#favoriten small{grid-column:1/-1;font-size:14px;color:var(--leise)}
+#favoriten .erste{background:var(--ink);color:var(--tief)}#favoriten .erste small{color:inherit}
+#leiste{position:sticky;width:100%;border:0;bottom:12px;z-index:3;display:grid;place-items:center;min-height:50px;border-radius:25px;background:var(--akzent);color:var(--tief);font-weight:700;text-decoration:none;max-width:420px;margin:0 auto}
+.teil{margin-top:18px;max-width:440px}.teil button{flex:1;border:0;background:none;border-radius:21px;min-height:44px;padding:0 10px}.teil button[aria-pressed=true]{background:var(--akzent);color:var(--tief)}
+
+/* Bereiche und feste Leiste */
+body{padding-bottom:84px}.leise{color:var(--leise)}.marke{font:600 17px/1.2 "Josefin Sans",sans-serif;color:var(--leise)}
+.ansicht{padding-top:14px;padding-bottom:28px}.ansicht h2{margin-top:34px;font-size:24px}.ansicht h1{font-size:clamp(28px,5vw,42px)}.ansicht h1+p{margin-top:8px;max-width:62ch}
+#tabs{position:fixed;inset:auto 0 0;z-index:5;display:flex;justify-content:center;background:var(--tief);border-top:1px solid var(--linie);padding:4px 4px 6px}
+#tabs button{flex:1 1 0;max-width:150px;background:none;border:0;border-radius:14px;padding:6px 0;min-height:58px;display:grid;justify-items:center;gap:2px;font-size:13px;line-height:1.2;color:var(--leise)}#tabs svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#tabs button[aria-current]{color:var(--ink);background:var(--feld);font-weight:700}#tabs button[aria-current] svg{color:var(--akzent)}
+#naechte{padding-top:18px}#zuHeute{margin-top:4px}#listeninfo{margin:-6px 0 12px;max-width:70ch}#vHeute h2:first-of-type{margin-top:20px}
+.tagwahl{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:12px}.tagwahl h1{font-size:22px!important;text-align:center}.tagwahl button{width:48px;padding:0;font-size:26px;line-height:1}button:disabled{opacity:.35;cursor:default}
+#vHimmel{padding-top:4px}#karte{height:clamp(280px,calc(100dvh - 410px),560px)}
+#richtung{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px;padding-block:0 14px}#richtung button{min-width:0;padding:0;font-size:14px;border-radius:12px}.zeit{padding-block:8px 6px}
+#info{padding-top:18px}#info h2{margin:0}dl{display:grid;grid-template-columns:110px 1fr;gap:4px 12px;margin:0 0 12px}dt{color:var(--leise)}dd{margin:0}
+.teil{margin:14px 0 12px;max-width:520px}.teil button{font-size:15px;padding:0 4px}#planTage{margin-top:14px}#planEmpfehlung h2{margin-top:22px}#planFavoriten{padding-top:14px}
+#leiste{bottom:84px;margin-top:16px}.leer{display:grid;gap:14px;justify-items:start;padding-block:12px}#alleObjekte .r{font-size:14px}#alleObjekte[open] .r{display:none}
+#rundbild{max-width:300px;margin:12px auto}#rundbild svg{display:block;width:100%}#rundbild text{fill:var(--ink);font-size:14px;font-weight:700;text-anchor:middle}#rundbild .m{fill:var(--leise);font-weight:400;font-size:13px}
+.ev{color:var(--ink)}input[type=range]{touch-action:pan-y}
+#toast{position:fixed;left:16px;right:16px;bottom:90px;z-index:6;max-width:460px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--ink);color:var(--tief);border-radius:16px;padding:8px 8px 8px 18px}#toast button{background:var(--tief)}
+@media(min-width:800px){#highlights,#spaeter{display:block}.evs{display:grid!important;grid-template-columns:1fr 1fr;gap:0 40px}}
+#neues details{border-top:1px solid var(--linie)}#neues ul{margin:0 0 16px;padding-left:20px}#neues li{margin-bottom:6px}#neues .u{align-self:center;text-align:right}
+/* Uhrzeitskala in der Objektliste */
+.eintrag .art,.eintrag .zeiten,.eintrag .skala{grid-column:1/-1}.eintrag .r{font-size:15px;align-self:center}
+.zeiten{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 16px;margin-top:8px;font-size:15px}.zeiten strong{white-space:nowrap}
+.zeiten span{display:flex;align-items:center;gap:7px}.zeiten span::before{content:"";flex:none}.ks::before{width:16px;height:10px;border-radius:3px;background:var(--akzent)}.kp::before{border:6px solid transparent;border-top:9px solid var(--ink);border-bottom:0}
+.skala{position:relative;padding-top:9px;margin-top:4px;font-size:13px}#liste .skala .bahn{height:16px;margin:0;border-radius:4px}.skala .g{width:1px;background:var(--leise);opacity:.45}
+.skala .p{position:absolute;top:0;width:3px;height:25px;margin-left:-1.5px;background:var(--ink);box-shadow:0 0 0 1.5px var(--tief)}.skala .p::before{content:"";position:absolute;left:-4.5px;top:-1px;border:6px solid transparent;border-top:9px solid var(--ink);border-bottom:0}
+.skala .achse{height:18px;margin-top:3px;line-height:18px}.skala .achse span{white-space:nowrap}
+.durch{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding-block:10px 4px}.durch span{flex:1 1 110px}.durch{flex-wrap:nowrap}#karte{height:clamp(280px,calc(100dvh - 440px),560px)}
+#regler.fest{grid-template-columns:1fr 1fr;gap:0 28px}#regler.fest div{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid var(--linie)}
+#hoehenAendern{margin-top:18px}#hoehenLeiste{position:sticky;bottom:84px;z-index:3;display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:460px;margin-top:16px;padding:10px;background:var(--tief);border:1px solid var(--linie);border-radius:34px}#hoehenSpeichern{background:var(--akzent);color:var(--tief);border-color:var(--akzent);font-weight:700}#gespeichert{margin-top:10px}
+/* Listeneintrag und Infobox */
+.eintrag{display:grid;grid-template-columns:1fr auto;gap:2px 14px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--linie);border-radius:0;padding:14px 0}.eintrag b{font:600 20px/1.2 "Josefin Sans",sans-serif}.eintrag .r{color:var(--mond);font-weight:700;text-align:right}.eintrag .art{color:var(--leise);font-size:14px}.eintrag .skala,.eintrag .bahn,.eintrag .achse{display:block}.eintrag .achse{color:var(--leise)}
+.i{display:inline-grid;place-items:center;width:24px;height:24px;min-height:0;padding:0;border-radius:50%;border:1.5px solid var(--akzent);background:none;color:var(--akzent);font:700 15px/1 "Nunito Sans",sans-serif;vertical-align:2px;margin-left:4px;position:relative}button.i::after{content:"";position:absolute;inset:-11px}
+.lauf li{display:grid;grid-template-columns:1fr 44px;align-items:center}.lauf li .i{width:28px;height:28px;padding:0;display:grid;grid-template-columns:none;border:1.5px solid var(--akzent);border-radius:50%;justify-self:center;margin:0}
+.link{min-height:0;background:none;border:0;padding:0;border-radius:0;text-align:left;font:inherit;text-decoration:underline;text-decoration-color:var(--linie);text-underline-offset:3px}.haupt{background:var(--ink);color:var(--tief);font-weight:700}
+#infobox{border:0;padding:0;margin:auto auto 0;width:100%;max-width:680px;max-height:88dvh;background:var(--bg);color:var(--ink);border-radius:24px 24px 0 0;overflow:hidden}#infobox[open]{display:flex;flex-direction:column}#infobox::backdrop{background:rgba(2,8,11,.72)}
+#infobox .rolle{overflow-y:auto;overscroll-behavior:contain;padding:20px 18px 18px}#infobox h2{font-size:28px;margin:4px 0}#infobox h3{font-size:19px;margin:20px 0 8px}#infobox p+p{margin-top:8px}
+#infobox .fuss{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 16px 14px;background:var(--tief);border-top:1px solid var(--linie)}#infobox .fuss button{padding:0 8px}#infoHimmel{background:var(--akzent);color:var(--tief);border-color:var(--akzent);font-weight:700}
+#infobox figure{margin:0 0 12px}#infobox figure svg{display:block;width:min(100%,250px);margin:0 auto 8px}figcaption{font-size:14px;color:var(--leise)}
+@media(min-width:620px){.ansehen:has(figure){display:grid;grid-template-columns:240px 1fr;gap:22px}#infobox{margin:auto;border-radius:24px}}
+.rot #infobox figure svg{filter:grayscale(1) sepia(1) saturate(9) hue-rotate(-38deg) brightness(.8)}
+#himmelFeld{position:relative}#kartenInfo{position:absolute;top:10px;left:50%;transform:translateX(-50%);max-width:calc(100% - 24px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ziele{display:grid;gap:8px}.ziele button{display:grid;gap:3px;text-align:left;padding:12px 14px;border-radius:14px;height:auto;font-weight:400}.ziele small{color:var(--leise)}.zurueck{margin-bottom:10px}
+/* Orte und Einrichtung */
+#ortKnopf{display:flex;align-items:center;gap:6px;background:none;border-color:transparent;padding:0 10px 0 0;font:600 17px/1.2 "Josefin Sans",sans-serif;overflow:hidden}#ortKnopf svg,.ort svg{flex:none;width:22px;height:22px;fill:none;stroke:var(--akzent);stroke-width:1.8}#ortName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kopf #rot{flex:none}
+#ortsliste{display:grid;gap:10px;margin:18px 0 14px}@media(min-width:800px){#ortsliste{grid-template-columns:1fr 1fr}}
+.ort{background:var(--tief);border:1px solid var(--linie);border-radius:16px;overflow:hidden}.ort.aktiv{border-color:var(--akzent)}.ort .wahlOrt,.ort .wahlOrt[aria-pressed=true]{display:grid;gap:2px;width:100%;text-align:left;background:none;color:var(--ink);border:0;border-radius:0;padding:14px 16px 8px;font-weight:400}.ort b{font:600 20px/1.2 "Josefin Sans",sans-serif}.ort small{font-size:14px;color:var(--leise)}.ort.aktiv small:first-of-type{color:var(--akzent)}
+.ort .tun{display:flex;gap:18px;padding:0 16px 6px}.ort .tun button{background:none;border:0;padding:0;font-size:14px;color:var(--leise);text-decoration:underline;text-underline-offset:3px}
+#ortMeldung:not(:empty){margin-top:10px;color:var(--mond)}
+#einrichtung,.blatt{border:0;padding:0;margin:auto auto 0;width:100%;max-width:680px;height:94dvh;max-height:94dvh;background:var(--bg);color:var(--ink);border-radius:24px 24px 0 0;overflow:hidden}#einrichtung[open],.blatt[open]{display:flex;flex-direction:column}#einrichtung::backdrop,.blatt::backdrop{background:rgba(2,8,11,.72)}
+#einrichtung .rolle,.blatt .rolle{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:20px 18px 24px}#einrichtung h2,.blatt h2{font-size:28px;margin:4px 0 12px}#einrichtung h3,.blatt h3{font-size:19px;margin:22px 0 10px}#einrichtung p+p{margin-top:8px}
+#einrichtung .fuss,.blatt .fuss{display:flex;gap:10px;padding:10px 16px 14px;background:var(--tief);border-top:1px solid var(--linie)}#einrichtung .fuss button,.blatt .fuss button{flex:1}#eWeiter,#gSpeichern{background:var(--akzent);color:var(--tief);border-color:var(--akzent);font-weight:700}
+#einrichtung input[type=search],#einrichtung input[type=text],.blatt input[type=text],#einrichtung textarea{display:block;width:100%;font:inherit;color:var(--ink);background:var(--tief);border:1px solid var(--linie);border-radius:16px;min-height:48px;padding:10px 16px;margin:12px 0}#einrichtung textarea{resize:vertical}
+.treffer{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;background:none;border-width:1px 0 0;border-radius:0;padding:10px 2px;min-height:48px}.treffer small{color:var(--leise);font-size:14px;flex:none}#eGewaehlt:not(:empty){margin:14px 0}#einrichtung summary b{font-size:17px}#einrichtung details{margin-top:18px}
+.knopf{display:inline-flex;align-items:center;border:1px solid var(--linie);background:var(--feld);border-radius:22px;min-height:44px;padding:0 16px;cursor:pointer;position:relative;overflow:hidden}.knopf.haupt{background:var(--ink)}.knopf input{position:absolute;inset:0;opacity:0;cursor:pointer}.knopf:focus-within{outline:3px solid var(--akzent);outline-offset:2px}
+.foto{position:relative;width:fit-content;max-width:100%;margin:0 auto 10px;border-radius:14px;overflow:hidden;cursor:crosshair;touch-action:manipulation}.foto img{display:block;max-width:100%;max-height:46dvh}.foto i{position:absolute;left:0;right:0;border-top:2px dashed rgba(255,255,255,.75);pointer-events:none}.foto .kante{border-top:3px solid var(--akzent)}.foto span{position:absolute;left:8px;top:3px;font:600 13px/1.3 "Nunito Sans",sans-serif;font-style:normal;color:#fff;background:rgba(4,13,17,.75);border-radius:6px;padding:1px 7px}.rot .foto img{filter:grayscale(1) sepia(1) saturate(9) hue-rotate(-38deg) brightness(.45)}
+.hoehe{display:grid;grid-template-columns:1fr 52px;gap:10px;align-items:center}.hoehe output{font-weight:700;text-align:right;font-size:20px}
+.rund{display:block;width:min(100%,270px);margin:4px auto 12px}.rund text{fill:var(--ink);font-size:14px;font-weight:700;text-anchor:middle}
+.hoehen{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}.hoehen button{display:grid;grid-template-columns:1fr auto;gap:0 8px;text-align:left;border-radius:14px;padding:9px 14px}.hoehen small{grid-column:1/-1;color:var(--leise);font-size:13px}
+.geraet{display:grid;grid-template-columns:1fr auto;gap:4px 14px;align-items:start;padding:12px 0;border-top:1px solid var(--linie)}.geraet b,.geraet small{display:block}.geraet small{font-size:14px;color:var(--leise)}.geraet .tun{display:flex;gap:14px}.geraet .tun button,#infoGeraete{background:none;border:0;padding:0;font-size:14px;color:var(--leise);text-decoration:underline;text-underline-offset:3px}.nutze{margin-top:8px}#b_geraete>p{margin-bottom:14px}#b_orte>p,#b_geraete>p:first-child{margin-top:8px}#geraetMeldung:not(:empty){margin-top:10px;color:var(--mond)}
+.feld{display:block;margin-top:16px}.blatt p.feld{margin-bottom:8px}.mass{display:flex;align-items:center;gap:10px;color:var(--leise)}.mass input{flex:1}.blatt .wahl{margin-bottom:4px}#gVorschau{margin-top:14px}
+
+/* Aufsuchkarte und Tagebuch */
+.skarte svg{display:block;width:min(100%,50dvh);margin:0 auto 14px}.skarte .weit{border-radius:16px}.skarte text{font:700 9.5px "Nunito Sans",sans-serif;text-anchor:middle;paint-order:stroke;stroke:#02080b;stroke-width:3px;stroke-linejoin:round}.skarte .weit text{font-size:13px}
+.figur{fill:none;stroke:var(--leise);stroke-width:1;opacity:.4}.dach{fill:var(--boden)}.weglinie{fill:none;stroke:var(--akzent);stroke-width:1.5;stroke-dasharray:5 4}.sucherkreis{fill:none;stroke:var(--mond);stroke-width:1.2;opacity:.75}
+.ziel{fill:none;stroke:var(--akzent);stroke-width:1.8;stroke-dasharray:4 2.5}.von{fill:none;stroke:var(--leise);stroke-width:1.3}.nach{fill:none;stroke:var(--akzent);stroke-width:1.8}.pfeil{fill:none;stroke:var(--akzent);stroke-width:1.6}.ring{fill:none;stroke:var(--akzent);stroke-width:1;opacity:.7}
+#suchkarte .klein{margin-top:8px}#sWeiter,#tSpeichern{background:var(--akzent);color:var(--tief);border-color:var(--akzent);font-weight:700}button:disabled{opacity:.45;cursor:default}
+.akt{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}.akt button{flex:1 1 140px;padding:0 6px}#planTagebuch>p{margin-top:12px}.ok{color:var(--akzent)}
+.notizen{display:grid;gap:8px;margin-top:10px}.notizen button{display:grid;gap:2px;width:100%;text-align:left;border-radius:14px;padding:10px 14px;font-weight:400}.notizen small,.tb{font-size:14px;color:var(--leise)}.notizen span,.tb{overflow-wrap:anywhere}.notizen span{white-space:pre-line}
+.tb{display:block;color:var(--mond)!important}.lauf .tb{margin-top:2px}#planTagebuch h2{font-size:21px;margin:22px 0 8px}#planTagebuch h2:first-child{margin-top:6px}
+.haken{display:flex;align-items:center;gap:12px;min-height:48px;cursor:pointer}.haken input{width:24px;height:24px;accent-color:var(--akzent)}.blatt textarea,.blatt input[type=date]{display:block;width:100%;font:inherit;color:var(--ink);background:var(--tief);border:1px solid var(--linie);border-radius:16px;min-height:48px;padding:10px 16px;margin:8px 0;resize:vertical}
+#neuesZuerst{margin-bottom:6px}
+
+/* 1.17: Kopfzeilen, Suche, kompakte Liste */
+body>.kopf{position:sticky;top:0;z-index:4;background:var(--bg);padding-block:8px}#ortKnopf{margin-right:auto}#sucheAuf{flex:none;width:44px;padding:0;display:grid;place-items:center}#sucheAuf svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.dkopf{flex:none;display:flex;align-items:center;gap:8px;padding:12px 16px 8px 18px}.dkopf span{flex:1;color:var(--leise);line-height:1.25}.dkopf [data-zu]{flex:none;width:44px;padding:0;font-size:26px;line-height:1}.rotk{flex:none}
+#infobox .rolle,#einrichtung .rolle,.blatt .rolle{padding-top:4px}
+#infobox .akt button{flex:1 1 0;font-size:15px;min-height:44px}#infoSuchen,#infoHimmel.erst{background:var(--akzent);color:var(--tief);border-color:var(--akzent);font-weight:700}#infoHimmel:not(.erst){background:var(--feld);color:var(--ink);border-color:var(--linie);font-weight:400}
+#infobox .fuss{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr}#infobox .fuss[hidden]{display:none}
+#vHeute h2:first-of-type{margin:14px 0 10px}#naechte{padding-top:12px}#fenster button{font-size:15px;min-height:44px}#fenster{margin-bottom:8px}
+.eintrag{padding:9px 0 8px;gap:1px 12px}.eintrag .kp,.eintrag .ks{display:flex;align-items:center;gap:6px;font-size:14px}.eintrag .kp{justify-self:end}.eintrag .kp strong{font-size:16px;color:var(--mond)}.eintrag .ks{grid-column:1/-1}.kp::before,.ks::before{content:"";flex:none}.eintrag .ks::before{width:12px;height:8px}
+#liste .skala{padding-top:7px;margin-top:2px;font-size:12px}#liste .skala .bahn{height:8px}#liste .skala .p{height:16px}#liste .skala .achse{height:15px;line-height:15px;margin-top:1px}
+#kartenInfo{display:flex;gap:6px;left:8px;right:8px;top:8px;transform:none;max-width:none;overflow:visible}#kartenInfo[hidden]{display:none}#kartenInfo button{flex:none;padding:0 12px;font-size:15px}#kartenInfo .haupt{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#kartenInfo [data-plan]{width:44px;padding:0;font-size:20px}
+#karte{height:clamp(260px,calc(100dvh - 405px),600px)}#vHimmel{padding-bottom:0}#richtung{padding-bottom:10px}
+#suche,#qText{display:block;width:100%;font:inherit;color:var(--ink);background:var(--tief);border:1px solid var(--linie);border-radius:22px;min-height:48px;padding:0 18px;margin:4px 0 10px}#alleArten{margin-bottom:12px}#suchfeld .treffer span b,#suchfeld .treffer span small{display:block}
+.taten{grid-column:1/-1;display:flex;gap:8px;padding:0 0 12px}.lauf .taten button{display:block;width:auto;flex:1;border:1px solid var(--linie);background:var(--feld);border-radius:22px;min-height:44px;padding:0 10px;text-align:center}
+.ankerlinie{fill:none;stroke:var(--leise);stroke-width:1.4;stroke-dasharray:1.5 4;stroke-linecap:round}.verdeckt{margin-top:26px}#gWeg{flex:0 1 auto}
+#vHeute h1{font-size:25px}#vHeute #datum{margin:0}#lage{margin-top:6px;line-height:1.4}#naechte{padding-top:10px}.ansicht#vHeute{padding-top:8px}#vHeute h2:first-of-type{margin:10px 0 8px;font-size:22px}
+.eintrag b{font-size:19px}.eintrag{padding:7px 0 6px}#blick{font-size:14px}#karte{height:clamp(200px,calc(100dvh - 458px),600px)}
+@media(max-width:360px){.teil button{font-size:14px;padding:0 1px}.eintrag b{font-size:17px}#kartenInfo button{padding:0 9px;font-size:14px}}
+.durch button{padding:0 12px;white-space:nowrap}
+.durch button{flex:none}.durch span{flex:1 1 0}.tagwahl h1{font-size:20px!important}
+/* Karte folgt dem Handy */
+#folgen{flex:none;display:flex;align-items:center;gap:7px}#folgen svg{width:22px;height:22px;fill:none;stroke:var(--akzent);stroke-width:1.8;stroke-linecap:round}
+.folgt #himmelFeld{position:fixed;inset:0;z-index:7}.folgt #himmelFeld #karte{height:100%}.folgt #himmelFeld .band{display:none}.folgt body{overflow:hidden}.folgt #kartenInfo [data-beste]{display:none}.folgt #kartenInfo{top:max(8px,env(safe-area-inset-top))}
+#bLeiste{position:absolute;inset:auto 0 0;padding:34px 16px max(14px,env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--boden) 34px);text-align:center}#bLeiste[hidden]{display:none}#bLeiste .wahl{margin:10px 0 0;justify-content:center;flex-wrap:nowrap}#bLeiste button{padding:0 12px;font-size:15px;flex:0 1 auto}#bWeg{color:var(--akzent);font-weight:700}#bZiel{font-size:18px}#bOrt{color:var(--leise)}
+#bewegHilfe ol{padding-left:22px;margin:14px 0}#bewegHilfe li{margin-bottom:6px}#bewegHilfe .klein{margin-top:12px}
+#bLeiste .rotk,#bLeiste #bEnde{flex:none}
+/* Erster Start, Hinweise, Sicherung */
+#speicherWarnung{padding-block:10px;background:var(--feld);color:var(--mond)}.gps{margin:14px 0 0}#eGpsStand:not(:empty){margin-top:8px}#erstListe{margin-top:14px}#erstListe .treffer:last-child{border-bottom:1px solid var(--linie)}#erstListe b{white-space:nowrap}#erstSpaeter{width:100%}
+#sicherungStand:not(:empty){margin-top:10px;color:var(--mond)}#b_geraete>#geraetBeispiel:not(:empty){margin:12px 0 14px;color:var(--mond)}#b_hilfe p+p{margin-top:8px}#b_hilfe .wahl{margin-top:12px}

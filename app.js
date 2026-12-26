@@ -1,0 +1,261 @@
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),farbe=n=>getComputedStyle(document.documentElement).getPropertyValue('--'+n).trim();
+// Alles, was man einträgt, bleibt im Speicher dieses Browsers
+const VOR='sternenentdecker.',merken={lies(k){try{return JSON.parse(localStorage.getItem(VOR+k))}catch{return null}},setz(k,v){try{localStorage.setItem(VOR+k,JSON.stringify(v));$('speicherWarnung').hidden=true;return true}catch{$('speicherWarnung').hidden=false;return false}}};
+const KAT=[['alle','Alle'],['planeten','Mond & Planeten'],['bilder','Sternbilder'],['galaxien','Galaxien'],['nebel','Nebel'],['haufen','Haufen & Doppelsterne']];
+const z={n:0,t:null,az:180,hoehe:36,kat:'alle',fenster:'abend',wahl:null,alles:false,zoom:1};
+let wetter=null,wetterZustand='laedt',liste=[];const beiAenderung=[];
+
+// ---- Wolken ----
+const wolke=ms=>{if(!wetter)return null;const i=Math.round((ms-wetter.start)/STD);const w=wetter.gesamt[i];return w==null?null:w};
+const wolkenwort=w=>w<20?'klar':w<45?'meist klar':w<75?'wechselnd bewölkt':'bewölkt';
+// Deutscher Wetterdienst über Bright Sky, direkt vom Gerät abgefragt. Die Lage geht nur auf 0,1 Grad (rund 10 km) gerundet hinaus.
+const wetterOrt=p=>p.lat.toFixed(1)+'/'+p.lon.toFixed(1);let wetterNr=0;
+function wetterAusSpeicher(){const w=merken.lies('wetter');wetter=platz!==START_ORT&&w&&w.ort===wetterOrt(platz)&&Array.isArray(w.gesamt)&&Number.isFinite(w.start)&&Date.now()-w.stand<3*TAG?w:null;wetterZustand='laedt'}
+async function ladeWetter(){const nr=++wetterNr,p=platz;if(p===START_ORT||wetter&&Date.now()-wetter.stand<STD)return;wetterZustand='laedt';
+ try{const tag=t=>new Date(t).toISOString().slice(0,10),r=await fetch(`https://api.brightsky.dev/weather?lat=${p.lat.toFixed(1)}&lon=${p.lon.toFixed(1)}&date=${tag(Date.now()-TAG)}&last_date=${tag(Date.now()+10*TAG)}&tz=UTC`);
+  if(nr!==wetterNr)return;if(r.status===404)wetterZustand='keine';else{if(!r.ok)throw Error();const l=(await r.json()).weather;if(nr!==wetterNr)return;
+   const start=Date.parse(l[0].timestamp),gesamt=[];for(const x of l)gesamt[Math.round((Date.parse(x.timestamp)-start)/STD)]=x.cloud_cover;
+   wetter={ort:wetterOrt(p),start,stand:Date.now(),gesamt:Array.from(gesamt,x=>Number.isFinite(x)?x:null)};merken.setz('wetter',wetter)}}
+ catch{if(nr!==wetterNr)return;wetterZustand='fehler'}alles()}
+function wolkenNacht(N){const bis=ende(N,z.fenster),h=[];for(let t=Math.ceil((N.su+STD/2)/STD)*STD;t<=bis;t+=STD){const w=wolke(t);if(w!=null)h.push([t,w])}
+ if(h.length<3)return null;const m=h.reduce((s,x)=>s+x[1],0)/h.length;let b=null;for(let i=0;i<h.length-1;i++){const q=(h[i][1]+h[i+1][1])/2;if(!b||q<b.w)b={w:q,t:h[i][0]}}return{m,b}}
+
+function mondSvg(p,hell){const r=11,k=Math.cos(p*RAD)*r,re=p<180,x=Math.abs(k).toFixed(1);
+ const d=re?`M13 2A${r} ${r} 0 0 1 13 24A${x} ${r} 0 0 ${k>0?0:1} 13 2Z`:`M13 2A${r} ${r} 0 0 0 13 24A${x} ${r} 0 0 ${k>0?1:0} 13 2Z`;
+ return`<svg viewBox="0 0 26 26" role="img" aria-label="Mond zu ${Math.round(hell*100)} Prozent beleuchtet"><circle cx="13" cy="13" r="11" fill="var(--linie)"/><path d="${d}" fill="var(--mond)"/></svg>`}
+function naechte(){const a=$('naechte'),s=a.scrollLeft;a.innerHTML=Array.from({length:30},(_,n)=>{const N=nacht(n),w=wolkenNacht(N);
+ return`<button data-n="${n}" aria-pressed="${n===z.n}"><span>${n?teile(N.mt,{weekday:'short',day:'numeric'}):'Heute'}</span>${mondSvg(N.phase,N.hell)}<span>${w?Math.round(w.m)+' % ☁︎':teile(N.mt,{month:'short'})}</span></button>`}).join('');a.scrollLeft=s}
+
+// ---- Kopf und Überblick ----
+function kopf(N){$('datum').textContent=datumLang(N.mt);
+ const top=[];for(const r of liste){if(top.length<3&&!top.some(x=>x.o.kat===r.o.kat&&r.o.kat!=='planeten'))top.push(r)}
+ const nm=top.map(r=>r.o.name),w=wolkenNacht(N);
+ const truebe=w&&w.m>=85;let beste=null;for(let n=0;n<10;n++){const q=wolkenNacht(nacht(n));if(q&&(!beste||q.m<beste.m))beste={n,m:q.m}}
+ $('titel').textContent=truebe?(z.n?'Voraussichtlich zu viele Wolken':'Heute voraussichtlich zu viele Wolken'):nm.length?(z.n?'':'Heute: ')+(nm.length>1?nm.slice(0,-1).join(', ')+' und '+nm.at(-1):nm[0]):'Sternenhimmel';
+ const mondH=N.s.filter(x=>x.mond[1]>5&&x.sonne<-10&&x.t<=ende(N,z.fenster)).length/6;
+ const m=N.hell<.25||mondH<1?'Der Mond stört kaum, gute Bedingungen für Galaxien und Nebel.':N.hell>.6?'Der helle Mond überstrahlt schwache Galaxien und Nebel.':'Der Mond hellt den Himmel etwas auf.';
+ $('lage').textContent=(truebe?Math.round(w.m)+' % Wolken. ':w?'Der Himmel wird '+wolkenwort(w.m)+' ('+Math.round(w.m)+' % Wolken'+(w.m>=20&&w.b.w<w.m-12?', am klarsten zwischen '+teile(w.b.t,{hour:'2-digit'}).replace(' Uhr','')+' und '+teile(w.b.t+2*STD,{hour:'2-digit'})+'':'')+'). ':'')+(truebe?'Falls es aufklart, steht unten, was sich lohnt.':m)+(beste&&beste.n!==z.n&&w&&w.m-beste.m>=10?' Am klarsten bisher: '+datumLang(nacht(beste.n).mt)+' ('+Math.round(beste.m)+' %).':'')}
+const pos=(N,t)=>((t-N.von)/(N.bis-N.von)*100).toFixed(2);
+const stueck=(N,a,b,stil)=>`<i style="left:${pos(N,a)}%;width:${(pos(N,b)-pos(N,a)).toFixed(2)}%;${stil}"></i>`;
+// Volle Stunden für die Uhrzeitskala, alle drei Stunden
+function stunden(N){const l=[];for(let t=N.mt;t<N.bis;t+=STD)if(t>N.von+STD/2&&t<N.bis-STD/2){const h=+teile(t,{hour:'2-digit'}).slice(0,2);if(h%3===0)l.push([t,h])}return l}
+function verlauf(N){
+ const st=stunden(N).map(([t,h])=>`<span style="left:${pos(N,t)}%">${h}</span>`);
+ const licht=N.s.slice(0,-1).map(x=>stueck(N,x.t,x.t+10*MIN,`background:var(--mond);opacity:${Math.max(0,Math.min(1,(x.sonne+16)/16)).toFixed(2)}`)).join('');
+ const mond=N.s.slice(0,-1).filter(x=>x.mond[1]>0).map(x=>stueck(N,x.t,x.t+10*MIN,`background:var(--mond);opacity:${(.15+.8*N.hell).toFixed(2)}`)).join('');
+ let wo='';for(let t=Math.floor(N.von/STD)*STD;t<N.bis;t+=STD){const w=wolke(t);if(w!=null)wo+=stueck(N,Math.max(N.von,t-STD/2),Math.min(N.bis,t+STD/2),`background:var(--wolke);opacity:${(w/100).toFixed(2)}`)}
+ const f=[['Sonnenuntergang',uhr(N.su)],['Richtig dunkel',N.dunkelVon?uhr(N.dunkelVon)+' bis '+uhr(N.dunkelBis):'wird es heute nicht'],['Mond',phasenname(N.phase)+', '+Math.round(N.hell*100)+' %'],N.mondAuf&&['Mondaufgang',uhr(N.mondAuf)],N.mondUnter&&['Monduntergang',uhr(N.mondUnter)],['Sonnenaufgang',uhr(N.sa)]].filter(Boolean);
+ $('verlauf').innerHTML=`<div class="fakten">${f.map(x=>`<span>${x[0]} <b>${x[1]}</b></span>`).join('')}</div>
+ <div class="spur"><span>Restlicht</span><div class="bahn">${licht}</div></div><div class="spur"><span>Mondlicht</span><div class="bahn">${mond}</div></div>
+ ${wo?`<div class="spur"><span>Wolken</span><div class="bahn">${wo}</div></div>`:''}<div class="spur"><span>Uhrzeit</span><div class="achse">${st.join('')}</div></div>`;
+ const link=` <a href="https://clearoutside.com/forecast/${platz.lat.toFixed(2)}/${platz.lon.toFixed(2)}">Wolken bei Clear Outside prüfen</a>`;
+ const alt=wetter&&Date.now()-wetter.stand>18*STD;
+ $('wetterinfo').innerHTML=!wetter?(platz===START_ORT?'Die Wolkenvorhersage kommt, sobald du einen Ort gewählt hast.':{laedt:'Die Wolkenvorhersage wird geladen.',keine:'Für diesen Ort gibt es keine Wolkenvorhersage.',fehler:'Die Wolkenvorhersage ist gerade nicht erreichbar.'}[wetterZustand]+link):(wo?'Je heller der Wolkenbalken, desto dichter die Wolken. ':'Für diese Nacht gibt es noch keine Wolkenvorhersage. ')+'Stand: '+datum(wetter.stand)+', '+uhr(wetter.stand)+' Uhr.'+(alt?' Die Vorhersage ist älter als 18 Stunden.':'')+(z.n>3&&wo?' So weit im Voraus ist sie nur eine Tendenz.':'')+link}
+
+// ---- Liste ----
+function rechne(){const N=nacht(z.n);liste=ALLE.map(o=>pruefe(o,N,z.fenster)).filter(Boolean).sort((a,b)=>b.punkte-a.punkte)}
+function jupitermonde(t){const j=A.GeoVector('Jupiter',A.MakeTime(new Date(t)),true),J=norm([j.x,j.y,j.z]),W=norm([-J[1],J[0],0]),m=A.JupiterMoons(A.MakeTime(new Date(t-A.Vector.prototype.Length.call(j)*499005)));
+ // Projektion nach Osten (W zeigt zu wachsender Rektaszension), im Newton und mit Zenitspiegel steht Osten rechts
+ const p=[['Io',m.io],['Europa',m.europa],['Ganymed',m.ganymede],['Kallisto',m.callisto]].map(([n,s])=>[n,(s.x*W[0]+s.y*W[1]+s.z*W[2])/0.000477895]).sort((a,b)=>a[1]-b[1]);
+ let u=0;return`<p>Jupitermonde um ${uhr(t)} Uhr, wie im Teleskop zu sehen (Osten rechts):</p><svg viewBox="0 0 340 74" style="width:100%;max-width:520px" role="img" aria-label="Stellung der Jupitermonde"><circle cx="170" cy="36" r="6" fill="var(--mond)"/>${p.map(q=>{const x=170+q[1]*5.6;const oben=u++%2;return`<circle cx="${x.toFixed(1)}" cy="36" r="2.4" fill="var(--ink)"/><text x="${Math.max(24,Math.min(316,x)).toFixed(1)}" y="${oben?18:62}" text-anchor="middle" font-size="13" fill="var(--leise)">${q[0]}</text>`}).join('')}</svg>`}
+function zeigeListe(){const N=nacht(z.n),st=stunden(N),l=liste.filter(r=>z.kat==='alle'||r.o.kat===z.kat),s=z.alles?l:l.slice(0,6);
+ $('listentitel').textContent=z.n?'Das lohnt sich am '+teile(N.mt,{day:'numeric',month:'long'}):'Das lohnt sich heute';
+ $('liste').innerHTML=s.map(r=>`<button type="button" class="eintrag" data-id="${r.o.id}" data-info="${r.o.id}"><b>${esc(r.o.name)} <span class="i">i</span></b><span class="kp">Beste Zeit <strong>${uhr(r.best.t)}</strong></span><span class="u art">${esc(r.o.art)}, ${richtung(r.best.az)}, ${Math.round(r.best.alt)}° hoch${window.Tagebuch?.gesehen(r.o.id)?', <span class="ok">✓ gesehen</span>':''}</span><span class="ks">Sichtbar <strong>${r.zeiten.map(q=>uhr(q[0])+' bis '+uhr(q[1])).join(' und ')}</strong></span><span class="skala" aria-hidden="true"><span class="bahn">${r.zeiten.map(q=>`<i class="s" style="left:${pos(N,q[0])}%;width:${(pos(N,q[1])-pos(N,q[0])).toFixed(2)}%"></i>`).join('')}${st.map(([t])=>`<i class="g" style="left:${pos(N,t)}%"></i>`).join('')}</span><i class="p" style="left:${pos(N,r.best.t)}%"></i><span class="achse">${st.map(([t,h])=>`<span style="left:${pos(N,t)}%">${h} Uhr</span>`).join('')}</span></span></button>`).join('')||'<p>In diesem Zeitraum ist hier nichts über deinem Horizont. Wähle eine andere Nacht oder „Die ganze Nacht“.</p>';
+ $('filter').hidden=!z.alles;$('mehr').hidden=z.alles||l.length<=6;$('mehr').textContent='Alle '+l.length+' anzeigen';
+ $('filter').innerHTML=KAT.map(k=>`<button data-k="${k[0]}" aria-pressed="${z.kat===k[0]}">${esc(k[1])}</button>`).join('');
+ $('fenster').innerHTML=[['abend','Bis 1 Uhr nachts'],['ganz','Die ganze Nacht']].map(k=>`<button data-f="${k[0]}" aria-pressed="${z.fenster===k[0]}">${k[1]}</button>`).join('')}
+
+// ---- Himmelsansicht (stereografische Projektion) ----
+const cv=$('karte'),cx=cv.getContext('2d');let ziele=[],figuren=[];
+const enu=(az,alt)=>[Math.sin(az*RAD)*Math.cos(alt*RAD),Math.cos(az*RAD)*Math.cos(alt*RAD),Math.sin(alt*RAD)];
+const STERN3=STERNE.map(s=>[vek(s[0],s[1]),s[2],s[3]]),NAME3=STERNNAMEN.map(s=>[s[0],vek(s[1],s[2])]),LINIE3=FIGUREN.map(f=>({...f,v:vek(f.ra,f.dec),p:f.l.map(l=>l.map(c=>vek(...c)))}));
+function karte(){const W=cv.clientWidth,H=cv.clientHeight,d=Math.min(2,devicePixelRatio||1);if(!W)return;if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=W*d;cv.height=H*d}cx.setTransform(d,0,0,d,0,0);
+ const folge=z.blick,m=matrix(z.t),c=folge?folge.c:enu(z.az,z.hoehe),re=folge?folge.re:[Math.cos(z.az*RAD),-Math.sin(z.az*RAD),0],ob=folge?folge.ob:[-Math.sin(z.hoehe*RAD)*Math.sin(z.az*RAD),-Math.sin(z.hoehe*RAD)*Math.cos(z.az*RAD),Math.cos(z.hoehe*RAD)],S=H/1.5*z.zoom;
+ const F={ink:farbe('ink'),leise:farbe('leise'),linie:farbe('linie'),mond:farbe('mond'),akz:farbe('akzent'),boden:farbe('boden')},rot=document.documentElement.classList.contains('rot');
+ const pe=(e,min=-.3)=>{const k=e[0]*c[0]+e[1]*c[1]+e[2]*c[2];if(k<min&&min===-.3)return null;const f=2/(1+Math.max(k,-.98));return[W/2+S*f*(e[0]*re[0]+e[1]*re[1]),H/2-S*f*(e[0]*ob[0]+e[1]*ob[1]+e[2]*ob[2])]};
+ const pv=v=>pe(enu(...hor(m,v))),drin=p=>p&&p[0]>-20&&p[0]<W+20&&p[1]>-20&&p[1]<H+20;
+ const sonne=hor(m,koerper('Sun',z.t)),g=cx.createLinearGradient(0,0,0,H),tag=folge?0:Math.max(0,Math.min(1,(sonne[1]+14)/14));
+ g.addColorStop(0,farbe('himmel1'));g.addColorStop(1,farbe('himmel2'));cx.fillStyle=g;cx.fillRect(0,0,W,H);
+ if(tag){cx.globalAlpha=tag*.55;const q=cx.createLinearGradient(0,0,0,H);q.addColorStop(0,F.linie);q.addColorStop(1,F.akz);cx.fillStyle=q;cx.fillRect(0,0,W,H);cx.globalAlpha=1}
+ const wahl=ALLE.find(o=>o.id===z.wahl);
+ // Figuren
+ cx.lineWidth=1.2;for(const f of LINIE3){const hell=wahl?.id===f.id&&wahl.bild;cx.strokeStyle=hell?F.akz:F.leise;cx.globalAlpha=hell?1:.38;cx.beginPath();for(const l of f.p){let vor=null;for(const v of l){const p=pv(v);if(p&&vor)cx.lineTo(...p);else if(p)cx.moveTo(...p);vor=p}}cx.stroke()}
+ cx.globalAlpha=1;
+ const lim=4.7-tag*4;for(const[v,mag,bv]of STERN3){if(mag>lim)continue;const p=pv(v);if(!drin(p))continue;cx.globalAlpha=Math.min(1,1.15-mag*.13);cx.fillStyle=rot?F.ink:bv>1.1?'#ffd2a8':bv<0.05?'#d5e6ff':'#fffaf0';cx.beginPath();cx.arc(p[0],p[1],Math.max(.7,3.5-mag*.62),0,7);cx.fill()}
+ cx.globalAlpha=1;ziele=[];figuren=[];const belegt=[];
+ const text=(s,p,col,gr,dy=0,fett=400,pflicht=false,kontur=false)=>{cx.font=fett+' '+gr+'px "Nunito Sans",sans-serif';const w=cx.measureText(s).width,x=Math.max(w/2+4,Math.min(W-w/2-4,p[0])),y=p[1]+dy,b=[x-w/2-3,y-gr,x+w/2+3,y+4];if(!pflicht&&belegt.some(q=>b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1]))return null;belegt.push(b);cx.textAlign='center';if(kontur){cx.strokeStyle=F.boden;cx.lineWidth=4;cx.lineJoin='round';cx.strokeText(s,x,y)}cx.fillStyle=col;cx.fillText(s,x,y);return b};
+ const frei=h=>h[1]>horizont(h[0]),ueber=h=>z.durch||folge?h[1]>0:frei(h);
+ // Mond und Planeten
+ for(const o of PLAN_OBJ){const h=hor(m,koerper(o.koerper,z.t)),p=pe(enu(...h));if(!drin(p)||!ueber(h)||(o.id==='Neptune'&&z.wahl!==o.id))continue;
+  if(o.id==='Moon'){const r=11,ph=nacht(z.n).phase*RAD,sp=pe(enu(sonne[0],sonne[1]))||[p[0]+(((sonne[0]-h[0]+540)%360)-180)*3,p[1]+200],w=Math.atan2(sp[1]-p[1],sp[0]-p[0]),k=-Math.cos(ph)*r;
+   cx.globalAlpha=.14;cx.fillStyle=F.mond;cx.beginPath();cx.arc(p[0],p[1],26,0,7);cx.fill();cx.globalAlpha=1;cx.save();cx.translate(...p);cx.rotate(w);cx.fillStyle=F.linie;cx.beginPath();cx.arc(0,0,r,0,7);cx.fill();cx.fillStyle=F.mond;cx.beginPath();cx.arc(0,0,r,-Math.PI/2,Math.PI/2);cx.ellipse(0,0,Math.abs(k),r,0,Math.PI/2,-Math.PI/2,k<0);cx.fill();cx.restore()}
+  else{cx.fillStyle=rot?F.ink:o.id==='Mars'?'#ff9068':o.id==='Uranus'?'#a8e6da':F.mond;cx.beginPath();cx.arc(p[0],p[1],{Venus:6,Jupiter:5.5,Mars:4.5,Saturn:4.5,Mercury:3}[o.id]||2.5,0,7);cx.fill();if(o.id==='Saturn'){cx.strokeStyle=F.mond;cx.lineWidth=1.5;cx.beginPath();cx.ellipse(p[0],p[1],9,3,-.35,0,7);cx.stroke()}}
+  ziele.push([p,o.id,text(o.name,p,F.ink,15,o.id==='Moon'?30:22,700)])}
+ // Lohnende Teleskopobjekte dieser Nacht
+ for(const r of liste.filter(r=>!r.o.koerper&&!r.o.bild).slice(0,22)){const h=hor(m,r.o.v3),p=pe(enu(...h));if(!drin(p)||!ueber(h)||r.o.id===z.wahl)continue;cx.strokeStyle=F.akz;cx.lineWidth=1.4;cx.beginPath();if(r.o.kat==='galaxien')cx.ellipse(p[0],p[1],6.5,3,-.5,0,7);else cx.arc(p[0],p[1],4.5,0,7);cx.stroke();ziele.push([p,r.o.id,text(r.o.name.length>18?r.o.id.replace(/^NGC/,'NGC '):r.o.name,p,F.akz,13,18)])}
+ for(const[n,v]of NAME3){const h=hor(m,v),p=pe(enu(...h));if(drin(p)&&ueber(h)&&!tag&&!ziele.some(q=>q[1]===n))text(n,p,F.ink,13,-8)}
+ for(const f of LINIE3){if(!BILDER[f.id])continue;for(const l of f.p){let vor=null;for(const v of l){const q=hor(m,v),p=ueber(q)?pe(enu(...q)):null;if(p&&vor)figuren.push([vor,p,f.id]);vor=p}}const h=hor(m,f.v),p=pe(enu(...h));if(drin(p)&&ueber(h))ziele.push([p,f.id,text(f.name,p,F.leise,14,0,600)])}
+ // Auswahl
+ if(wahl&&!wahl.bild){const v=wahl.v3||koerper(wahl.koerper,z.t),h=hor(m,v),p=pe(enu(...h));if(drin(p)&&ueber(h)){cx.strokeStyle=F.akz;cx.lineWidth=2.5;cx.beginPath();cx.arc(p[0],p[1],19,0,7);cx.stroke();if(!wahl.koerper)text(wahl.name,p,F.akz,15,36,700,true)}}
+ // Hindernisse rund um den Beobachtungsplatz
+ // Der Horizont ist rundum eine geschlossene Kurve, der Himmel liegt innen.
+ const rand=(f,al)=>{cx.beginPath();if(c[2]>-.017)cx.rect(-50,-50,W+100,H+100);for(const az of RUNDUM){const p=pe(enu(az,f(az)),-.98);az?cx.lineTo(...p):cx.moveTo(...p)}cx.closePath();cx.globalAlpha=al;cx.fillStyle=F.boden;cx.fill('evenodd');cx.globalAlpha=1};
+ if(z.durch||folge)rand(()=>-1,1);else rand(horizont,1);
+ if(folge&&sonne[1]>0){const p=pe(enu(...sonne));if(drin(p)){cx.fillStyle=F.mond;cx.beginPath();cx.arc(p[0],p[1],15,0,7);cx.fill();text('Sonne: nicht hineinschauen',p,F.ink,14,34,700,true,true)}}
+ if(!folge){cx.globalAlpha=z.durch?.3:1;if(platz.umgebung==='haeuser')haeuser(cx,pe,z.az,rot);else if(platz.umgebung==='baeume')baeume(cx,pe,z.az,rot)}cx.globalAlpha=1;
+ if(umriss.lampe!=null&&!folge){const la=Math.max(5,Math.min(16,horizont(umriss.lampe)-2)),p=pe(enu(umriss.lampe,la)),u=pe(enu(umriss.lampe,-8));if(drin(p)){const g=cx.createRadialGradient(p[0],p[1],2,p[0],p[1],H*.2);g.addColorStop(0,rot?'rgba(255,90,60,.5)':'rgba(255,226,160,.55)');g.addColorStop(.3,rot?'rgba(255,60,30,.14)':'rgba(255,216,140,.16)');g.addColorStop(1,'rgba(255,200,120,0)');cx.fillStyle=g;cx.fillRect(p[0]-H*.2,p[1]-H*.2,H*.4,H*.4);
+  cx.strokeStyle=rot?'#3a0800':'#0b1418';cx.lineWidth=4;cx.beginPath();cx.moveTo(...u);cx.lineTo(p[0],p[1]);cx.stroke();cx.fillStyle=rot?'#3a0800':'#0b1418';cx.beginPath();cx.moveTo(p[0]-9,p[1]-7);cx.lineTo(p[0],p[1]-15);cx.lineTo(p[0]+9,p[1]-7);cx.fill();cx.fillStyle=F.mond;cx.beginPath();cx.moveTo(p[0]-7,p[1]-7);cx.lineTo(p[0]+7,p[1]-7);cx.lineTo(p[0]+5,p[1]+6);cx.lineTo(p[0]-5,p[1]+6);cx.fill();text('Lampe',p,F.ink,13,24,600,true,true)}}
+ for(let i=0;i<8;i++){const p=pe(enu(i*45,1));if(drin(p))text(RICHTUNG_LANG[i],[p[0],Math.min(H-10,p[1])],F.ink,14,0,700,true,true)}
+ if(folge)zielkreuz(W,H,F,wahl,m,c,re,ob,pe);
+ $('uhr').textContent=uhr(z.t)+' Uhr';let b='Blick nach '+richtung(z.az);
+ if(wahl){const h=hor(m,wahl.v3||koerper(wahl.koerper,z.t));b=wahl.name+': '+(h[1]<0?'unter dem Horizont':richtung(h[0])+', '+Math.round(h[1])+'° hoch'+(frei(h)?'':', von Häusern verdeckt'))}
+ const w=wolke(z.t);$('blick').textContent=b+(w!=null?' · '+Math.round(w)+' % Wolken':'');
+ document.querySelectorAll('#richtung button').forEach((x,i)=>x.setAttribute('aria-pressed',i<8?z.hoehe<78&&Math.round(z.az/45)%8===i:z.hoehe>=78))}
+// Folgt die Karte dem Handy: Kreis in der Mitte, Pfeil zum gewählten Objekt
+function zielkreuz(W,H,F,wahl,m,c,re,ob,pe){const x=W/2,y=H/2;cx.strokeStyle=F.ink;cx.lineWidth=1.5;cx.globalAlpha=.8;cx.beginPath();cx.arc(x,y,26,0,7);for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){cx.moveTo(x+a*26,y+b*26);cx.lineTo(x+a*36,y+b*36)}cx.stroke();cx.globalAlpha=1;
+ let b=null;for(const[p,id]of ziele){const d=Math.hypot(p[0]-x,p[1]-y);if(d<46&&(!b||d<b.d))b={d,id}}for(const[name,v]of NAME3){const h=hor(m,v),p=h[1]>0&&winkel(enu(...h),c)<12&&pe(enu(...h));if(!p)continue;const d=Math.hypot(p[0]-x,p[1]-y);if(d<46&&(!b||d<b.d))b={d,stern:{name,v3:v}}}const mitte=b&&(b.stern||ALLE.find(o=>o.id===b.id));let w=null;
+ if(wahl){const e=enu(...hor(m,wahl.v3||koerper(wahl.koerper,z.t))),d=winkel(e,c),dx=e[0]*re[0]+e[1]*re[1]+e[2]*re[2],dy=e[0]*ob[0]+e[1]*ob[1]+e[2]*ob[2],a=Math.atan2(dx,dy);w={name:wahl.name,d,wohin:['oben','rechts oben','rechts','rechts unten','unten','links unten','links','links oben'][(Math.round(a/RAD/45)+8)%8]};
+  if(d>4){cx.save();cx.translate(x,y);cx.rotate(a);cx.fillStyle=F.akz;cx.beginPath();cx.moveTo(0,-66);cx.lineTo(13,-44);cx.lineTo(-13,-44);cx.fill();cx.restore()}}
+ // Hellster Anhaltspunkt im Umkreis, falls der Kompass daneben liegt
+ let nah=null;for(const q of[...NAME3.map(([name,v])=>({name,v3:v})),...PLAN_OBJ.filter(o=>!['Uranus','Neptune'].includes(o.id))]){const h=hor(m,q.v3||koerper(q.koerper,z.t));if(h[1]<3)continue;const d=winkel(enu(...h),c);if(d<25&&(!nah||d<nah.d))nah={q,d}}
+ window.Bewegung?.nachBild({mitte,wahl:w,anhalt:nah?.q})}
+// Baumreihe auf der Horizontlinie: Laubkronen und Fichten im Wechsel, Aussehen erfunden
+function baeume(cx,pe,blick,rot){const farben=rot?['#1c0300','#260500','#150200']:['#0f2a20','#143326','#0b211a'];
+ for(let i=0;i<180;i++){const az=i*2+((i*37)%10)/8,h=horizont(az);if(h<3||Math.abs((az-blick+540)%360-180)>112)continue;
+  const hoch=h*(.86+((i*53)%14)/100),b=Math.min(3.4,1.1+h*.09),P=(da,a)=>pe(enu(az+da/Math.max(.3,Math.cos(a*RAD)),a),-.98);cx.fillStyle=farben[i%3];cx.beginPath();
+  if(i%3===1){cx.moveTo(...P(0,hoch));for(let k=1;k<=4;k++){cx.lineTo(...P(b*k/4,hoch*(1-k*.2)));cx.lineTo(...P(b*k/6,hoch*(1-k*.2)))}cx.lineTo(...P(b/3,-3));cx.lineTo(...P(-b/3,-3));for(let k=4;k>=1;k--){cx.lineTo(...P(-b*k/6,hoch*(1-k*.2)));cx.lineTo(...P(-b*k/4,hoch*(1-k*.2)))}}
+  else{for(let k=0;k<=14;k++){const w=k/14*Math.PI*2,r=1+.12*Math.sin(w*5+i);const p=P(Math.sin(w)*b*r,hoch*.72+Math.cos(w)*hoch*.27*r);k?cx.lineTo(...p):cx.moveTo(...p)}cx.closePath();const u=P(-b*.2,hoch*.6),v=P(b*.2,hoch*.6),q=P(b*.25,-3),s=P(-b*.25,-3);cx.moveTo(...u);cx.lineTo(...v);cx.lineTo(...q);cx.lineTo(...s)}
+  cx.closePath();cx.fill()}}
+// Häuser rund um den Platz. Gerechnet wird in Metern auf einer Wand im Abstand D, damit Dächer, Fenster und
+// Kanten perspektivisch stimmen. Der First liegt genau auf horizont(az). Das Aussehen ist erfunden.
+function haeuser(cx,pe,blick,rot){
+ const wand=rot?['#210400','#2a0600','#1b0300']:['#3b4a4d','#4a4743','#34454d','#4b423f'],dach=rot?['#3a0a02','#310800']:['#5b3430','#4d2f2f','#653b32','#45303a'],hell=rot?'#ff5a38':'#ffd68f',dunkel=rot?'#0c0100':'#111f26',kante=rot?'#7a1c0c':'#a0685a',rahmen=rot?'#4a0e04':'#8d918a';
+ umriss.h.forEach((h,i)=>{if(h<2||Math.abs((i*45-blick+540)%360-180)>112)return;
+  const t=Math.tan(Math.min(80,h)*RAD),D=Math.max(3.2,Math.min(45,6.4/t)),k=D*Math.tan(h*RAD)/6.4,halb=D*Math.tan(22.5*RAD),n=Math.max(1,Math.round(halb*2/11)),b=halb*2/n;
+  const P=(x,y)=>{const q=Math.hypot(x,D);return pe([0,0,0].map((_,j)=>{const a=i*45*RAD+Math.atan(x/D),v=Math.atan(y/q);return j===0?Math.sin(a)*Math.cos(v):j===1?Math.cos(a)*Math.cos(v):Math.sin(v)}),-.98)};
+  const flaeche=(x0,y0,x1,y1,f)=>{cx.beginPath();const m=6;for(let j=0;j<=m;j++){const p=P(x0+(x1-x0)*j/m,y1);j?cx.lineTo(...p):cx.moveTo(...p)}for(let j=1;j<m;j++)cx.lineTo(...P(x1,y1+(y0-y1)*j/m));for(let j=m;j>=0;j--)cx.lineTo(...P(x0+(x1-x0)*j/m,y0));for(let j=1;j<m;j++)cx.lineTo(...P(x0,y0+(y1-y0)*j/m));cx.closePath();cx.fillStyle=f;cx.fill()};
+  const linie=(x0,y0,x1,y1,f,w)=>{cx.beginPath();for(let j=0;j<=6;j++){const p=P(x0+(x1-x0)*j/6,y0+(y1-y0)*j/6);j?cx.lineTo(...p):cx.moveTo(...p)}cx.strokeStyle=f;cx.lineWidth=w;cx.stroke()};
+  const y=v=>v>0?v*k:v,first=y(6.4),traufe=y(3.7);
+  for(let j=0;j<n;j++){const s=i*5+j*3,x0=-halb+j*b,x1=x0+b,z0=(m,q)=>((s*7+m*5+q*3)%10);
+   flaeche(x0,-1.7,x1,traufe,wand[s%wand.length]);
+   // Schornstein hinter dem First
+   if(b>3){const c=x0+b*(s%2?.27:.7);flaeche(c,first-.2,c+.6,first+.75*k,dach[(s+1)%dach.length]);flaeche(c-.08,first+.75*k,c+.68,first+.9*k,dunkel)}
+   flaeche(x0,traufe,x1,first,dach[s%dach.length]);
+   const al=cx.globalAlpha;cx.globalAlpha=al*.28;for(let q=1;q<6;q++)linie(x0,traufe+(first-traufe)*q/6,x1,traufe+(first-traufe)*q/6,dunkel,1);cx.globalAlpha=al;
+   linie(x0,first,x1,first,kante,2);linie(x0,traufe,x1,traufe,dunkel,3);linie(x1,-1.7,x1,first,dunkel,1.5);
+   // Dachfenster und Fensterreihen
+   if(b>4&&s%3!==1){const c=x0+b*.45;flaeche(c-.1,traufe+(first-traufe)*.32,c+1,traufe+(first-traufe)*.72,rahmen);flaeche(c,traufe+(first-traufe)*.36,c+.9,traufe+(first-traufe)*.68,s%2?hell:dunkel)}
+   const f=Math.max(1,Math.floor(b/2.5));for(let m=0;m<f;m++){const c=x0+b*(m+.5)/f;for(const[q,unten]of[[0,1.7],[1,-.7]]){const u=y(unten),o=y(unten+1.35),an=z0(m,q)<3;
+     flaeche(c-.62,u-.08,c+.62,o+.08,rahmen);flaeche(c-.52,u,c+.52,o,an?hell:dunkel);linie(c,u,c,o,rahmen,1.5);linie(c-.52,u+(o-u)*.62,c+.52,u+(o-u)*.62,rahmen,1.5)}}}})}
+let bild=0;const male=()=>{bild||(bild=requestAnimationFrame(()=>{bild=0;karte()}))};
+const passend=az=>Math.min(62,Math.max(34,horizontWeich(az)+22));
+function dreheZu(id){const o=ALLE.find(x=>x.id===id),h=hor(matrix(z.t),o.v3||koerper(o.koerper,z.t));z.az=h[0];z.hoehe=Math.max(passend(h[0]),Math.min(80,h[1]))}
+
+// ---- Steuerung ----
+const ANSICHTEN={heute:'vHeute',himmel:'vHimmel',planen:'vPlanen',termine:'vTermine',einrichten:'vEinrichten'},beiAnsicht={},rollstand={};let jetztAnsicht=null;
+const rolle=y=>{document.documentElement.scrollTop=y;document.body.scrollTop=y};
+// Jeder Bereich merkt sich seine Scrollposition; von='oben' beginnt immer oben
+function ansicht(a,von){if(z.blick)window.Bewegung.stopp();document.querySelectorAll('dialog[open]').forEach(d=>d.close());if(!ANSICHTEN[a])a='heute';if(jetztAnsicht)rollstand[jetztAnsicht]=document.documentElement.scrollTop||document.body.scrollTop;const gleich=a===jetztAnsicht;jetztAnsicht=a;
+ for(const[k,id]of Object.entries(ANSICHTEN))$(id).hidden=k!==a;document.querySelectorAll('#tabs button').forEach(b=>b.dataset.a===a?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+ beiAnsicht[a]?.();if(a==='himmel')male();rolle(von||gleich?0:rollstand[a]||0)}
+const zumHimmel=()=>{zeigeInfo();ansicht('himmel','oben')};
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b)ansicht(b.dataset.a)};
+// Leiste auf der Karte zum gewählten Objekt
+function zeigeInfo(){const o=ALLE.find(x=>x.id===z.wahl),k=$('kartenInfo');k.hidden=!o;if(!o)return;const r=liste.find(x=>x.o.id===o.id),fav=window.Plan?.hat(o.id);
+ k.innerHTML=`<button type="button" class="haupt" data-info="${o.id}">Infos: ${esc(o.name)}</button>${r?`<button type="button" data-beste="1">Beste Zeit ${uhr(r.best.t)}</button>`:''}<button type="button" data-plan="${o.id}" aria-pressed="${!!fav}" aria-label="${fav?'Favorit entfernen':'Als Favorit merken'}">${fav?'★':'☆'}</button>`}
+$('kartenInfo').onclick=e=>{const{plan,beste}=e.target.dataset;if(plan){window.Plan.schalte(plan);zeigeInfo()}if(beste){const r=liste.find(x=>x.o.id===z.wahl);if(!r)return;z.t=r.best.t;$('zeit').value=(z.t-nacht(z.n).von)/MIN;dreheZu(z.wahl);male()}};
+
+// ---- Suche über die Lupe ----
+// „M 42“, „ngc869“ und Namensteile finden
+const glatt=t=>t.toLowerCase().replace(/\s+/g,''),suche=(o,s)=>{s=glatt(s);return!s||(/^(m|ngc)\d+$/.test(s)?[o.id,o.name].some(x=>new RegExp(s+'(?!\\d)').test(glatt(x))):glatt(o.name+' '+o.id+' '+o.art).includes(s))};
+function zeigeSuche(){const s=$('qText').value,l=ALLE.filter(o=>suche(o,s)).map(o=>({o,r:liste.find(x=>x.o.id===o.id)})).sort((a,b)=>!!b.r-!!a.r||(b.r?.punkte||0)-(a.r?.punkte||0));
+ $('qListe').innerHTML=l.slice(0,s.trim()?40:12).map(({o,r})=>`<button type="button" class="treffer" data-info="${o.id}" data-n="${z.n}"><span><b>${esc(o.name)}</b><small>${esc(o.art)}</small></span><small>${r?'beste Zeit '+uhr(r.best.t)+' Uhr':(z.n?'in dieser Nacht':'heute')+' nicht zu sehen'}</small></button>`).join('')||'<p>Dazu gibt es in der App kein Objekt.</p>'}
+$('sucheAuf').onclick=()=>{$('qText').value='';zeigeSuche();$('suchfeld').showModal();$('suchfeld').querySelector('.rolle').scrollTop=0;$('qText').focus()};$('qText').oninput=zeigeSuche;$('qZu').onclick=()=>$('suchfeld').close();
+$('vorher').onclick=()=>setzeNacht(Math.max(0,z.n-1),andereNacht(-1));$('nachher').onclick=()=>setzeNacht(Math.min(29,z.n+1),andereNacht(1));
+const andereNacht=d=>nacht(Math.max(0,Math.min(29,z.n+d))).mt+(z.t-nacht(z.n).mt);
+$('zuHeute').onclick=()=>{z.wahl=null;setzeNacht(0)};
+function setzeNacht(n,t){z.n=n;const N=nacht(n),r=$('zeit');r.min=0;r.max=(N.bis-N.von)/MIN;
+ const jetzt=Date.now();z.t=t??(n===0&&jetzt>N.von&&jetzt<N.bis?jetzt:Math.max(N.mt+8*STD,N.su+1.5*STD));z.t=Math.max(N.von,Math.min(N.bis,z.t));r.value=(z.t-N.von)/MIN;$('jetzt').hidden=n!==0||jetzt<N.von||jetzt>N.bis;alles()}
+function alles(){const N=nacht(z.n);rechne();kopf(N);naechte();verlauf(N);zeigeListe();$('hDatum').textContent=z.n?datumLang(N.mt):'Heute, '+teile(N.mt,{day:'numeric',month:'long'});$('vorher').disabled=!z.n;$('nachher').disabled=z.n>=29;$('zuHeute').hidden=!z.n;zeigeInfo();male();beiAenderung.forEach(f=>f())}
+$('naechte').onclick=e=>{const b=e.target.closest('button');if(b){z.wahl=null;setzeNacht(+b.dataset.n)}};
+$('zeit').oninput=e=>{z.t=nacht(z.n).von+e.target.value*MIN;male()};
+$('durch').onclick=()=>{z.durch=!z.durch;$('durch').setAttribute('aria-pressed',!z.durch);male()};
+$('jetzt').onclick=()=>setzeNacht(0,Date.now());
+$('richtung').innerHTML=[...RICHTUNGEN,'Zenit'].map((r,i)=>`<button data-i="${i}" aria-label="${RICHTUNG_LANG[i]||'Zenit'}">${r}</button>`).join('');
+$('richtung').onclick=e=>{const i=e.target.dataset.i;if(i==null)return;z.zoom=1;if(i==8)z.hoehe=80;else{z.az=i*45;z.hoehe=passend(z.az)}male()};
+// Wischen bewegt den Himmel in alle Richtungen, zwei Finger zoomen. Die Seite scrollt dabei nicht mit.
+const finger=new Map();let weg=0,abstand=0;
+const spreize=()=>{const[a,b]=[...finger.values()];return Math.hypot(a.x-b.x,a.y-b.y)};
+for(const n of['touchstart','touchmove'])cv.addEventListener(n,e=>{if(e.cancelable)e.preventDefault()},{passive:false});
+cv.onpointerdown=e=>{if(!finger.size)weg=0;finger.set(e.pointerId,{x:e.clientX,y:e.clientY});try{cv.setPointerCapture(e.pointerId)}catch{}if(finger.size===2){abstand=spreize();weg=99}};
+cv.onpointermove=e=>{const f=finger.get(e.pointerId);if(!f)return;const dx=e.clientX-f.x,dy=e.clientY-f.y;f.x=e.clientX;f.y=e.clientY;weg+=Math.abs(dx)+Math.abs(dy);if(weg<12)return;
+ if(finger.size===2){const n=spreize();if(abstand>0)z.zoom=Math.max(.7,Math.min(4,z.zoom*n/abstand));abstand=n}
+ const grad=86/cv.clientHeight/z.zoom/finger.size;if(z.blick){window.Bewegung.schiebe(-dx*grad/Math.max(.25,Math.cos(z.hoehe*RAD)),dy*grad);return}z.hoehe=Math.max(5,Math.min(88,z.hoehe+dy*grad));z.az=(z.az-dx*grad/Math.max(.25,Math.cos(z.hoehe*RAD))+720)%360;male()};
+// Was liegt unter dem Finger? Zuerst der Name, dann das nächste Objekt, dann die Linien eines Sternbilds.
+function getroffen(x,y){const name=ziele.find(([,,b])=>b&&x>=b[0]-3&&x<=b[2]+3&&y>=b[1]-3&&y<=b[3]+3);if(name)return name[1];
+ const naechstes=(l,weite,f)=>{let b=null;for(const q of l){const d=f(q);if(d<weite&&(!b||d<b[0]))b=[d,q]}return b&&b[1]};
+ const ziel=naechstes(ziele,30,q=>Math.hypot(q[0][0]-x,q[0][1]-y));if(ziel)return ziel[1];
+ const linie=naechstes(figuren,22,([a,b])=>{const dx=b[0]-a[0],dy=b[1]-a[1],k=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy||1)));return Math.hypot(a[0]+k*dx-x,a[1]+k*dy-y)});return linie&&linie[2]}
+const los=e=>{finger.delete(e.pointerId);abstand=finger.size===2?spreize():0};cv.onpointercancel=los;
+cv.onpointerup=e=>{const tipp=finger.has(e.pointerId)&&finger.size===1&&weg<12;los(e);if(!tipp)return;const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;z.wahl=getroffen(x,y);male();zeigeInfo()};
+cv.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();z.zoom=Math.max(.7,Math.min(4,z.zoom*Math.exp(-e.deltaY/300)));male()},{passive:false});
+$('filter').onclick=e=>{const k=e.target.dataset.k;if(k){z.kat=k;zeigeListe()}};
+$('fenster').onclick=e=>{const f=e.target.dataset.f;if(f){z.fenster=f;merken.setz('fenster',f);alles()}};
+$('mehr').onclick=()=>{z.alles=true;zeigeListe()};
+const zeigeRot=()=>document.querySelectorAll('[data-rot]').forEach(b=>b.setAttribute('aria-pressed',document.documentElement.classList.contains('rot')));
+document.addEventListener('click',e=>{if(!e.target.closest('[data-rot]'))return;merken.setz('rot',document.documentElement.classList.toggle('rot'));zeigeRot();male();window.Suchen?.neuMalen()});
+
+function zeigeHighlights(){const l=highlights(30),n0=mittag(0),nr=t=>Math.max(0,Math.min(29,Math.floor((t-n0)/TAG)));
+ const ev=(e,i)=>`<button type="button" class="ev" data-i="${i}"><span class="d">${datum(e.t)}${e.ohneZeit?'':'<br>'+uhr(e.t)+' Uhr'}</span><span><b>${esc(e.titel)}</b><small>${esc(e.text)}</small></span></button>`,grenze=Date.now()+7*TAG;
+ const verdeckt=e=>/wahrscheinlich verdeckt/.test(e.text),zu=l.filter(verdeckt).length;
+ $('highlights').innerHTML=[['In den nächsten 7 Tagen',e=>!verdeckt(e)&&e.t<grenze],['Danach',e=>!verdeckt(e)&&e.t>=grenze]].map(([t,f])=>{const x=l.map((e,i)=>f(e)?ev(e,i):'').join('');return x?`<h2>${t}</h2><div class="evs">${x}</div>`:''}).join('')+(zu?`<details class="verdeckt"><summary><b>An deinem Ort verdeckt</b><span class="r">${zu===1?'1 Termin':zu+' Termine'}</span></summary><div class="evs">${l.map((e,i)=>verdeckt(e)?ev(e,i):'').join('')}</div></details>`:'');
+ $('highlights').onclick=x=>{const b=x.target.closest('[data-i]');if(!b)return;const e=l[b.dataset.i];z.wahl=null;if(e.az!=null){z.az=e.az;z.hoehe=Math.max(passend(e.az),Math.min(80,e.alt))}setzeNacht(e.n??nr(e.t),e.ohneZeit?undefined:e.t);e.az!=null?zumHimmel():ansicht('heute','oben')};
+ $('spaeter').className='evs';$('spaeter').innerHTML=spaeter(30).map(e=>`<div class="ev"><span class="d">${teile(e.t,{day:'numeric',month:'short',year:'numeric'})}${e.zeit?'<br>'+uhr(e.t)+' Uhr':''}</span><span><b>${esc(e.titel)}</b><small>${esc(e.text)}</small></span></div>`).join('')}
+
+// ---- Horizont ----
+const HOEHENTEXT='Eine Faust am ausgestreckten Arm sind etwa 10°. Alles unterhalb dieser Höhe blendet die App aus.';
+// Bearbeitet wird ein Entwurf. Die App rechnet erst nach „Speichern“ mit den neuen Werten.
+let entwurf=null;
+// Rundblick von oben: Mitte = Zenit, Rand = Horizont
+function rundbild(){const echt=umriss;umriss=entwurf||umriss;const P=(az,h)=>{const r=(90-h)/90*100;return(130+Math.sin(az*RAD)*r).toFixed(1)+','+(130-Math.cos(az*RAD)*r).toFixed(1)},pt=[];for(const a of RUNDUM)pt.push(P(a,horizont(a)));
+ const l=umriss.lampe!=null&&P(umriss.lampe,Math.max(0,horizont(umriss.lampe)-6)).split(',');umriss=echt;
+ $('rundbild').innerHTML=`<svg viewBox="0 0 260 260" role="img" aria-label="Freier Himmel an diesem Ort, von oben gesehen"><circle cx="130" cy="130" r="100" fill="var(--boden)" stroke="var(--linie)"/><polygon points="${pt.join(' ')}" fill="var(--himmel2)" stroke="var(--leise)" stroke-width="1.5"/><text x="130" y="134" class="m">freier Himmel</text>${RICHTUNGEN.map((n,i)=>{const[x,y]=[130+Math.sin(i*45*RAD)*116,135-Math.cos(i*45*RAD)*116];return`<text x="${x}" y="${y}"${i%2?' class="m"':''}>${n}</text>`}).join('')}${l?`<circle cx="${l[0]}" cy="${l[1]}" r="9" fill="var(--mond)" opacity=".3"/><circle cx="${l[0]}" cy="${l[1]}" r="4" fill="var(--mond)"/>`:''}</svg>`}
+function regler(){rundbild();const d=entwurf||umriss,an=!!entwurf,lampen=[['','nicht angegeben'],...RICHTUNG_LANG.map((r,i)=>[i*45,r])];
+ $('hoehenInfo').textContent=umriss.geschaetzt?'Diese Höhen sind nur geschätzt. Miss sie bitte nach: Eine Faust am ausgestreckten Arm sind etwa 10°.':HOEHENTEXT;
+ $('hoehenAendern').hidden=an;$('hoehenLeiste').hidden=!an;$('regler').classList.toggle('fest',!an);
+ $('regler').innerHTML=RICHTUNG_LANG.map((r,i)=>an?`<label for="h${i}"><span>${r}</span><input type="range" id="h${i}" min="0" max="70" step="1" value="${+d.h[i]}"><output>${+d.h[i]}°</output></label>`:`<div><span>${r}</span><strong>${+d.h[i]}°</strong></div>`).join('');
+ const name=lampen.find(x=>x[0]!==''&&Math.abs(x[0]-d.lampe)<1);$('lampe').innerHTML=lampen.map(x=>`<option value="${x[0]}">${x[1]}</option>`).join('');$('lampe').value=d.lampe??'';$('lampeWahl').hidden=!an;$('lampeFest').hidden=an;$('lampeFest').textContent=d.lampe==null?'Nicht angegeben':name?name[1]:richtung(d.lampe)}
+$('hoehenAendern').onclick=()=>{entwurf=structuredClone(umriss);$('gespeichert').textContent='';regler()};
+$('hoehenAbbrechen').onclick=()=>{entwurf=null;regler();$('gespeichert').textContent='Nichts geändert.'};
+$('hoehenSpeichern').onclick=()=>{const dies={...orte[platz.id],...entwurf,geschaetzt:false};entwurf=null;orte[platz.id]=dies;const ok=merken.setz('orte',orte);setzePlatz(dies);regler();alles();$('gespeichert').textContent=ok?'Gespeichert.':'Das Speichern hat nicht geklappt. Die Werte gelten nur, bis du die App schließt.'};
+$('regler').oninput=e=>{if(!entwurf)return;entwurf.h[+e.target.id.slice(1)]=+e.target.value;e.target.nextElementSibling.textContent=e.target.value+'°';rundbild()};
+$('lampe').onchange=e=>{if(!entwurf)return;entwurf.lampe=e.target.value===''?null:+e.target.value;rundbild()};
+const gueltig=h=>h&&Array.isArray(h.h)&&h.h.length===8&&h.h.every(x=>Number.isFinite(x)&&x>=0&&x<=90);
+// ---- Orte ----
+let orte={},gewuenscht=null;
+const imRahmen=(lat,lon)=>Number.isFinite(lat)&&Number.isFinite(lon)&&lat>=34&&lat<=62&&lon>=-11&&lon<=32;
+// Gespeicherte Daten nie ungeprüft übernehmen
+function lesePlatz(id,d){if(!gueltig(d))return null;const p={...d,id};if(!imRahmen(p.lat,p.lon))return null;
+ return{...p,name:String(p.name||'Ohne Namen').slice(0,60),h:[...p.h],lampe:Number.isFinite(p.lampe)?p.lampe:null,geschaetzt:!!p.geschaetzt,umgebung:['haeuser','baeume','feld'].includes(p.umgebung)?p.umgebung:'feld',himmel:HIMMEL[p.himmel]?p.himmel:'dorf',notiz:String(p.notiz||'').slice(0,500),fotos:p.fotos&&typeof p.fotos==='object'?{...p.fotos}:{}}}
+// Alles, was am Ort hängt, neu rechnen
+function wende(){const p=orte[gewuenscht]||Object.values(orte)[0]||START_ORT,neu=p.id!==platz.id;if(neu)entwurf=null;setzePlatz(p);wetterAusSpeicher();$('ortEinst').hidden=p===START_ORT;window.Plan?.neuerOrt(neu);
+ $('ortName').textContent=p.name;$('ortTitel').textContent='Einstellungen für „'+p.name+'“';$('ortDaten').textContent=komma(p.lat,2)+'° N, '+komma(Math.abs(p.lon),2)+'° '+(p.lon<0?'W':'O')+(p===START_ORT?' (Mitte Deutschlands)':' ('+p.name+')');
+ if(!entwurf)regler();if(neu){const m=z.t;z.wahl=null;setzeNacht(z.n,m)}else if(z.t!=null)alles();if(z.t!=null)setTimeout(zeigeHighlights,30);window.Orte?.zeige();ladeWetter()}
+function waehleOrt(id){gewuenscht=orte[id]?id:null;merken.setz('ort',gewuenscht);wende()}
+
+function start(){for(const[id,d]of Object.entries(merken.lies('orte')||{})){const p=lesePlatz(id,d);if(p)orte[id]=p}gewuenscht=merken.lies('ort');z.fenster=merken.lies('fenster')==='ganz'?'ganz':'abend';if(merken.lies('rot')){document.documentElement.classList.add('rot');zeigeRot()}
+ wende();setzeNacht(0);
+ {const m=matrix(z.t),p=liste.filter(r=>r.o.koerper).map(r=>hor(m,koerper(r.o.koerper,z.t))).find(h=>h[1]>horizont(h[0]));if(p)z.az=p[0];z.hoehe=passend(z.az)}
+ ansicht('heute','oben');
+ const ro=new ResizeObserver(male);ro.observe(cv);document.fonts?.ready.then(male);setTimeout(zeigeHighlights,50);
+ let tagAlt=mittag(0);setInterval(()=>{if(mittag(0)!==tagAlt){tagAlt=mittag(0);setzeNacht(0);zeigeHighlights()}},5*MIN);
+ // Wolken auffrischen, wenn man zurückkommt oder wieder Netz hat
+ for(const n of['visibilitychange','online'])(n==='online'?window:document).addEventListener(n,()=>{if(!document.hidden)ladeWetter()});setInterval(ladeWetter,20*MIN)}
+// Schnittstelle für die anderen Dateien
+window.App={gewaehlt:()=>ALLE.find(o=>o.id===z.wahl),blicke(b){z.blick=b;z.az=(Math.atan2(b.c[0],b.c[1])/RAD+360)%360;z.hoehe=Math.asin(Math.max(-1,Math.min(1,b.c[2])))/RAD;male()},
+ uhrStellen(){z.t=Date.now();male()},folgeAn(){const v={t:z.t,n:z.n,zoom:z.zoom};if(z.n)setzeNacht(0);z.zoom=1.5;z.t=Date.now();return v},folgeAus(v){z.blick=null;z.zoom=v.zoom;z.hoehe=Math.max(passend(z.az),Math.min(80,z.hoehe));setzeNacht(v.n,v.t);male()},stand:()=>({ansicht:jetztAnsicht,mt:nacht(z.n).mt,t:Math.abs(z.t-Date.now())<15*MIN?null:z.t,az:z.az,hoehe:z.hoehe,wahl:z.wahl,roll:document.documentElement.scrollTop||document.body.scrollTop}),
+ setzeStand(s){let n=0;while(n<29&&nacht(n).mt<s.mt)n++;z.wahl=ALLE.some(o=>o.id===s.wahl)?s.wahl:null;setzeNacht(n,Number.isFinite(s.t)?s.t:undefined);if(Number.isFinite(s.az)&&Number.isFinite(s.hoehe)){z.az=s.az;z.hoehe=s.hoehe}ansicht(s.ansicht,'oben');rolle(+s.roll||0)},listeNeu(){if(z.t!=null)zeigeListe()},orte:()=>orte,waehleOrt,lesePlatz,imRahmen,speichereOrt(p){orte={...orte,[p.id]:p};const ok=merken.setz('orte',orte);if(p.id===platz.id)wende();return ok},loescheOrt(id){const{[id]:_,...rest}=orte;orte=rest;merken.setz('orte',orte);if(platz.id===id)waehleOrt(null)},jupitermonde,nachtNr:()=>jetztAnsicht==='heute'||jetztAnsicht==='himmel'?z.n:0,fenster:()=>z.fenster,auffrischen(){zeigeInfo();beiAnsicht[jetztAnsicht]?.()},esc,merken,wolke,wolkenwort,mondSvg,KAT,suche,beiAenderung,beiAnsicht,ansicht,rolle,aktuell:()=>jetztAnsicht,
+ zeige(n,t,id,az){z.wahl=ALLE.some(o=>o.id===id)?id:null;setzeNacht(n,t);if(z.wahl)dreheZu(id);else if(az!=null){z.az=az;z.hoehe=passend(az)}zumHimmel()}};
+start();
+}
