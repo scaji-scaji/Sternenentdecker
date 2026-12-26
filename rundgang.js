@@ -12,9 +12,13 @@ const wechsel=(tab,von,name,text)=>({tab,wo:'Nächster Bereich',titel:'Tippe unt
 const SCHRITTE=[
  {wo:'Überblick',titel:'Fünf Bereiche',ziel:['#tabs'],hin:geh('heute'),text:'Unten wechselst du zwischen den Bereichen der App. Du startest bei „Heute“, und die Zurück-Geste bringt dich wieder hierher.'},
  {wo:'Heute',titel:'Dein Abend auf einen Blick',ziel:['#titel','#lage','#naechte'],hin:geh('heute'),text:'Hier steht, was sich lohnt, wie das Wetter wird und ob der Mond stört. Tippe auf eine andere Nacht, um vorauszuschauen. Die Prozentzahl steht für Wolken.'},
+ {wo:'Heute',titel:'Wolken im Blick',ziel:[()=>$('wolkenAuf').hidden?$('lichtTitel'):$('wolkenAuf')],hin:geh('heute'),text:'Weiter unten bei „Licht und Wolken in dieser Nacht“ siehst du, wann es dunkel und klar ist. Die Wolkenkarte zeigt, ob eine Lücke zu dir zieht.'},
+ {wo:'Heute',titel:'Gezielt auswählen',ziel:['#vHeute .titelzeile','#fenster'],hin:geh('heute'),text:'„Filter“ zeigt nur Ziele, die dir passen, zum Beispiel Planeten oder alles im Süden. Darunter wählst du, ob du bis 1 Uhr oder die ganze Nacht beobachtest.'},
  {wo:'Heute',titel:'Vom Überblick zum Ziel',ziel:[beispiel],tipp:true,hin:geh('heute'),text:'Das Lohnendste steht oben. Der Balken zeigt, wann ein Ziel zu sehen ist, der Pfeil die beste Zeit. Tippe auf das Ziel, um es zu öffnen.'},
+ {wo:'Heute',titel:'Merken und festhalten',ziel:['#infobox .akt'],hin:infobox,text:'„Favorit“ merkt das Ziel für deinen Abendplan vor. Mit „Gesehen“ und „Notiz“ hältst du deine Beobachtung fest. Du findest sie unter „Planen“ im Tagebuch.'},
  {wo:'Heute',titel:'Vom Ziel zum Himmel',ziel:['#infoHimmel'],tipp:true,hin:infobox,text:'Hier steht, was dich erwartet und welches Okular passt. „So findest du es“ führt dich Schritt für Schritt hin. Tippe auf „Am Himmel zeigen“.'},
  {wo:'Himmel',titel:'Du bist jetzt bei „Himmel“',ziel:['#karte'],hin(){infobox();const b=$('infoHimmel');b.hidden?App.ansicht('himmel','oben'):b.click()},text:'Die Karte zeigt dein Ziel zur besten Zeit. „Infos“ oben auf der Karte öffnet wieder seine Angaben. Wische, um dich umzusehen, und tippe auf andere Ziele.'},
+ {wo:'Himmel',titel:'Uhrzeit und Richtung',ziel:['#vHimmel .zeit','#richtung'],hin:geh('himmel'),text:'Schieb den Regler, und du siehst, wie der Himmel später in der Nacht aussieht. Mit den Knöpfen darunter schaust du nach Norden, Süden oder direkt nach oben.'},
  {wo:'Himmel',titel:'Draußen mit dem Handy',ziel:['#vHimmel .durch'],hin:geh('himmel'),text:'Mit „Handy folgen“ zeigt die Karte den Teil des Himmels, auf den du das Handy richtest. Bei „Am Teleskop“ liegt es auf dem Rohr und zeigt dir den Weg zum Ziel.'},
  wechsel('planen','himmel','Planen','Dort suchst du dir Ziele für die nächsten Nächte aus.'),
  {wo:'Planen',titel:'Von links nach rechts',ziel:['#vPlanen .reiter'],hin:geh('planen'),text:'Hake unter „Auswählen“ an, was du sehen möchtest. „Favoriten“ zeigt die besten Nächte dafür, „Abendplan“ die Reihenfolge. Tippst du dort auf ein Ziel, springt die App zum Himmel.'},
@@ -22,24 +26,24 @@ const SCHRITTE=[
  {wo:'Termine',titel:'Vom Termin zum Himmel',ziel:['#highlights .ev'],hin:geh('termine'),text:'Tippst du auf einen Termin, öffnet die App die passende Nacht oder die Stelle am Himmel.'},
  {wo:'Immer oben',titel:'Ort, Suche und Rotlicht',ziel:['body>.kopf'],hin:geh('termine'),text:'Diese Leiste siehst du in jedem Bereich. Links wechselst du den Ort, mit der Lupe findest du jedes Objekt. „Rotlicht“ schont draußen deine Augen.'},
  wechsel('einrichten','termine','Einrichten','Dort passt du die App an dich an.'),
- {wo:'Einrichten',titel:'Damit alles zu dir passt',ziel:['#vEinrichten .reiter'],hin(){App.ansicht('einrichten','oben');Geraete.bereich('hilfe')},text:'Trage ein, wie hoch Häuser und Bäume stehen und womit du beobachtest. Unter „Neues & Hilfe“ findest du Fragen, Begriffe und diesen Rundgang.'}];
+ {wo:'Einrichten',titel:'Damit alles zu dir passt',ziel:['#vEinrichten .reiter'],hin(){App.ansicht('einrichten','oben');Geraete.bereich('hilfe')},text:'Trage ein, wie hoch Häuser und Bäume stehen und womit du beobachtest. Unter „Neues & Hilfe“ findest du Fragen, Begriffe und diesen Rundgang. Speichere dort ab und zu eine Sicherung, denn deine Daten liegen nur in diesem Browser.'}];
 const ZAHL=SCHRITTE.filter(s=>!s.tab).length;
-const ANGEBOT={wo:'Willkommen',titel:'Kurz umsehen?',ziel:[],hin:geh('heute'),text:'Der Rundgang zeigt dir in zehn kurzen Schritten, wo du was findest und wie du dorthin kommst. Du kannst ihn jederzeit abbrechen und später unter „Einrichten“ starten.'};
+const ANGEBOT={wo:'Willkommen',titel:'Kurz umsehen?',ziel:[],hin:geh('heute'),text:'Der Rundgang zeigt dir in vierzehn kurzen Schritten, wo du was findest und wie du dorthin kommst. Du kannst ihn jederzeit abbrechen und später unter „Einrichten“ starten.'};
 let nr=0,laeuft=false,zuletzt='';// nr -1 ist das Angebot beim ersten Öffnen
 const schritt=()=>nr<0?ANGEBOT:SCHRITTE[nr];
 
-// Gemeinsames Rechteck aller Ziele, auf den Bildschirm begrenzt
-function rechteck(){const l=schritt().ziel.map(s=>(typeof s==='function'?s():document.querySelector(s))?.getBoundingClientRect()).filter(r=>r?.width);if(!l.length)return null;
- return{x0:Math.max(4,Math.min(...l.map(r=>r.left))-6),y0:Math.max(4,Math.min(...l.map(r=>r.top))-6),x1:Math.min(innerWidth-4,Math.max(...l.map(r=>r.right))+6),y1:Math.min(innerHeight-4,Math.max(...l.map(r=>r.bottom))+6)}}
+// Gemeinsames Rechteck aller Ziele, für den Rahmen auf den Bildschirm begrenzt
+function rechteck(ganz){const l=schritt().ziel.map(s=>(typeof s==='function'?s():document.querySelector(s))?.getBoundingClientRect()).filter(r=>r?.width);if(!l.length)return null;
+ return{x0:Math.max(4,Math.min(...l.map(r=>r.left))-6),y0:Math.max(4,Math.min(...l.map(r=>r.top))-6),x1:Math.min(innerWidth-4,Math.max(...l.map(r=>r.right))+6),y1:Math.min(ganz?Infinity:innerHeight-4,Math.max(...l.map(r=>r.bottom))+6)}}
 // Die Karte steht unten. Verdeckt sie dort das Ziel, rückt erst die Seite hoch, und wenn das nicht reicht, wechselt die Karte nach oben.
-function platziere(){karte.className='';App.rolle(0);const r=rechteck();if(!r){karte.className='mitte';return}
+function platziere(){karte.className='';App.rolle(0);const r=rechteck(true);if(!r){karte.className='mitte';return}
  // Zeigt der Schritt auf die Leiste am unteren Rand, steht die Karte direkt darüber
  if(schritt().ziel[0].startsWith?.('#tabs')){karte.className='ueber';karte.style.setProperty('--leiste',innerHeight-$('tabs').getBoundingClientRect().top+'px');return}
- const zuviel=()=>rechteck().y1+10-karte.getBoundingClientRect().top;
+ const zuviel=()=>rechteck(true).y1+10-karte.getBoundingClientRect().top;
  if(zuviel()<=0)return;const hoch=Math.min(zuviel(),Math.max(0,r.y0-70));App.rolle(hoch);const unten=zuviel();if(unten<=1)return;
- App.rolle(0);karte.className='oben';const oben=karte.getBoundingClientRect().bottom+10-rechteck().y0;if(oben>unten){karte.className='';App.rolle(hoch);return}
+ App.rolle(0);karte.className='oben';const oben=karte.getBoundingClientRect().bottom+10-rechteck(true).y0;if(oben>unten){karte.className='';App.rolle(hoch);return}
  // Die Leiste am unteren Rand soll das Ziel nicht verdecken
- App.rolle(Math.max(0,Math.min(-oben,rechteck().y1-$('tabs').getBoundingClientRect().top)))}
+ App.rolle(Math.max(0,Math.min(-oben,rechteck(true).y1-$('tabs').getBoundingClientRect().top)))}
 // Der Rahmen folgt dem Ziel, auch wenn die Seite noch nachlädt
 function folge(){if(!laeuft)return;requestAnimationFrame(folge);const r=rechteck(),jetzt=r?[r.x0,r.y0,r.x1-r.x0,r.y1-r.y0].map(Math.round).join():'';if(jetzt===zuletzt)return;zuletzt=jetzt;
  const[x,y,b,h]=r?jetzt.split(','):[innerWidth/2,innerHeight/2,0,0];ring.style.cssText=`left:${x}px;top:${y}px;width:${b}px;height:${h}px`;ring.classList.toggle('leer',!r)}

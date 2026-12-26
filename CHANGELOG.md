@@ -1,5 +1,10 @@
 # Änderungen am Sternenentdecker
 
+## Version 1.10
+26. Dezember 2026, Rundgang vervollständigt
+
+- Neu: Der Rundgang erklärt jetzt auch Filter, Wolkenkarte, Favorit, Gesehen und Notiz, die Uhrzeit am Himmel und die Sicherung.
+
 ## Version 1.9
 26. Dezember 2026, Rundgang zum Mittippen
 
