@@ -1,5 +1,12 @@
 # Änderungen am Sternenentdecker
 
+## Version 1.6
+26. Dezember 2026, Am Teleskop
+
+- Neu: „Am Teleskop“ unter „Himmel“ und in der Infobox. Du legst das Handy auf das Rohr, gleichst an einem hellen Stern ab, und ein Pfeil zeigt dir, wohin du schieben musst.
+- Neu: Steht das Ziel mittig im Okular, kannst du gleich dort für das nächste Ziel neu abgleichen.
+- Gut zu wissen: Meist landest du nah am Ziel. Schau zuerst in den Sucher und rück es dort in die Mitte.
+
 ## Version 1.5
 26. Dezember 2026, Farbstufen und halbe Stunden
 
