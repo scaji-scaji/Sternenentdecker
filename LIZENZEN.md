@@ -4,7 +4,7 @@
 | --- | --- | --- |
 | [Astronomy Engine](https://github.com/cosinekitty/astronomy), Don Cross | `astronomy.browser.min.js` | MIT, Text am Anfang der Datei |
 | [d3-celestial](https://github.com/ofrohn/d3-celestial) 0.7.35, Olaf Frohn | Sterne und Linien in `daten.js`, `sterne8.json` | BSD-3-Clause, Text unten |
-| [GeoNames](https://www.geonames.org/), Postleitzahlen für DE, AT, CH, LU | `ortsliste.json`, gekürzt und gerundet | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de) |
+| [GeoNames](https://www.geonames.org/), Postleitzahlen für DE, AT, CH, LU | `ortsliste.json` und Städte in `wolkenkarte.js`, gekürzt und gerundet | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de) |
 | Josefin Sans, Nunito Sans | `schrift/` | SIL Open Font License 1.1, Texte in `schrift/` |
 
 Die Wolkenvorhersage stammt vom Deutschen Wetterdienst und wird über [Open-Meteo](https://open-meteo.com/) abgerufen ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de), auf einzelne Werte gekürzt), bei einem Ausfall über [Bright Sky](https://brightsky.dev/). Open-Meteo ist nur für nicht-kommerzielle Nutzung kostenlos, also ohne Werbung und Abos.
