@@ -28,7 +28,7 @@ function berechneOkulare(){const t=teleskop(),alle=wege();WEGE=alle.filter(w=>w.
  OKULAR={klein:satz(klein),mittel:satz(mittel),hoch:satz(hoch),ohne}}
 // Platzhalter in den Texten: {klein} {mittel} {hoch} {zoeller}
 const satz=t=>String(t).replace(/\{(klein|mittel|hoch)\}/g,(_,k)=>OKULAR[k][2]).replace(/\{zoeller\}/g,zoll()+'-Zöller');
-const spiegelt=()=>['dobson','newton'].includes(teleskop().typ);// Bild steht auf dem Kopf; sonst mit Zenitspiegel seitenverkehrt
+const spiegelt=(t=teleskop())=>['dobson','newton'].includes(t.typ);// Bild steht auf dem Kopf; sonst mit Zenitspiegel seitenverkehrt
 
 const hatFilter=a=>geraet.filter.some(f=>f.art===a),hatFarbe=f=>geraet.filter.some(x=>x.art==='farbe'&&x.farbe===f);
 // Je Planet: Farben in der Reihenfolge ihres Nutzens

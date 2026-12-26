@@ -98,7 +98,7 @@ body{padding-bottom:84px}.leise{color:var(--leise)}.marke{font:600 17px/1.2 "Jos
 #infobox .fuss{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 16px 14px;background:var(--tief);border-top:1px solid var(--linie)}#infobox .fuss button{padding:0 8px}#infoHimmel{background:var(--akzent);color:var(--tief);border-color:var(--akzent);font-weight:700}
 #infobox figure{margin:0 0 12px}#infobox figure svg{display:block;width:min(100%,250px);margin:0 auto 8px}figcaption{font-size:14px;color:var(--leise)}
 @media(min-width:620px){.ansehen:has(figure){display:grid;grid-template-columns:240px 1fr;gap:22px}#infobox{margin:auto;border-radius:24px}}
-.rot #infobox figure svg{filter:grayscale(1) sepia(1) saturate(9) hue-rotate(-38deg) brightness(.8)}
+.rot #infobox figure svg,.rot #blickfeld figure svg{filter:grayscale(1) sepia(1) saturate(9) hue-rotate(-38deg) brightness(.8)}
 #himmelFeld{position:relative}#kartenInfo{position:absolute;top:10px;left:50%;transform:translateX(-50%);max-width:calc(100% - 24px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ziele{display:grid;gap:8px}.ziele button{display:grid;gap:3px;text-align:left;padding:12px 14px;border-radius:14px;height:auto;font-weight:400}.ziele small{color:var(--leise)}.zurueck{margin-bottom:10px}
 /* Orte und Einrichtung */
@@ -117,7 +117,7 @@ body{padding-bottom:84px}.leise{color:var(--leise)}.marke{font:600 17px/1.2 "Jos
 .hoehe{display:grid;grid-template-columns:1fr 52px;gap:10px;align-items:center}.hoehe output{font-weight:700;text-align:right;font-size:20px}
 .rund{display:block;width:min(100%,270px);margin:4px auto 12px}.rund text{fill:var(--ink);font-size:14px;font-weight:700;text-anchor:middle}
 .hoehen{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}.hoehen button{display:grid;grid-template-columns:1fr auto;gap:0 8px;text-align:left;border-radius:14px;padding:9px 14px}.hoehen small{grid-column:1/-1;color:var(--leise);font-size:13px}
-.geraet{display:grid;grid-template-columns:1fr auto;gap:4px 14px;align-items:start;padding:12px 0;border-top:1px solid var(--linie)}.geraet b,.geraet small{display:block}.geraet small{font-size:14px;color:var(--leise)}.geraet .tun{display:flex;gap:14px}.geraet .tun button,#infoGeraete{background:none;border:0;padding:0;font-size:14px;color:var(--leise);text-decoration:underline;text-underline-offset:3px}.nutze{margin-top:8px}#b_geraete>p{margin-bottom:14px}#b_orte>p,#b_geraete>p:first-child{margin-top:8px}#geraetMeldung:not(:empty){margin-top:10px;color:var(--mond)}
+.geraet{display:grid;grid-template-columns:1fr auto;gap:4px 14px;align-items:start;padding:12px 0;border-top:1px solid var(--linie)}.geraet b,.geraet small{display:block}.geraet small{font-size:14px;color:var(--leise)}.geraet .tun{display:flex;gap:14px}.geraet .tun button,#infoGeraete,#infoFeld{background:none;border:0;padding:0;font-size:14px;color:var(--leise);text-decoration:underline;text-underline-offset:3px}.nutze{margin-top:8px}#b_geraete>p{margin-bottom:14px}#b_orte>p,#b_geraete>p:first-child{margin-top:8px}#geraetMeldung:not(:empty){margin-top:10px;color:var(--mond)}
 .feld{display:block;margin-top:16px}.blatt p.feld{margin-bottom:8px}.mass{display:flex;align-items:center;gap:10px;color:var(--leise)}.mass input{flex:1}.blatt .wahl{margin-bottom:4px}#gVorschau{margin-top:14px}
 
 /* Aufsuchkarte und Tagebuch */
@@ -159,3 +159,6 @@ body>.kopf{position:sticky;top:0;z-index:4;background:var(--bg);padding-block:8p
 /* Erster Start, Hinweise, Sicherung */
 #speicherWarnung{padding-block:10px;background:var(--feld);color:var(--mond)}.gps{margin:14px 0 0}#eGpsStand:not(:empty){margin-top:8px}#erstListe{margin-top:14px}#erstListe .treffer:last-child{border-bottom:1px solid var(--linie)}#erstListe b{white-space:nowrap}#erstSpaeter{width:100%}
 #sicherungStand:not(:empty){margin-top:10px;color:var(--mond)}#b_geraete>#geraetBeispiel:not(:empty){margin:12px 0 14px;color:var(--mond)}#b_hilfe p+p{margin-top:8px}#b_hilfe .wahl{margin-top:12px}
+/* Blickfeld */
+#infoFeld{display:block;min-height:44px;margin:-4px auto 8px}#blickfeld select{width:100%;margin-bottom:14px}#blickfeld figure{margin:0 0 14px}#blickfeld figure svg{display:block;width:min(100%,290px,42dvh);margin:0 auto 8px}#fWege button{font-size:15px;padding:0 12px}#fWerte{margin-top:14px}
+.kreis{fill:none;stroke:var(--leise);stroke-width:1;opacity:.75}.kreis.an{stroke:var(--akzent);stroke-width:2.4;opacity:1}.umriss{fill:var(--mond);fill-opacity:.22;stroke:var(--mond);stroke-width:1.4;stroke-dasharray:4 2.5}#fEigen{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}#blickfeld .feld{margin-top:10px}#blickfeld #fTel{margin-bottom:14px}

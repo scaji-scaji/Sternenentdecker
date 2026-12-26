@@ -3,14 +3,15 @@
 const {esc,jupitermonde}=App,dlg=document.getElementById('infobox'),inhalt=document.getElementById('infoInhalt');
 const KM=149597870.7,RADIUS={Moon:1737.4,Mercury:2439.7,Venus:6051.8,Mars:3396.2,Jupiter:71492,Saturn:60268,Uranus:25559,Neptune:24764};
 const zufall=s=>()=>(s=(s*16807)%2147483647)/2147483647,saat=t=>[...t].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7)&0xfffffff||1;
-function skizze(o,t){const [x,feld,oku]=OKULAR[o.v]||OKULAR.klein;if(o.bild)return'';const R=100,m=2*R/feld,z=zufall(saat(o.id)),h=HINTER[o.id];let g='',def='',hinweis='Größe im richtigen Verhältnis zum Bildausschnitt, sonst vereinfacht.';
+// blick = [Vergrößerung, Bildfeld in Bogenminuten, Name], marke hält die Kennungen im SVG eindeutig
+function skizze(o,t,{blick=OKULAR[o.v]||OKULAR.klein,marke='',tel=teleskop()}={}){const[x,feld,oku]=blick;if(o.bild)return'';const R=100,m=2*R/feld,z=zufall(saat(o.id)),h=HINTER[o.id];let g='',def='',hinweis='Größe im richtigen Verhältnis zum Bildausschnitt, sonst vereinfacht.';
  const stern=(a,b,r,f='var(--ink)',al=1)=>`<circle cx="${a.toFixed(1)}" cy="${b.toFixed(1)}" r="${r.toFixed(2)}" fill="${f}" opacity="${al.toFixed(2)}"/>`;
  const feldsterne=n=>Array.from({length:n},()=>stern(z()*200-100,z()*200-100,.5+z()*.8,'var(--ink)',.3+z()*.4)).join('');
- const wolke=(rx,ry,al,id='w',w=-25)=>{def+=`<radialGradient id="${id}"><stop offset="0" stop-color="var(--ink)" stop-opacity="${al}"/><stop offset=".25" stop-color="var(--ink)" stop-opacity="${al*.45}"/><stop offset="1" stop-color="var(--ink)" stop-opacity="0"/></radialGradient>`;return`<ellipse rx="${rx}" ry="${ry}" fill="url(#${id})" transform="rotate(${w})"/>`};
+ const wolke=(rx,ry,al,id='w',w=-25)=>{id+=marke;def+=`<radialGradient id="${id}"><stop offset="0" stop-color="var(--ink)" stop-opacity="${al}"/><stop offset=".25" stop-color="var(--ink)" stop-opacity="${al*.45}"/><stop offset="1" stop-color="var(--ink)" stop-opacity="0"/></radialGradient>`;return`<ellipse rx="${rx}" ry="${ry}" fill="url(#${id})" transform="rotate(${w})"/>`};
  const haufen=(r,n,cx=0,cy=0,dicht=.6)=>Array.from({length:n},()=>{const q=r*Math.pow(z(),dicht),w=z()*6.283;return stern(cx+Math.cos(w)*q,cy+Math.sin(w)*q,.6+Math.pow(z(),3)*2)}).join('');
  if(o.koerper){const d=2*Math.asin(RADIUS[o.id]/(abstand(o.id,t)*KM))/RAD*60,r=d*m/2;
   if(o.id==='Moon'){const q=d/feld*R,ph=A.MoonPhase(A.MakeTime(new Date(t))),k=Math.cos(ph*RAD)*q,zu=ph<180;// Newton: um 180° gedreht, mit Zenitspiegel seitenverkehrt
-   g=`<g transform="${spiegelt()?'rotate(180)':'scale(-1,1)'}"><circle r="${q}" fill="var(--linie)"/><path d="M0 ${-q}A${q} ${q} 0 0 ${zu?1:0} 0 ${q}A${Math.abs(k)} ${q} 0 0 ${(k>0)===zu?0:1} 0 ${-q}Z" fill="var(--mond)"/></g>`;return bild(g,def,oku+', '+x+'-fach vergrößert. '+hinweis)}
+   g=`<g transform="${spiegelt(tel)?'rotate(180)':'scale(-1,1)'}"><circle r="${q}" fill="var(--linie)"/><path d="M0 ${-q}A${q} ${q} 0 0 ${zu?1:0} 0 ${q}A${Math.abs(k)} ${q} 0 0 ${(k>0)===zu?0:1} 0 ${-q}Z" fill="var(--mond)"/></g>`;return bild(marke,g,def,oku+', '+x+'-fach vergrößert. '+hinweis)}
   const f={Mars:'#ff9068',Uranus:'#a8e6da',Neptune:'#8fb8ff'}[o.id]||'var(--mond)';g=feldsterne(5);
   if(o.id==='Saturn'){const n=Math.abs(A.Illumination('Saturn',A.MakeTime(new Date(t))).ring_tilt),a=r*2.27,b=Math.max(.4,a*Math.sin(n*RAD));g+=`<ellipse rx="${a*.83}" ry="${b*.83}" fill="none" stroke="var(--mond)" stroke-width="${a*.3}" opacity=".75"/><circle r="${r}" fill="var(--mond)"/>`}
   else{g+=`<circle r="${Math.max(.8,r)}" fill="${f}"/>`;if(o.id==='Jupiter')for(const y of[-.28,.28])g+=`<rect x="${-r*.95}" y="${y*r-r*.1}" width="${r*1.9}" height="${r*.2}" fill="#8a5a3c" opacity=".8"/>`}
@@ -28,8 +29,10 @@ function skizze(o,t){const [x,feld,oku]=OKULAR[o.v]||OKULAR.klein;if(o.bild)retu
   else if(o.id==='M65')g+=`<g transform="translate(${-10*m} ${3*m})">${wolke(5*m,1.6*m,.75,'w1',-70)}</g><g transform="translate(${9*m} ${1*m})">${wolke(4.5*m,2*m,.8,'w2',-80)}</g>`;
   else{g+=wolke(rx,ry,o.id==='M42'?.5:al);if(o.id==='M42')g+=wolke(rx*.35,ry*.3,.9,'w3')+[[-1.6,0],[0,-1.4],[1.7,.2],[.2,1.6]].map(q=>stern(q[0],q[1],1)).join('');if(o.id==='M51')g+=`<g transform="translate(${2*m} ${-4.4*m})">${wolke(2.6*m,2.2*m,.6,'w4')}</g>`;if(o.id==='M31')g+=`<g transform="translate(${3*m} ${24*m})">${wolke(4.5*m,3.5*m,.6,'w5')}</g>`}
   if(rx>105)hinweis='Das Objekt ist größer als das Bildfeld, du siehst jeweils nur einen Ausschnitt.'}
- return bild(g,def,oku+', '+x+'-fach vergrößert. '+hinweis)}
-const bild=(g,def,text)=>`<figure><svg viewBox="-104 -104 208 208" role="img" aria-label="Skizze des Anblicks im Okular"><defs><clipPath id="okular"><circle r="100"/></clipPath>${def}</defs><circle r="101.5" fill="#02080b" stroke="var(--linie)" stroke-width="3"/><g clip-path="url(#okular)">${g}</g></svg><figcaption>Skizze: Blick durchs Okular. ${text}</figcaption></figure>`;
+ return bild(marke,g,def,oku+', '+x+'-fach vergrößert. '+hinweis)}
+const bild=(marke,g,def,text)=>`<figure><svg viewBox="-104 -104 208 208" role="img" aria-label="Skizze des Anblicks im Okular"><defs><clipPath id="okular${marke}"><circle r="100"/></clipPath>${def}</defs><circle r="101.5" fill="#02080b" stroke="var(--linie)" stroke-width="3"/><g clip-path="url(#okular${marke})">${g}</g></svg><figcaption>Skizze: Blick durchs Okular. ${text}</figcaption></figure>`;
+// Größe am Himmel in Bogenminuten [Länge, Breite], bei Doppelsternen der Abstand
+const groesse=(o,t)=>{if(o.koerper){const d=2*Math.asin(RADIUS[o.id]/(abstand(o.id,t)*KM))/RAD*60;return[d,d]}const g=HINTER[o.id]?.[0];return Array.isArray(g)?g:Number.isFinite(g)?[g/60,g/60]:null};
 const abstand=(b,t)=>{const v=A.GeoVector(b,A.MakeTime(new Date(t)),true);return Math.hypot(v.x,v.y,v.z)};
 
 // Lohnende Ziele in einem Sternbild: feste Objekte und Planeten, die gerade dort stehen. Heute sichtbare zuerst.
@@ -61,16 +64,17 @@ function oeffne(id,n,von){const o=ALLE.find(x=>x.id===id);if(!o)return;n=n??App.
  document.getElementById('infoArt').textContent=o.art+(/^(M|NGC)\d/.test(id)&&!o.name.startsWith('M')&&!o.name.startsWith('NGC')?', '+id.replace('NGC','NGC '):'');const karte=Suchen.moeglich(o,n,r);
  inhalt.innerHTML=`${eltern?`<button type="button" class="zurueck" data-info="${von}" data-n="${n}">‹ ${esc(eltern.name)}</button>`:''}<h2 id="infoName">${esc(o.name)}</h2>
  ${Tagebuch.block(id,n,karte)}
- ${o.bild?`<h3>Das siehst du in deinem ${teleskopName()}</h3><div class="ansehen">${erstes?skizze(erstes,zl[0].r?.best.t??t).replace('Skizze: Blick durchs Okular.','Skizze: '+esc(erstes.name)+' im Okular.'):''}<div><p>${esc(satz(BILD_DOBSON[id]))}</p></div></div>${zielListe(zl,n,id)}`:''}<h3>${o.bild?'So findest du das Sternbild':'Das siehst du in deinem '+teleskopName()}</h3><div class="ansehen">${skizze(o,t)}<div><p>${esc(satz(sehen))}</p>${erwartung?`<p>${esc(erwartung)}</p>`:''}${stoer.length?`<p class="hinweis">${stoer.join(' ')}</p>`:''}</div></div>${id==='Jupiter'?jupitermonde(t):''}
+ ${o.bild?`<h3>Das siehst du in deinem ${teleskopName()}</h3><div class="ansehen">${erstes?skizze(erstes,zl[0].r?.best.t??t).replace('Skizze: Blick durchs Okular.','Skizze: '+esc(erstes.name)+' im Okular.'):''}<div><p>${esc(satz(BILD_DOBSON[id]))}</p></div></div>${zielListe(zl,n,id)}`:''}<h3>${o.bild?'So findest du das Sternbild':'Das siehst du in deinem '+teleskopName()}</h3><div class="ansehen">${o.bild?'':'<div>'+skizze(o,t)+'<button type="button" class="weg" id="infoFeld">Okulare vergleichen</button></div>'}<div><p>${esc(satz(sehen))}</p>${erwartung?`<p>${esc(erwartung)}</p>`:''}${stoer.length?`<p class="hinweis">${stoer.join(' ')}</p>`:''}</div></div>${id==='Jupiter'?jupitermonde(t):''}
  <h3>Das nimmst du dazu</h3><dl>${werkzeug(o).map(x=>`<dt>${x[0]}</dt><dd>${esc(x[1])}</dd>`).join('')}</dl><button type="button" class="weg" id="infoGeraete">Meine Ausrüstung ändern</button>
  <h3>Hintergrund</h3><p>${esc(o.bild?HINTER_BILD[id]:o.koerper?HINTER_PLANET[id]:h?h[2]:'')}</p>
  <h3>Auf einen Blick</h3><dl>${f.map(x=>`<dt>${x[0]}</dt><dd>${esc(x[1])}</dd>`).join('')}</dl>`;
  const bk=document.getElementById('infoSuchen');bk.hidden=!karte;bk.onclick=()=>Suchen.oeffne(id,n);
+ const vergleich=document.getElementById('infoFeld');if(vergleich)vergleich.onclick=()=>Blickfeld.oeffne(id,t);
  document.getElementById('infoGeraete').onclick=()=>Geraete.oeffne();
  const him=document.getElementById('infoHimmel'),fuss=dlg.querySelector('.fuss');him.hidden=!r;him.classList.toggle('erst',!karte);fuss.hidden=!r&&!karte;him.onclick=()=>{schliesse();App.zeige(n,t,id)};
  if(!dlg.open)dlg.showModal();dlg.querySelector('.rolle').scrollTop=0}
 const schliesse=()=>dlg.close();
-window.Infobox={oeffne,stand:()=>dlg.open?{...offen_,roll:dlg.querySelector('.rolle').scrollTop}:null,rolle:y=>dlg.querySelector('.rolle').scrollTop=y};
+window.Infobox={oeffne,skizze,groesse,stand:()=>dlg.open?{...offen_,roll:dlg.querySelector('.rolle').scrollTop}:null,rolle:y=>dlg.querySelector('.rolle').scrollTop=y};
 document.getElementById('infoZu').onclick=schliesse;dlg.addEventListener('click',e=>{if(e.target===dlg)schliesse()});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-info]');if(!b)return;e.preventDefault();e.stopPropagation();oeffne(b.dataset.info,b.dataset.n==null?undefined:+b.dataset.n,b.dataset.von)},true);
 }
