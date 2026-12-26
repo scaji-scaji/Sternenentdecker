@@ -12,14 +12,14 @@ function achsen(alpha,beta,gamma,dreh){const[a,b,g]=[alpha,beta,gamma].map(x=>x*
  return{c:z.map(v=>-v),ob:y.map((v,i)=>c*v+s*x[i])}}
 const drehe=(v,grad)=>{const c=Math.cos(grad*RAD),s=Math.sin(grad*RAD);return[c*v[0]+s*v[1],-s*v[0]+c*v[1],v[2]]};// Azimut wächst nach Osten
 function lage(e){if(e.alpha==null||e.beta==null||e.gamma==null)return;const abs=e.type==='deviceorientationabsolute'||e.absolute===true;if(absolut&&!abs)return;if(abs&&!absolut){absolut=true;glatt=null}
- letzte=Date.now();if(!abs)peile(e);const n=achsen(e.alpha-(kompass??0),e.beta,e.gamma,screen.orientation?.angle??0);
+ letzte=Date.now();if(!abs){const neu=peile(e,kompass);if(kompass==null&&neu!=null)glatt=null;kompass=neu}const n=achsen(e.alpha-(kompass??0),e.beta,e.gamma,screen.orientation?.angle??0);
  // Kleine Zitterbewegungen glätten, schnelle Schwenks sofort mitnehmen
  if(glatt){const k=Math.min(1,.12+winkel(glatt.c,n.c)/12);glatt={c:norm(glatt.c.map((v,i)=>v+k*(n.c[i]-v))),ob:norm(glatt.ob.map((v,i)=>v+k*(n.ob[i]-v)))}}else glatt=n;
  bildNr||=requestAnimationFrame(zeichne)}
 // iPhone: alpha zählt ab einer beliebigen Richtung, webkitCompassHeading ist die magnetische Richtung der Oberkante.
 // Der Unterschied wird gemerkt, solange das Handy nicht zu steil steht, denn aufrecht ist der Kompasswert unbrauchbar.
-function peile(e){const k=e.webkitCompassHeading;if(!Number.isFinite(k)||k<0||e.webkitCompassAccuracy<0||Math.abs(e.beta)>65||Math.abs(e.gamma)>45)return;
- const neu=((e.alpha+k)%360+360)%360;if(kompass==null){kompass=neu;glatt=null}else kompass=(kompass+(((neu-kompass+540)%360)-180)*.1+360)%360}
+function peile(e,alt){const k=e.webkitCompassHeading;if(!Number.isFinite(k)||k<0||e.webkitCompassAccuracy<0||Math.abs(e.beta)>65||Math.abs(e.gamma)>45)return alt;
+ const neu=((e.alpha+k)%360+360)%360;return alt==null?neu:(alt+(((neu-alt+540)%360)-180)*.1+360)%360}
 function blick(){const m=missweisung(platz.lat,platz.lon)+daz;let c=drehe(glatt.c,m),ob=drehe(glatt.ob,m),re=norm(kreuz(c,ob));ob=kreuz(re,c);
  if(dalt){const k=Math.cos(dalt*RAD),s=Math.sin(dalt*RAD),alt=c;c=norm(c.map((v,i)=>v*k+ob[i]*s));ob=norm(ob.map((v,i)=>v*k-alt[i]*s))}return{c,re,ob}}
 function zeichne(){bildNr=0;if(!an||!glatt)return;$('bZustand').textContent=absolut||kompass!=null?'':'Noch keine Himmelsrichtung. Halte das Handy kurz flach, oder schiebe die Karte, bis sie passt.';App.blicke(blick())}
@@ -39,6 +39,6 @@ async function starte(){if(an)return;const nr=++frage;an=true;glatt=null;absolut
 function stopp(){frage++;const lief=vorher;an=false;vorher=null;for(const n of['deviceorientationabsolute','deviceorientation'])removeEventListener(n,lage);clearInterval(uhrNr);wach?.release?.().catch(()=>{});wach=null;$('folgen').disabled=false;$('bLeiste').hidden=true;document.documentElement.classList.remove('folgt');if(lief)App.folgeAus(lief)}
 $('folgen').onclick=starte;$('bEnde').onclick=stopp;$('bAusrichten').onclick=ausrichten;$('bZu').onclick=()=>dlg.close();
 document.addEventListener('visibilitychange',()=>{if(an&&!document.hidden&&vorher)navigator.wakeLock?.request('screen').then(w=>wach=w).catch(()=>{})});
-window.Bewegung={an:()=>an&&!!vorher,stopp,nachBild,achsen,missweisung,schiebe(x,y){daz+=x;dalt=Math.max(-25,Math.min(25,dalt+y));zeichne()}};
+window.Bewegung={an:()=>an&&!!vorher,stopp,nachBild,achsen,peile,missweisung,schiebe(x,y){daz+=x;dalt=Math.max(-25,Math.min(25,dalt+y));zeichne()}};
 
 }
