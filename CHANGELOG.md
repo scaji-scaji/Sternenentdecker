@@ -1,5 +1,11 @@
 # Änderungen am Sternenentdecker
 
+## Version 1.5
+26. Dezember 2026, Farbstufen und halbe Stunden
+
+- Neu: Zehn Farbstufen von hellem Gelb (klar) bis dunkel (bewölkt) zeigen auf der Wolkenkarte auch feine Unterschiede, mit Linien und Legende.
+- Neu: Die Uhrzeit der Wolkenkarte lässt sich in Schritten von 30 Minuten einstellen. Der Wetterdienst liefert volle Stunden, die Zeiten dazwischen berechnet die App.
+
 ## Version 1.4
 26. Dezember 2026, Feinere Wolkenkarte
 
