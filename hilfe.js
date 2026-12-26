@@ -4,6 +4,9 @@
 const $=i=>document.getElementById(i),{esc}=App,dlg=$('hilfefeld');
 // [Überschrift, [Frage, Antwort in Absätzen]…]
 const FRAGEN=[
+['Zurechtfinden',
+ ['Wie hängen die Bereiche zusammen?','Unter „Heute“ tippst du auf ein Ziel und siehst alles dazu. Von dort führt „Am Himmel zeigen“ zur Himmelskarte und „So findest du es“ zur Aufsuchkarte.','Mit dem Stern merkst du dir ein Ziel. Es steht dann unter „Planen“ bei den Favoriten und im Abendplan. Tippst du dort oder unter „Termine“ auf einen Eintrag, kommst du zur passenden Nacht oder Stelle am Himmel.'],
+ ['Wie komme ich zurück?','Die Zurück-Geste des Handys schließt zuerst das offene Fenster und bringt dich dann zu „Heute“. Über die Leiste unten wechselst du jederzeit den Bereich.']],
 ['Heute',
  ['Wonach entscheidet die App, was sich lohnt?','Sie prüft für jedes Ziel, wie hoch es über deinen Hindernissen steht, wie dunkel es dann ist und ob Mond oder Lampe stören. Dazu kommt, wie viel es im Teleskop hergibt.','Wolken ändern die Reihenfolge unter „Heute“ nicht, sie stehen oben im Überblick. Die Empfehlungen unter „Planen“ berücksichtigen sie.'],
  ['Was zeigen Balken und Pfeil in der Liste?','Der farbige Balken zeigt, wann ein Ziel in dieser Nacht zu sehen ist. Der Pfeil markiert die beste Zeit. Steht oben „Bis 1 Uhr nachts“, liegt die beste Zeit immer davor, auch wenn der Balken weitergeht.'],
