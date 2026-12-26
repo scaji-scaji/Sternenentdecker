@@ -10,7 +10,9 @@ Reines HTML, CSS und JavaScript ohne Bauschritt. Zum Ausprobieren im Ordner `pyt
 
 - `rechnen.js`: Astronomie, `daten.js`, `objekte.js`, `hintergrund.js`: Sterne, Objekte, Texte
 - `app.js`: Oberfläche, Himmelskarte, Wolken, `plan.js`: Planung, `info.js`: Infobox, `suchen.js`: Aufsuchkarte
-- `orte.js`, `fotos.js`: Orte und Einrichtung, `ausruestung.js`, `geraete.js`: Ausrüstung, `blickfeld.js`: Okulare vergleichen, `wolkenkarte.js`: Wolkenkarte, `tagebuch.js`: Notizen
+- `orte.js`, `fotos.js`: Orte und Einrichtung, `ausruestung.js`, `geraete.js`: Ausrüstung, `blickfeld.js`: Okulare vergleichen, `wolkenkarte.js`: Wolkenkarte, `grundkarte.json`: Küsten, Grenzen, Flüsse und Orte dafür, `tagebuch.js`: Notizen
 - `bewegung.js`: Karte folgt dem Handy, `zurueck.js`: Zurück-Geste, `stand.js`: zuletzt geöffnete Stelle, `sicherung.js`: Sicherung
+
+Die Wolkenbilder erzeugt `werkzeug/wolkenbilder.py`. GitHub führt es alle drei Stunden aus (`.github/workflows/wolkenbilder.yml`) und legt das Ergebnis in den Zweig `wolkenbilder`.
 
 Fremde Bestandteile und Lizenzen stehen in [LIZENZEN.md](LIZENZEN.md).
