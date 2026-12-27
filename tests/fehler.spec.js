@@ -1,6 +1,6 @@
 // Ein Test für jeden Fehler, der einmal in der App steckte, damit er nicht zurückkommt.
 // Neue Fehler hier ergänzen: erst den Test schreiben und scheitern sehen, dann den Fehler beheben.
-const { test, expect, ORT, MIT_ORT } = require('./hilfen');
+const { test, expect, ORT, MIT_ORT, graubild } = require('./hilfen');
 
 test.describe('Behoben in Version 1.15.1', () => {
   for (const [name, art, termin] of [
@@ -91,5 +91,41 @@ test.describe('Behoben in Version 1.15.1', () => {
     // Speichern ohne Änderung an der Lampe behält den genauen Winkel
     await page.locator('#hoehenSpeichern').click();
     expect((await app.gespeichert('orte'))[ORT.id].lampe).toBe(100);
+  });
+});
+
+test.describe('Behoben in Version 1.16.1', () => {
+  // Chrome ab Android 14 zeigt bei accept="image/*" nur die Galerie. Die Kamera kommt nur mit capture.
+  test('Beim Einrichten lassen sich Fotos aufnehmen und auswählen', async ({ app, page }) => {
+    await app.oeffne({ daten: { ...MIT_ORT, entwurfOrt: { ...ORT, neu: true, behalten: true, selbst: Array(8).fill(false), auge: Array(8).fill(0.5), schritt: 2 } } });
+    await app.bereich('einrichten');
+    await page.locator('[data-weiter]').click();
+    await expect(page.getByText('Norden (1 von 8)')).toBeVisible();
+    const foto = { name: 'foto.png', mimeType: 'image/png', buffer: graubild(90, 120, 128) };
+    const waehle = async knopf => { const [auswahl] = await Promise.all([page.waitForEvent('filechooser'), page.getByText(knopf, { exact: true }).click()]); await auswahl.setFiles(foto); };
+
+    await expect(page.locator('#eKamera')).toHaveAttribute('capture', 'environment');
+    await expect(page.locator('#eDatei')).not.toHaveAttribute('capture');
+    await waehle('Foto aufnehmen');
+    await expect(page.locator('#eFoto img')).toBeVisible();
+    await expect.poll(async () => (await app.gespeichert('entwurfOrt')).fotos[0]).toBeTruthy();
+    const erstes = (await app.gespeichert('entwurfOrt')).fotos[0];
+
+    // Auch ein vorhandenes Foto lässt sich auf beiden Wegen ersetzen
+    await expect(page.locator('#eKamera')).toHaveAttribute('capture', 'environment');
+    await waehle('Anderes auswählen');
+    await expect.poll(async () => (await app.gespeichert('entwurfOrt')).fotos[0]).not.toBe(erstes);
+    await expect(page.getByText('Neu aufnehmen', { exact: true })).toBeVisible();
+  });
+});
+
+test.describe('Ohne Touchscreen', () => {
+  test.use({ isMobile: false, hasTouch: false });
+  test('gibt es nur „Foto auswählen“, denn die Kamera lässt sich dort nicht öffnen', async ({ app, page }) => {
+    await app.oeffne({ daten: { ...MIT_ORT, entwurfOrt: { ...ORT, neu: true, behalten: true, selbst: Array(8).fill(false), auge: Array(8).fill(0.5), schritt: 2 } } });
+    await app.bereich('einrichten');
+    await page.locator('[data-weiter]').click();
+    await expect(page.getByText('Foto auswählen', { exact: true })).toBeVisible();
+    await expect(page.getByText('Foto aufnehmen', { exact: true })).toBeHidden();
   });
 });

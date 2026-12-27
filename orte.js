@@ -91,9 +91,10 @@ async function gps(){const d=e,melde=t=>{const x=$('eGpsStand');if(x&&e===d)x.te
 function nimmLage(d){if(e.schnell){nimmJetzt(d);return}e.lat=+d.lat;e.lon=+d.lon;e.ort=d.name;if(!e.name||e.name===e.auto){e.name=e.auto=d.kurz||''}text='';sichern();male()}
 
 // ---- Eine Himmelsrichtung ----
+// Zwei Knöpfe, weil Chrome ab Android 14 bei der Bildauswahl keine Kamera mehr anbietet. Erst capture öffnet sie.
 function richtungsSeite(i){const b=bilder[i];return[HIMMELSRICHTUNGEN[i]+' ('+(i+1)+' von 8)',`${i===0&&!b?'<p>Stell dich dorthin, wo das Teleskop stehen soll, und nimm den Kompass deines Handys zu Hilfe. Für jede Richtung kannst du ein Foto machen oder die Höhe einfach schätzen.</p>':''}
  ${b?`<div class="foto" id="eFoto"><img src="${b.url}" alt="Foto Richtung ${HIMMELSRICHTUNGEN[i]}"><i class="auge"><span>Augenhöhe</span></i><i class="kante"><span>Oberkante</span></i></div><p class="klein">Tippe im Foto auf die Oberkante von Dach oder Baum. Die Höhe stellt sich dann von selbst ein.</p>`:'<p class="klein">Fürs Foto: Handy hochkant und gerade vor dir halten, nicht kippen, Zoom auf 1×.</p>'}
- <div class="wahl"><label class="knopf${b?'':' haupt'}">${b?'Anderes Foto':'Foto aufnehmen oder auswählen'}<input type="file" id="eDatei" accept="image/*"></label>${b?'<button type="button" data-fotoweg="1">Foto entfernen</button>':''}</div><p id="eStand" role="status"></p>
+ <div class="wahl"><label class="knopf kamera${b?'':' haupt'}">${b?'Neu aufnehmen':'Foto aufnehmen'}<input type="file" id="eKamera" accept="image/*" capture="environment"></label><label class="knopf">${b?'Anderes auswählen':'Foto auswählen'}<input type="file" id="eDatei" accept="image/*"></label>${b?'<button type="button" data-fotoweg="1">Foto entfernen</button>':''}</div><p id="eStand" role="status"></p>
  <h3>Wie hoch reichen die Hindernisse?</h3><label class="hoehe"><input type="range" id="eHoehe" min="0" max="80" value="${e.h[i]}" aria-label="Höhe in Grad"><output id="eGrad">${e.h[i]}°</output></label>
  <div class="wahl">${[[5,'Freie Sicht'],[10,'1 Faust'],[20,'2 Fäuste'],[30,'3 Fäuste'],[45,'Sehr hoch']].map(x=>`<button type="button" data-hoehe="${x[0]}">${x[1]}</button>`).join('')}</div><p class="klein">Eine Faust am ausgestreckten Arm ist etwa 10° hoch. Gezählt wird ab Augenhöhe.</p>
  ${i===0?'<button type="button" data-rundum="1">Rundum freie Sicht, alles überspringen</button>':''}`]}
@@ -113,7 +114,7 @@ async function nimmFoto(i,datei){const d=e;stand('Foto wird vorbereitet …');le
 // ---- Bedienung ----
 const EINGABE={eSuche:v=>suche(v),eName:v=>{e.name=v},eNotiz:v=>{e.notiz=v},eHoehe:v=>setzHoehe(SCHRITTE[s],+v)};
 $('eInhalt').addEventListener('input',x=>EINGABE[x.target.id]?.(x.target.value));
-$('eInhalt').addEventListener('change',x=>{if(x.target.id==='eDatei'&&x.target.files[0])nimmFoto(SCHRITTE[s],x.target.files[0])});
+$('eInhalt').addEventListener('change',x=>{if(['eKamera','eDatei'].includes(x.target.id)&&x.target.files[0])nimmFoto(SCHRITTE[s],x.target.files[0])});
 $('eInhalt').onclick=x=>{const f=x.target.closest('#eFoto');if(f){const i=SCHRITTE[s],r=f.getBoundingClientRect();setzHoehe(i,winkelAus(bilder[i],(x.clientY-r.top)/r.height,e.auge[i]));return}
  const b=x.target.closest('button');if(!b)return;const d=b.dataset;
  if(b.id==='eGps'){gps();return}
