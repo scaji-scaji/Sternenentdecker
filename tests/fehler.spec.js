@@ -1,0 +1,95 @@
+// Ein Test für jeden Fehler, der einmal in der App steckte, damit er nicht zurückkommt.
+// Neue Fehler hier ergänzen: erst den Test schreiben und scheitern sehen, dann den Fehler beheben.
+const { test, expect, ORT, MIT_ORT } = require('./hilfen');
+
+test.describe('Behoben in Version 1.15.1', () => {
+  for (const [name, art, termin] of [
+    ['Sonnenfinsternis am 12. August 2026', 'Partielle Sonnenfinsternis', '2026-08-12T18:13Z'],
+    ['Mondfinsternis am 31. Dezember 2028', 'Totale Mondfinsternis', '2028-12-31T16:52Z'],
+  ]) test(`${name} bleibt bis zum Termin unter „Termine“ stehen`, async ({ app, page }) => {
+    const [, jahr] = /^(\d{4})/.exec(termin), tag = +termin.slice(8, 10);
+    for (const vorher of [45, 31, 30, 29, 20, 7, 1]) {
+      await app.oeffne({ jetzt: new Date(Date.parse(termin) - vorher * 864e5).toISOString() });
+      await app.bereich('termine');
+      const eintrag = page.locator('#vTermine .ev').filter({ hasText: art }).filter({ hasText: jahr }).filter({ hasText: new RegExp('^' + tag + '\\.') });
+      await expect(eintrag, `${vorher} Tage vorher`).toHaveCount(1);
+    }
+  });
+
+  test('Bei M36 und M38 führen Karte und Pfeil zu M36, nicht auf die leere Stelle dazwischen', async ({ app, page }) => {
+    await app.oeffne();
+    const abstand = await page.evaluate(() => winkel(ALLE.find(o => o.id === 'M36').v3, vek(84.084, 34.135)));
+    expect(abstand).toBeLessThan(0.1);
+  });
+
+  test('Mehr als 60 Favoriten sind nach dem nächsten Öffnen noch da', async ({ app, page }) => {
+    await app.oeffne();
+    const ids = await page.evaluate(() => { const l = ALLE.slice(0, 75).map(o => o.id); l.forEach(id => Plan.schalte(id)); return l; });
+    await page.reload();
+    await app.bereich('planen');
+    await page.locator('#tFav').click();
+    await expect(page.locator('#favoriten article')).toHaveCount(ids.length);
+    // Auch nach einer Änderung darf im Speicher nichts fehlen
+    await page.locator('#favoriten .weg').first().click();
+    expect((await app.gespeichert('plan')).ids).toEqual(ids.slice(1));
+  });
+
+  test('Die Suche findet andere Namen, Schreibweisen und helle Sterne', async ({ app, page }) => {
+    await app.oeffne();
+    await page.locator('#sucheAuf').click();
+    for (const [eingabe, treffer] of [
+      ['Messier 13', 'Herkuleshaufen'], ['M 13', 'Herkuleshaufen'], ['m13', 'Herkuleshaufen'], ['Großer Wagen', 'Großer Bär'],
+      ['NGC 884', 'Doppelhaufen im Perseus'], ['ngc869', 'Doppelhaufen im Perseus'], ['Sirius', 'Großer Hund'], ['Siebengestirn', 'Plejaden'],
+    ]) {
+      await page.locator('#qText').fill(eingabe);
+      await expect(page.locator('#qListe b').filter({ hasText: treffer }), `Suche nach „${eingabe}“`).toHaveCount(1);
+    }
+    // „M1“ darf nicht M13 oder M101 mitbringen
+    await page.locator('#qText').fill('M1');
+    await expect(page.locator('#qListe b')).toHaveText(['Krebsnebel']);
+  });
+
+  test('Der Überblick nennt die dunklen Stunden vor dem Mondaufgang', async ({ app, page }) => {
+    // Mond zu rund 70 % beleuchtet, Aufgang in Kassel laut PyEphem um 22:26 Uhr
+    await app.oeffne({ jetzt: '2026-12-28T17:30Z' });
+    await expect(page.locator('#lage')).toContainText(/Bis 22:[2-4]0 Uhr ist es dunkel und mondlos/);
+  });
+
+  test('Der Überblick nennt die dunklen Stunden nach dem Monduntergang', async ({ app, page }) => {
+    // Mond zu rund 38 % beleuchtet, Untergang in Kassel laut PyEphem um 0:16 Uhr
+    await app.oeffne({ jetzt: '2027-01-14T17:30Z' });
+    await page.locator('#fenster [data-f=ganz]').click();
+    await expect(page.locator('#lage')).toContainText(/Ab 00:[1-3]0 Uhr ist es dunkel und mondlos/);
+  });
+
+  test('Große oder blasse Planetarische Nebel heißen nicht „klein, aber hell“', async ({ app, page }) => {
+    await app.oeffne();
+    const nebel = await page.evaluate(() => OBJEKTE.filter(o => o.art === 'Planetarischer Nebel').map(o => ({ id: o.id, mag: o.mag, groesse: HINTER[o.id][0][0] })));
+    expect(nebel.length).toBeGreaterThan(5);
+    for (const n of nebel.filter(n => n.groesse > 2 || n.mag > 9.5)) {
+      await app.infobox(n.id);
+      await expect(page.locator('#infoInhalt'), n.id).not.toContainText(/Klein, aber hell/i);
+    }
+  });
+
+  test('Beim Blick zum Zenit steht dort keine Himmelsrichtung', async ({ app, page }) => {
+    await app.oeffne();
+    await app.bereich('himmel');
+    await page.locator('#richtung button').filter({ hasText: /^O$/ }).click();
+    await expect(page.locator('#blick')).toContainText('Blick nach Osten');
+    await page.locator('#richtung').getByText('Zenit').click();
+    await expect(page.locator('#blick')).toContainText('Blick nach oben');
+    await expect(page.locator('#blick')).not.toContainText(/Norden|Osten|Süden|Westen/);
+  });
+
+  test('Eine Lampe zwischen zwei Himmelsrichtungen erscheint in der Auswahl', async ({ app, page }) => {
+    await app.oeffne({ daten: { ...MIT_ORT, orte: { [ORT.id]: { ...ORT, lampe: 100 } } } });
+    await app.bereich('einrichten');
+    await expect(page.locator('#lampeFest')).toHaveText('Osten');
+    await page.locator('#hoehenAendern').click();
+    await expect(page.locator('#lampe')).toHaveValue('90');
+    // Speichern ohne Änderung an der Lampe behält den genauen Winkel
+    await page.locator('#hoehenSpeichern').click();
+    expect((await app.gespeichert('orte'))[ORT.id].lampe).toBe(100);
+  });
+});

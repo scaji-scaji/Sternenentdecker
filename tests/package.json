@@ -1,0 +1,7 @@
+{
+  "name": "sternenentdecker-tests",
+  "private": true,
+  "description": "Automatische Tests für den Sternenentdecker. Die App selbst braucht nichts davon.",
+  "scripts": { "test": "playwright test" },
+  "devDependencies": { "@playwright/test": "1.63.0" }
+}

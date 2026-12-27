@@ -1,0 +1,372 @@
+// Geht durch alle Bereiche der App und benutzt sie so, wie man es am Handy tut.
+const fs = require('fs'), path = require('path');
+const { test, expect, ORT, MIT_ORT, WETTER } = require('./hilfen');
+const APP = path.resolve(process.env.APP_ORDNER || path.join(__dirname, '..'));
+// Platzhalter und Rechenfehler, die nie in einem Text stehen dürfen
+const KAPUTT = /undefined|\bNaN\b|\[object|Invalid Date|Infinity|\bnull\b|\{(klein|mittel|hoch|zoeller)\}/;
+const heil = async (ort, was) => expect(await ort.innerText(), was).not.toMatch(KAPUTT);
+
+test.describe('Erstes Öffnen', () => {
+  test('Ort suchen, Teleskop wählen und den ganzen Rundgang gehen', async ({ app, page }) => {
+    await app.oeffne({ daten: {} });
+    await expect(page.locator('#einrichtung')).toBeVisible();
+    await page.locator('#eSuche').fill('34117');
+    await page.locator('#eTreffer .treffer').first().click();
+    await expect(page.locator('#ortName')).toHaveText(/Kassel/);
+    await page.locator('#erstListe .treffer').filter({ hasText: 'Dobson, 6 Zoll' }).click();
+    await expect(page.locator('#rTitel')).toHaveText('Kurz umsehen?');
+    const titel = [];
+    for (let i = 0; i < 40 && await page.locator('#rundgang').isVisible(); i++) {
+      const t = await page.locator('#rTitel').textContent(); titel.push(t);
+      const ende = await page.locator('#rWeiter').textContent() === 'Fertig';
+      await page.locator('#rWeiter').click();
+      if (ende) break;
+      await expect(page.locator('#rTitel')).not.toHaveText(t);
+    }
+    expect(titel.length).toBeGreaterThan(10);
+    await expect(page.locator('#rundgang')).toBeHidden();
+    await expect(page.locator('#vHeute')).toBeVisible();
+    await page.reload();
+    await expect(page.locator('#ortName')).toHaveText(/Kassel/);
+    await expect(page.locator('dialog[open]')).toHaveCount(0);
+  });
+
+  test('Einen Ort ausführlich einrichten', async ({ app, page }) => {
+    await app.oeffne();
+    await app.bereich('einrichten');
+    await page.locator('#ortNeu').click();
+    await page.locator('#eSuche').fill('51.5, 10.2');
+    await page.locator('#eTreffer .treffer').click();
+    const weiter = page.locator('#eWeiter');
+    await weiter.click();
+    await weiter.click();
+    await expect(page.locator('#eFehlt')).toContainText('einen Namen');
+    await page.locator('#eName').fill('Feldweg');
+    await page.locator('[data-umgebung=feld]').click();
+    await page.locator('[data-himmel=dunkel]').click();
+    await weiter.click();
+    for (const h of [5, 10, 20, 30, 45, 20, 10, 5]) { await page.locator(`#eInhalt [data-hoehe="${h}"]`).click(); await weiter.click(); }
+    await weiter.click();
+    await page.locator('#eInhalt [data-lampe="2"]').click();
+    await weiter.click();
+    await weiter.click();
+    await expect(page.locator('#ortName')).toHaveText('Feldweg');
+    const o = Object.values(await app.gespeichert('orte')).find(p => p.name === 'Feldweg');
+    expect(o).toMatchObject({ h: [5, 10, 20, 30, 45, 20, 10, 5], lampe: 90, umgebung: 'feld', himmel: 'dunkel', lat: 51.5, lon: 10.2 });
+  });
+});
+
+test.describe('Heute', () => {
+  test('Alle 30 Nächte lassen sich öffnen', async ({ app, page }) => {
+    await app.oeffne();
+    for (let n = 0; n < 30; n++) {
+      await page.locator(`#naechte [data-n="${n}"]`).evaluate(b => b.click());
+      await expect(page.locator(`#naechte [data-n="${n}"]`)).toHaveAttribute('aria-pressed', 'true');
+      expect(await page.locator('#liste .eintrag').count(), 'Nacht ' + n).toBeGreaterThan(0);
+      await heil(page.locator('#vHeute'), 'Nacht ' + n);
+    }
+    await page.locator('#zuHeute').click();
+    await expect(page.locator('#datum')).toHaveText('Montag, 28. Dezember');
+  });
+
+  test('Filter schränkt ein, bleibt gespeichert und lässt sich aufheben', async ({ app, page }) => {
+    await app.oeffne();
+    await page.locator('#mehr').click();
+    const alle = await page.locator('#liste .eintrag').count();
+    await page.locator('#filterAuf').click();
+    await page.locator('#xArten [data-k=haufen]').click();
+    await page.locator('#xRichtung [data-k="4"]').click();
+    await page.locator('#xZeigen').click();
+    const arten = await page.locator('#liste .eintrag').evaluateAll(l => l.map(b => ALLE.find(o => o.id === b.dataset.id).kat));
+    expect(arten.length).toBeGreaterThan(0);
+    expect(arten.length).toBeLessThan(alle);
+    expect(new Set(arten)).toEqual(new Set(['haufen']));
+    for (const t of await page.locator('#liste .art').allTextContents()) expect(t).toContain('Süden');
+    await page.reload();
+    await expect(page.locator('#filterAuf')).toHaveText('Filter (2)');
+    await page.locator('[data-filterweg]').click();
+    await expect(page.locator('#filterAuf')).toHaveText('Filter');
+  });
+
+  test('Rotlicht bleibt eingeschaltet', async ({ app, page }) => {
+    await app.oeffne();
+    await page.locator('.kopf [data-rot]').click();
+    await page.reload();
+    await expect(page.locator('html')).toHaveClass(/rot/);
+  });
+});
+
+test.describe('Wolken', () => {
+  test('Vorhersage von Open-Meteo erscheint, die Lage geht nur gerundet hinaus', async ({ app, page }) => {
+    await app.oeffne({ daten: { ...MIT_ORT, orte: { [ORT.id]: { ...ORT, lat: 51.3234, lon: 9.5432 } } } });
+    await expect(page.locator('#lage')).toContainText('30 % Wolken');
+    await expect(page.locator('#wetterinfo')).toContainText('Open-Meteo');
+    for (const url of app.welt.abfragen) expect(url).not.toMatch(/51\.32|9\.54/);
+  });
+  test('Fällt Open-Meteo aus, springt Bright Sky ein', async ({ app, page }) => {
+    await app.oeffne({ dienste: 'ersatz' });
+    await expect(page.locator('#wetterinfo')).toContainText('Bright Sky');
+    await expect(page.locator('#lage')).toContainText('30 % Wolken');
+  });
+  test('Ohne Vorhersage bleibt die App benutzbar', async ({ app, page }) => {
+    await app.oeffne({ dienste: 'weg' });
+    await expect(page.locator('#wetterinfo')).toContainText('nicht erreichbar');
+    expect(await page.locator('#liste .eintrag').count()).toBeGreaterThan(0);
+  });
+  test('Dichte Wolken, hohe Schleier, Tau und Wind werden genannt', async ({ app, page }) => {
+    await app.oeffne({ wetter: { ...WETTER, gesamt: 95, tief: 95 } });
+    await expect(page.locator('#titel')).toContainText('zu viele Wolken');
+    await app.oeffne({ wetter: { ...WETTER, gesamt: 80, tief: 0, mittel: 5, hoch: 80, tau: 7 } });
+    await expect(page.locator('#lage')).toContainText('hohe, meist dünne Wolken');
+    await expect(page.locator('#verlauf .hinweis')).toContainText('Tau');
+    await app.oeffne({ wetter: { ...WETTER, boe: 45 } });
+    await expect(page.locator('#verlauf .hinweis')).toContainText('45 km/h');
+  });
+  for (const [name, fein, quelle] of [['mit den feinen Bildern', true, 'Deutscher Wetterdienst'], ['mit dem Ersatz von Open-Meteo', false, 'Vereinfachte Karte']])
+    test(`Wolkenkarte ${name}`, async ({ app, page }) => {
+      await app.oeffne({ wolkenbilder: fein });
+      await page.locator('#wolkenAuf').click();
+      await expect(page.locator('#wInhalt')).toBeVisible();
+      await expect(page.locator('#wQuelle')).toContainText(quelle);
+      await expect(page.locator('#wHier')).toContainText(fein ? '50 % Wolken' : '30 % Wolken');
+      await page.locator('#wNah').click();
+      await page.locator('#wZeit').fill('4');
+      await expect(page.locator('#wHier')).toContainText('% Wolken');
+    });
+});
+
+test('Jedes Objekt lässt sich öffnen und hat vollständige Texte', async ({ app, page }) => {
+  await app.oeffne();
+  const l = await page.evaluate(quelle => {
+    const kaputt = new RegExp(quelle), schlecht = [];
+    for (const o of ALLE) for (const n of [0, 15]) {
+      Infobox.oeffne(o.id, n);
+      const x = document.getElementById('infoInhalt'), t = x.innerText;
+      if (kaputt.test(t) || kaputt.test(x.innerHTML.replace(/fill="none"/g, ''))) schlecht.push(o.id + ': Platzhalter oder Rechenfehler im Text');
+      if (document.getElementById('infoName').textContent !== o.name) schlecht.push(o.id + ': falscher Name');
+      if (!o.bild && !x.querySelector('figure svg')) schlecht.push(o.id + ': Skizze fehlt');
+      if (o.bild && !/Ziele für dein Teleskop/.test(t)) schlecht.push(o.id + ': keine Ziele im Sternbild');
+      for (const h of x.querySelectorAll('h3')) if (h.textContent === 'Hintergrund' && !(h.nextElementSibling.textContent.length > 20)) schlecht.push(o.id + ': Hintergrund fehlt');
+    }
+    return schlecht;
+  }, KAPUTT.source);
+  expect(l).toEqual([]);
+});
+
+test.describe('Himmel', () => {
+  test('Karte zeichnet, Uhrzeit und Nacht lassen sich ändern', async ({ app, page }) => {
+    await app.oeffne();
+    await app.bereich('himmel');
+    const bild = () => page.locator('#karte').evaluate(c => c.toDataURL());
+    await expect.poll(async () => (await bild()).length).toBeGreaterThan(20000);
+    const vorher = await bild();
+    await page.locator('#zeit').fill('600');
+    await expect.poll(bild).not.toBe(vorher);
+    await page.locator('#nachher').click();
+    await expect(page.locator('#hDatum')).toHaveText('Dienstag, 29. Dezember');
+    for (const r of ['N', 'O', 'S', 'W']) { await page.locator('#richtung button').filter({ hasText: new RegExp(`^${r}$`) }).click(); await heil(page.locator('#vHimmel')); }
+  });
+
+  test('„Am Himmel zeigen“ stellt das Ziel in die Mitte', async ({ app, page }) => {
+    await app.oeffne();
+    await app.infobox('M45');
+    await page.locator('#infoHimmel').click();
+    await expect(page.locator('#blick')).toContainText('Plejaden');
+    await expect(page.locator('#kartenInfo')).toContainText('Infos: Plejaden');
+    const fern = await page.evaluate(() => { const s = App.stand(), h = hor(matrix(s.t ?? Date.now()), ALLE.find(o => o.id === 'M45').v3); return Math.abs((h[0] - s.az + 540) % 360 - 180); });
+    expect(fern).toBeLessThan(1);
+  });
+
+  test('„Handy folgen“ nimmt die Richtung des Handys an', async ({ app, page }) => {
+    await app.oeffne();
+    await app.bereich('himmel');
+    // Handy aufrecht, Rückseite nach Osten, 30° über dem Horizont
+    await page.evaluate(() => { window.sensor = setInterval(() => dispatchEvent(new DeviceOrientationEvent('deviceorientationabsolute', { alpha: 270, beta: 120, gamma: 0, absolute: true })), 50); });
+    await page.locator('#folgen').click();
+    await expect(page.locator('#bLeiste')).toBeVisible();
+    await expect(page.locator('#bOrt')).toHaveText('Osten, 30° hoch');
+    await page.evaluate(() => clearInterval(sensor));
+    await page.locator('#bEnde').click();
+    await expect(page.locator('#bLeiste')).toBeHidden();
+  });
+
+  test('Ohne Sensoren erklärt die App, was zu tun ist', async ({ app, page }) => {
+    await app.oeffne();
+    await app.bereich('himmel');
+    await page.locator('#folgen').click();
+    await expect(page.locator('#bewegHilfe')).toBeVisible({ timeout: 10000 });
+  });
+});
+
+test('Aufsuchkarte: jeder Schritt für jedes sichtbare Ziel', async ({ app, page }) => {
+  test.setTimeout(120000);
+  await app.oeffne();
+  const l = await page.evaluate(async quelle => {
+    const kaputt = new RegExp(quelle), $ = i => document.getElementById(i), schlecht = []; let zahl = 0;
+    for (const o of ALLE) {
+      if (o.bild || !pruefe(o, nacht(0), 'abend')) continue;
+      await Suchen.oeffne(o.id, 0); zahl++;
+      for (let i = 0; i < 12; i++) {
+        if (kaputt.test($('sInhalt').innerHTML) || !$('sInhalt').querySelector('svg')) schlecht.push(o.id + ', Schritt ' + (i + 1));
+        const ende = $('sWeiter').textContent === 'Fertig'; $('sWeiter').click(); if (ende) break;
+      }
+      if ($('suchkarte').open) { schlecht.push(o.id + ': endet nicht'); $('suchkarte').close(); }
+    }
+    return { schlecht, zahl };
+  }, KAPUTT.source);
+  expect(l.schlecht).toEqual([]);
+  expect(l.zahl).toBeGreaterThan(30);
+});
+
+test.describe('Planen', () => {
+  test('Favorit merken, Abendplan ansehen, wieder entfernen', async ({ app, page }) => {
+    await app.oeffne();
+    await app.bereich('planen');
+    for (const i of [0, 1, 2]) await page.locator('#empfehlung input').nth(i).check();
+    await page.locator('#leiste').click();
+    await expect(page.locator('#favoriten article')).toHaveCount(3);
+    await heil(page.locator('#planFavoriten'));
+    await page.locator('[data-teil=abend]').click();
+    expect(await page.locator('#ablauf .lauf li').count()).toBeGreaterThan(0);
+    await heil(page.locator('#planAbend'));
+    await page.locator('#tFav').click();
+    await page.locator('#favoriten .weg').first().click();
+    await expect(page.locator('#favoriten article')).toHaveCount(2);
+    await page.locator('#toast button').click();
+    await expect(page.locator('#favoriten article')).toHaveCount(3);
+  });
+
+  test('Tagebuch: abhaken, Notiz schreiben, wiederfinden, löschen', async ({ app, page }) => {
+    await app.oeffne();
+    await app.infobox('M42');
+    await page.locator('[data-tb=gesehen]').click();
+    await expect(page.locator('[data-tb=gesehen]')).toHaveText('✓ Gesehen');
+    await page.locator('[data-tb=notiz]').click();
+    await page.locator('#tText').fill('Trapez klar getrennt <b>');
+    await page.locator('#tSpeichern').click();
+    await page.reload();
+    await page.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    await app.bereich('planen');
+    await page.locator('[data-teil=tagebuch]').click();
+    await expect(page.locator('#planTagebuch')).toContainText('Trapez klar getrennt <b>');
+    await expect(page.locator('#planTagebuch')).toContainText('1 von');
+    await page.locator('#planTagebuch [data-info=M42]').first().click();
+    await page.locator('#infoInhalt [data-eintrag]').first().click();
+    await page.locator('#tWeg').click();
+    await page.locator('#tWeg').click();
+    await expect(page.locator('#infoInhalt [data-eintrag]')).toHaveCount(1);
+  });
+});
+
+test('Termine: jeder Termin hat einen heilen Text und führt weiter', async ({ app, page }) => {
+  for (const jetzt of ['2026-12-28T17:30Z', '2027-04-10T17:30Z', '2027-08-01T17:30Z']) {
+    await app.oeffne({ jetzt });
+    await app.bereich('termine');
+    await expect(page.locator('#highlights .ev').first()).toBeVisible();
+    await heil(page.locator('#vTermine'), jetzt);
+    await page.locator('#highlights .ev').first().click();
+    await expect(page.locator('#vTermine')).toBeHidden();
+  }
+});
+
+test.describe('Einrichten', () => {
+  test('Okular hinzufügen ändert die Tipps, falsche Werte werden abgelehnt', async ({ app, page }) => {
+    await app.oeffne();
+    await app.bereich('einrichten');
+    await page.locator('[data-bereich=geraete]').click();
+    await page.locator('#geraetNeu').click();
+    await page.locator('#g_mm').fill('500');
+    await page.locator('#gSpeichern').click();
+    await expect(page.locator('#gFehler')).toContainText('zwischen 1 und 80');
+    await page.locator('#g_mm').fill('32');
+    await page.locator('#gSpeichern').click();
+    await expect(page.locator('#geraete')).toContainText('32 mm Plössl');
+    await page.reload();
+    await app.infobox('M45');
+    await expect(page.locator('#infoInhalt')).toContainText('32-mm-Plössl');
+  });
+
+  test('Okulare vergleichen', async ({ app, page }) => {
+    await app.oeffne();
+    await app.infobox('M31');
+    await page.locator('#infoFeld').click();
+    await expect(page.locator('#fWerte')).toContainText('Vergrößerung');
+    await page.locator('#fMm').fill('32');
+    await page.locator('#fProbe').click();
+    await expect(page.locator('#fWege [aria-pressed=true]')).toContainText('32 mm (Probe)');
+    await heil(page.locator('#blickfeld'));
+  });
+
+  test('Sicherung speichern und auf einem leeren Gerät einlesen', async ({ app, page }) => {
+    const plan = { ids: ['M31', 'M42'], tage: 14 }, tagebuch = { e1: { obj: 'M42', tag: '2026-12-20', gesehen: true, text: 'Schön', ort: 'Testgarten', neu: 1 } };
+    await app.oeffne({ daten: { ...MIT_ORT, plan, tagebuch } });
+    await app.bereich('einrichten');
+    await page.locator('[data-bereich=hilfe]').click();
+    const [datei] = await Promise.all([page.waitForEvent('download'), page.locator('#sichern').click()]);
+    const pfad = await datei.path();
+    await app.oeffne({ daten: { orte: { x: { ...ORT, id: 'x', name: 'Anderer Ort' } }, ort: 'x' } });
+    await app.bereich('einrichten');
+    await page.locator('[data-bereich=hilfe]').click();
+    await page.locator('#einlesen').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"kein":"Sicherung"}') });
+    await expect(page.locator('#sicherungStand')).toContainText('keine Sicherung');
+    await page.locator('#einlesen').setInputFiles({ name: 's.json', mimeType: 'application/json', buffer: fs.readFileSync(pfad) });
+    await expect(page.locator('#ortName')).toHaveText('Testgarten');
+    expect(await app.gespeichert('plan')).toEqual(plan);
+    expect(await app.gespeichert('tagebuch')).toEqual(tagebuch);
+    expect(Object.keys(await app.gespeichert('orte')).sort()).toEqual([ORT.id, 'x'].sort());
+  });
+
+  test('Hilfe findet Begriffe', async ({ app, page }) => {
+    await app.oeffne();
+    await app.bereich('einrichten');
+    await page.locator('[data-bereich=hilfe]').click();
+    await page.locator('[data-hilfe=begriffe]').first().click();
+    await page.locator('#hSuche').fill('Barlow');
+    await expect(page.locator('#hInhalt dt').first()).toContainText('Barlow');
+    await page.locator('#hSuche').fill('');
+    await heil(page.locator('#hilfefeld'));
+  });
+
+  test('Meldung öffnet das Formular mit dem Text, ohne den Ort zu verraten', async ({ app, page }) => {
+    await app.oeffne();
+    await page.evaluate(() => { window.open = u => { window.ziel = String(u); }; });
+    await app.bereich('einrichten');
+    await page.locator('[data-bereich=hilfe]').click();
+    await page.locator('[data-melden=fehler]').click();
+    await page.locator('#mFormular').click();
+    await expect(page.locator('#mFehler')).not.toBeEmpty();
+    await page.locator('#mText').fill('Der Knopf tut nichts');
+    for (const [knopf, adresse] of [['#mFormular', 'https://docs.google.com/forms/'], ['#mGithub', 'https://github.com/scaji-scaji/Sternenentdecker/issues/new']]) {
+      await page.locator(knopf).click();
+      const u = await page.evaluate(() => window.ziel);
+      expect(u.startsWith(adresse)).toBe(true);
+      expect(decodeURIComponent(u.replace(/\+/g, ' '))).toContain('Der Knopf tut nichts');
+      expect(decodeURIComponent(u)).not.toMatch(/Testgarten|51[.,]32/);
+    }
+  });
+});
+
+test('Zurück schließt erst das Fenster und führt dann zu „Heute“', async ({ app, page }) => {
+  await app.oeffne();
+  await app.bereich('planen');
+  await page.locator('#sucheAuf').click();
+  await expect(page.locator('#suchfeld')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => history.state?.tiefe)).toBe(2);
+  await page.evaluate(() => history.back());
+  await expect(page.locator('#suchfeld')).toBeHidden();
+  await expect(page.locator('#vPlanen')).toBeVisible();
+  await page.evaluate(() => history.back());
+  await expect(page.locator('#vHeute')).toBeVisible();
+});
+
+test('Kaputter Speicher legt die App nicht lahm', async ({ app, page }) => {
+  await app.oeffne({ daten: { ...MIT_ORT, plan: { ids: 'x' }, tagebuch: { a: 5 }, ausruestung: { teleskope: [] }, filter: 7, stand: { zeit: 1, app: {} }, wetter: { ort: 1 } } });
+  await expect(page.locator('#ortName')).toHaveText('Testgarten');
+  for (const a of ['himmel', 'planen', 'termine', 'einrichten', 'heute']) await app.bereich(a);
+});
+
+test('Änderungsliste in der App und CHANGELOG.md nennen dieselbe Version', async () => {
+  const changelog = fs.readFileSync(path.join(APP, 'CHANGELOG.md'), 'utf8').match(/^## (Version [\d.]+)/m)[1];
+  const seite = fs.readFileSync(path.join(APP, 'index.html'), 'utf8').match(/id="neues">.*?<b>(Version [\d.]+)<\/b>/s)[1];
+  expect(seite).toBe(changelog);
+});
