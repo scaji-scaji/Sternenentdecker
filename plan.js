@@ -74,7 +74,7 @@ function neu(){speicher={};if(p.teil==='tagebuch')Tagebuch.liste();if(!ereigniss
 
 // ---- Speichern ----
 function sichern(){merken.setz('plan',{ids:p.ids,tage:p.tage})}
-function nimm(d){if(!d||!Array.isArray(d.ids))return false;p.ids=d.ids.filter(x=>typeof x==='string').slice(0,60);if([3,7,14].includes(d.tage))p.tage=d.tage;return true}
+function nimm(d){if(!d||!Array.isArray(d.ids))return false;p.ids=d.ids.filter(x=>typeof x==='string').slice(0,500);if([3,7,14].includes(d.tage))p.tage=d.tage;return true}
 function schalte(id){const drin=p.ids.includes(id);p.ids=drin?p.ids.filter(x=>x!==id):[...p.ids,id];p.nacht=null;sichern();return!drin}
 let zurueck=null,toastZeit;function toast(text,alt){zurueck=alt;$('toast').firstElementChild.textContent=text;$('toast').hidden=false;clearTimeout(toastZeit);toastZeit=setTimeout(()=>$('toast').hidden=true,8000)}
 $('toast').lastElementChild.onclick=()=>{$('toast').hidden=true;if(zurueck){p.ids=zurueck;p.nacht=null;sichern();haken();tafel()}};

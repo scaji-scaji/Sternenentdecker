@@ -51,7 +51,7 @@ function oeffne(id,n,von){const o=ALLE.find(x=>x.id===id);if(!o)return;n=n??App.
  if(r)f.push(['Beste Zeit',(n?datum(r.best.t)+', ':'')+uhr(r.best.t)+' Uhr, '+richtung(r.best.az)+', '+Math.round(r.best.alt)+'° hoch'],['Zu sehen',r.zeiten.map(q=>uhr(q[0])+' bis '+uhr(q[1])).join(' und ')+' Uhr']);
  if(gf&&gf.best.t!==t)f.push(['Mit Filter',uhr(gf.best.t)+' Uhr, '+richtung(gf.best.az)+', '+Math.round(gf.best.alt)+'° hoch']);
  if(!r)f.push(['Zu sehen',(n?'In der Nacht ab '+datum(N.mt):'Heute')+' an diesem Ort nicht zu sehen']);
- let mag=o.mag,erwartung=id==='M57'?'Der Zentralstern auf Fotos ist für die meisten Amateurteleskope zu schwach.':ERWARTUNG[o.art]||'',sehen=o.t||'';
+ let mag=o.mag,erwartung=ERWARTUNG_EIGEN[id]||ERWARTUNG[o.art]||'',sehen=o.t||'';
  if(o.koerper){const km=abstand(id,t)*KM,bs=2*Math.asin(RADIUS[id]/km)/RAD*3600,il=A.Illumination(id,A.MakeTime(new Date(t)));mag=il.mag;
   f.push(['Entfernung',id==='Moon'?Math.round(km/1000)+'.000 km':Math.round(km/1e6).toLocaleString('de-DE')+' Millionen km']);
   if(id==='Moon'){sehen='Krater, Gebirge und dunkle Ebenen in großer Fülle. '+mondtipp(N.phase);erwartung='Der Mond ist im Teleskop sehr hell. Nach dem Blick ist das Auge kurz geblendet, das ist harmlos.'}

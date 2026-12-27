@@ -181,6 +181,13 @@ const ERWARTUNG={
  'Kugelsternhaufen':'Bei kleiner Vergrößerung ein nebliger Ball, bei hoher Vergrößerung lösen sich am Rand einzelne Sterne auf.',
  'Doppelstern':'Bei passender Vergrößerung sind zwei klar getrennte Lichtpunkte zu sehen.','Roter Überriese':'Er bleibt auch im Teleskop ein Punkt. Interessant ist allein die Farbe.','Mehrfachstern':'Bei passender Vergrößerung sind die Sterne klar getrennt.','Vierfachstern':'Das weite Paar ist leicht, die engen Paare brauchen hohe Vergrößerung und ruhige Luft.'
 };
+// Einzelne Objekte, auf die der Satz zu ihrer Art nicht passt
+const ERWARTUNG_EIGEN={
+ M57:'Der Zentralstern auf Fotos ist für die meisten Amateurteleskope zu schwach.',
+ M27:'Für einen Planetarischen Nebel ist er ungewöhnlich groß. Die Farben der Fotos sieht das Auge nicht.',
+ M76:'Klein und eher blass. Die Farben der Fotos sieht das Auge nicht.',
+ M97:'Für einen Planetarischen Nebel ist er groß, aber blass. Die Farben der Fotos sieht das Auge nicht.'
+};
 // Sternbilder im 8-Zöller: was an den Sternen selbst zu sehen ist
 const BILD_DOBSON={
  Ori:'Der Orionnebel ist das Prunkstück, sogar unter Stadthimmel. Schau dir auch Rigel und Beteigeuze nacheinander an: Der Unterschied zwischen Blauweiß und Orange ist im Teleskop sehr deutlich.',
