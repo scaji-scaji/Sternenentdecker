@@ -1,5 +1,11 @@
 # Änderungen am Sternenentdecker
 
+## Version 1.15
+27. Dezember 2026, Besucherzähler
+
+- Neu: Die App zählt, wie oft sie geöffnet wird. Das geht ohne Cookies und ohne deine Orte oder Notizen.
+- Neu: Unter „Neues & Hilfe“ kannst du das Zählen für dein Gerät abschalten.
+
 ## Version 1.14.1
 27. Dezember 2026, Meldungen über ein Formular
 
