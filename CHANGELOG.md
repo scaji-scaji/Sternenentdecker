@@ -1,5 +1,12 @@
 # Änderungen am Sternenentdecker
 
+## Version 1.17
+27. Dezember 2026, „Einrichten“ übersichtlicher
+
+- Geändert: „Einrichten“ beginnt jetzt mit einer Übersicht. Jeder Punkt hat seine eigene Seite, und bei Ort und Ausrüstung siehst du gleich, was eingestellt ist.
+- Geändert: Sicherung, Besucherzähler und Datenschutz stehen nicht mehr unter „Neues & Hilfe“. Die Sicherung hat eine eigene Seite, das Übrige findest du bei „Über die App“.
+- Neu: Die Zurück-Geste führt von einer Seite erst zur Übersicht, dann zu „Heute“.
+
 ## Version 1.16.1
 27. Dezember 2026, Fotos wieder aufnehmen
 

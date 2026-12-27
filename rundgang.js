@@ -1,5 +1,5 @@
 // Rundgang: führt in kurzen Schritten durch die echte Oberfläche und hebt jeweils die passende Stelle hervor.
-// Angeboten wird er beim ersten Öffnen nach Ort und Teleskop, später startet er unter „Einrichten“ bei „Neues & Hilfe“.
+// Angeboten wird er beim ersten Öffnen nach Ort und Teleskop, später startet er unter „Einrichten“ bei „Hilfe“.
 {
 const $=i=>document.getElementById(i),dlg=$('rundgang'),ring=$('rRing'),karte=$('rKarte'),wurzel=document.documentElement;
 const geh=a=>()=>App.ansicht(a,'oben');
@@ -26,7 +26,7 @@ const SCHRITTE=[
  {wo:'Termine',titel:'Vom Termin zum Himmel',ziel:['#highlights .ev'],hin:geh('termine'),text:'Tippst du auf einen Termin, öffnet die App die passende Nacht oder die Stelle am Himmel.'},
  {wo:'Immer oben',titel:'Ort, Suche und Rotlicht',ziel:['body>.kopf'],hin:geh('termine'),text:'Diese Leiste siehst du in jedem Bereich. Links wechselst du den Ort, mit der Lupe findest du jedes Objekt. „Rotlicht“ schont draußen deine Augen.'},
  wechsel('einrichten','termine','Einrichten','Dort passt du die App an dich an.'),
- {wo:'Einrichten',titel:'Damit alles zu dir passt',ziel:['#vEinrichten .reiter'],hin(){App.ansicht('einrichten','oben');Geraete.bereich('hilfe')},text:'Trage ein, wie hoch Häuser und Bäume stehen und womit du beobachtest. Ganz oben wählst du kurze oder ausführliche Infos zu den Zielen. Unter „Neues & Hilfe“ findest du Fragen, Begriffe und diesen Rundgang und kannst Fehler melden. Speichere dort ab und zu eine Sicherung, denn deine Daten liegen nur in diesem Browser.'}];
+ {wo:'Einrichten',titel:'Damit alles zu dir passt',ziel:['#b_liste h2','#b_liste .punkte'],hin(){App.ansicht('einrichten','oben');Geraete.bereich('liste');App.rolle(0)},text:'Trage unter „Orte“ ein, wie hoch Häuser und Bäume stehen, und unter „Ausrüstung“, womit du beobachtest. Darunter wählst du kurze oder ausführliche Objektinfos und speicherst ab und zu eine Sicherung, denn deine Daten liegen nur in diesem Browser. Ganz unten findest du Hilfe und diesen Rundgang.'}];
 const ZAHL=SCHRITTE.filter(s=>!s.tab).length;
 const ANGEBOT={wo:'Willkommen',titel:'Kurz umsehen?',ziel:[],hin:geh('heute'),text:'Der Rundgang zeigt dir in vierzehn kurzen Schritten, wo du was findest und wie du dorthin kommst. Du kannst ihn jederzeit abbrechen und später unter „Einrichten“ starten.'};
 let nr=0,laeuft=false,zuletzt='';// nr -1 ist das Angebot beim ersten Öffnen

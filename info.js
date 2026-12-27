@@ -81,7 +81,7 @@ function oeffne(id,n,von){const o=ALLE.find(x=>x.id===id);if(!o)return;n=n??App.
  if(!dlg.open)dlg.showModal();dlg.querySelector('.rolle').scrollTop=0}
 const schliesse=()=>dlg.close();
 const wahl=document.getElementById('infoWahl');
-function zeigeWahl(){for(const b of wahl.querySelectorAll('[data-infos]'))b.setAttribute('aria-pressed',(b.dataset.infos==='lang')===lang());document.getElementById('infoWahlText').textContent=lang()?'Mit weiteren Tipps zum Beobachten und mehr Hintergrund.':'Das Wichtigste auf einen Blick.'}
+function zeigeWahl(){for(const b of wahl.querySelectorAll('[data-infos]'))b.setAttribute('aria-pressed',(b.dataset.infos==='lang')===lang())}
 wahl.onclick=e=>{const{infos}=e.target.dataset;if(infos){merken.setz('infos',infos);zeigeWahl()}};zeigeWahl();
 window.Infobox={oeffne,skizze,groesse,stand:()=>dlg.open?{...offen_,roll:dlg.querySelector('.rolle').scrollTop}:null,rolle:y=>dlg.querySelector('.rolle').scrollTop=y};
 document.getElementById('infoZu').onclick=schliesse;dlg.addEventListener('click',e=>{if(e.target===dlg)schliesse()});

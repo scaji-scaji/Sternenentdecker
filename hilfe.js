@@ -6,7 +6,7 @@ const $=i=>document.getElementById(i),{esc}=App,dlg=$('hilfefeld');
 const FRAGEN=[
 ['Zurechtfinden',
  ['Wie hängen die Bereiche zusammen?','Unter „Heute“ tippst du auf ein Ziel und siehst alles dazu. Von dort führt „Am Himmel zeigen“ zur Himmelskarte und „So findest du es“ zur Aufsuchkarte.','Mit dem Stern merkst du dir ein Ziel. Es steht dann unter „Planen“ bei den Favoriten und im Abendplan. Tippst du dort oder unter „Termine“ auf einen Eintrag, kommst du zur passenden Nacht oder Stelle am Himmel.'],
- ['Wie komme ich zurück?','Die Zurück-Geste des Handys schließt zuerst das offene Fenster und bringt dich dann zu „Heute“. Über die Leiste unten wechselst du jederzeit den Bereich.']],
+ ['Wie komme ich zurück?','Die Zurück-Geste des Handys schließt zuerst das offene Fenster und bringt dich dann zu „Heute“. Von einer Seite unter „Einrichten“ geht es vorher zur Übersicht. Über die Leiste unten wechselst du jederzeit den Bereich.']],
 ['Heute',
  ['Wonach entscheidet die App, was sich lohnt?','Sie prüft für jedes Ziel, wie hoch es über deinen Hindernissen steht, wie dunkel es dann ist und ob Mond oder Lampe stören. Dazu kommt, wie viel es im Teleskop hergibt.','Wolken ändern die Reihenfolge unter „Heute“ nicht, sie stehen oben im Überblick. Die Empfehlungen unter „Planen“ berücksichtigen sie.'],
  ['Was zeigen Balken und Pfeil in der Liste?','Der farbige Balken zeigt, wann ein Ziel in dieser Nacht zu sehen ist. Der Pfeil markiert die beste Zeit. Steht oben „Bis 1 Uhr nachts“, liegt die beste Zeit immer davor, auch wenn der Balken weitergeht.'],
@@ -28,12 +28,12 @@ const FRAGEN=[
  ['Wie mache ich mir einen Abendplan?','Hake unter „Auswählen“ an, was du sehen möchtest. „Favoriten“ zeigt dir für jedes Ziel die besten Nächte. Unter „Abendplan“ tippst du auf eine Nacht und bekommst eine Reihenfolge mit Uhrzeiten.'],
  ['Wie halte ich fest, was ich gesehen habe?','Öffne das Ziel und tippe auf „Gesehen“ oder „Notiz“. Alle Einträge stehen unter „Planen“ im Tagebuch, und deine letzte Notiz erscheint beim Planen direkt am Ziel.']],
 ['Einrichten und Daten',
- ['Kann ich mehr über ein Ziel lesen?','Ja. Wähle oben unter „Einrichten“ bei „Infos zu Himmelsobjekten“ die Stufe „Ausführlich“. Dann stehen bei jedem Ziel weitere Tipps zum Beobachten und mehr Hintergrund. Mit „Kurz“ siehst du nur das Wichtigste.'],
- ['Wie messe ich, wie hoch Häuser und Bäume sind?','Mit der Faust am ausgestreckten Arm: Eine Faust ist etwa 10° hoch. Zähle von der Augenhöhe aus, wie viele Fäuste bis zur Oberkante passen.','Wähle unter „Einrichten“ bei deinem Ort „Bearbeiten“. Dort kannst du auch in jede Richtung ein Foto machen und die Oberkante antippen.'],
- ['Was stelle ich ein, wenn ich unterwegs bin?','Tippe unter „Einrichten“ auf „Ich bin gerade woanders“. Der Ort gilt drei Tage und verschwindet dann von selbst. Deine Favoriten gelten überall.'],
- ['Wie nehme ich meine Daten auf ein anderes Gerät mit?','Speichere unter „Neues & Hilfe“ eine Sicherung und lies die Datei auf dem anderen Gerät ein. Fotos sind nicht enthalten.'],
+ ['Kann ich mehr über ein Ziel lesen?','Ja. Wähle unter „Einrichten“ bei „Objektinfos“ die Stufe „Ausführlich“. Dann stehen bei jedem Ziel weitere Tipps zum Beobachten und mehr Hintergrund. Mit „Kurz“ siehst du nur das Wichtigste.'],
+ ['Wie messe ich, wie hoch Häuser und Bäume sind?','Mit der Faust am ausgestreckten Arm: Eine Faust ist etwa 10° hoch. Zähle von der Augenhöhe aus, wie viele Fäuste bis zur Oberkante passen.','Öffne unter „Einrichten“ den Punkt „Orte“ und tippe bei deinem Ort auf „Bearbeiten“. Dort kannst du auch in jede Richtung ein Foto machen und die Oberkante antippen.'],
+ ['Was stelle ich ein, wenn ich unterwegs bin?','Tippe oben auf den Ortsnamen und dann auf „Ich bin gerade woanders“. Der Ort gilt drei Tage und verschwindet dann von selbst. Deine Favoriten gelten überall.'],
+ ['Wie nehme ich meine Daten auf ein anderes Gerät mit?','Speichere unter „Einrichten“ bei „Sicherung“ eine Datei und lies sie auf dem anderen Gerät ein. Fotos sind nicht enthalten.'],
  ['Brauche ich draußen Internet?','Zum Öffnen der App und für neue Wolkendaten ja. Ist sie einmal geöffnet, rechnet sie auf deinem Gerät. Öffne die erste Aufsuchkarte am besten noch mit Empfang, dabei lädt die App ihre Sternkarte.'],
- ['Wie melde ich einen Fehler oder eine Idee?','Tippe unter „Einrichten“ bei „Neues & Hilfe“ auf „Fehler melden“ oder „Verbesserung vorschlagen“ und beschreib kurz, worum es geht. Du kannst die Meldung über ein Google-Formular ohne Konto schicken oder bei GitHub eintragen, dort ist sie öffentlich.','Dein Ort und deine Notizen werden nicht mitgeschickt.']]];
+ ['Wie melde ich einen Fehler oder eine Idee?','Tippe unter „Einrichten“ auf „Fehler oder Idee melden“ und beschreib kurz, worum es geht. Du kannst die Meldung über ein Google-Formular ohne Konto schicken oder bei GitHub eintragen, dort ist sie öffentlich.','Dein Ort und deine Notizen werden nicht mitgeschickt.']]];
 
 // [Begriff, Erklärung, weitere Suchwörter]. Die Reihenfolge ist egal, sortiert wird beim Anzeigen.
 const eigene=()=>!geraet.beispiel&&!OKULAR.ohne;
