@@ -26,7 +26,7 @@ const SCHRITTE=[
  {wo:'Termine',titel:'Vom Termin zum Himmel',ziel:['#highlights .ev'],hin:geh('termine'),text:'Tippst du auf einen Termin, öffnet die App die passende Nacht oder die Stelle am Himmel.'},
  {wo:'Immer oben',titel:'Ort, Suche und Rotlicht',ziel:['body>.kopf'],hin:geh('termine'),text:'Diese Leiste siehst du in jedem Bereich. Links wechselst du den Ort, mit der Lupe findest du jedes Objekt. „Rotlicht“ schont draußen deine Augen.'},
  wechsel('einrichten','termine','Einrichten','Dort passt du die App an dich an.'),
- {wo:'Einrichten',titel:'Damit alles zu dir passt',ziel:['#vEinrichten .reiter'],hin(){App.ansicht('einrichten','oben');Geraete.bereich('hilfe')},text:'Trage ein, wie hoch Häuser und Bäume stehen und womit du beobachtest. Unter „Neues & Hilfe“ findest du Fragen, Begriffe und diesen Rundgang. Speichere dort ab und zu eine Sicherung, denn deine Daten liegen nur in diesem Browser.'}];
+ {wo:'Einrichten',titel:'Damit alles zu dir passt',ziel:['#vEinrichten .reiter'],hin(){App.ansicht('einrichten','oben');Geraete.bereich('hilfe')},text:'Trage ein, wie hoch Häuser und Bäume stehen und womit du beobachtest. Unter „Neues & Hilfe“ findest du Fragen, Begriffe und diesen Rundgang und kannst Fehler melden. Speichere dort ab und zu eine Sicherung, denn deine Daten liegen nur in diesem Browser.'}];
 const ZAHL=SCHRITTE.filter(s=>!s.tab).length;
 const ANGEBOT={wo:'Willkommen',titel:'Kurz umsehen?',ziel:[],hin:geh('heute'),text:'Der Rundgang zeigt dir in vierzehn kurzen Schritten, wo du was findest und wie du dorthin kommst. Du kannst ihn jederzeit abbrechen und später unter „Einrichten“ starten.'};
 let nr=0,laeuft=false,zuletzt='';// nr -1 ist das Angebot beim ersten Öffnen

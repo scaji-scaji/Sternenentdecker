@@ -1,5 +1,10 @@
 # Änderungen am Sternenentdecker
 
+## Version 1.13
+27. Dezember 2026, Fehler und Ideen melden
+
+- Neu: Unter „Neues & Hilfe“ kannst du Fehler melden und Verbesserungen vorschlagen, über WhatsApp, E-Mail und andere Apps oder öffentlich bei GitHub.
+
 ## Version 1.12.1
 26. Dezember 2026, Himmelskarte bei schräg gehaltenem Handy
 
