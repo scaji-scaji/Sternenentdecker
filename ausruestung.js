@@ -26,8 +26,10 @@ const mal=w=>Math.round(w.v)+'×';
 function berechneOkulare(){const t=teleskop(),alle=wege();WEGE=alle.filter(w=>w.v<=Math.min(2*t.d,300));if(!WEGE.length)WEGE=alle;const ohne=!WEGE.length;if(ohne)WEGE=wege(t,AUSRUESTUNG_START);
  const einfach=WEGE.filter(w=>!w.b),hell=einfach.filter(w=>t.d/w.v<=7.5),klein=(hell.length?hell:einfach.length?einfach:WEGE).reduce((a,w)=>w.feld>a.feld?w:a),mittel=naechster(WEGE,t.d*.47),hoch=naechster(WEGE,Math.min(t.d*.985,220)),satz=w=>Object.assign([Math.round(w.v),w.feld,w.name],{w});
  OKULAR={klein:satz(klein),mittel:satz(mittel),hoch:satz(hoch),ohne}}
-// Platzhalter in den Texten: {klein} {mittel} {hoch} {zoeller}
-const satz=t=>String(t).replace(/\{(klein|mittel|hoch)\}/g,(_,k)=>OKULAR[k][2]).replace(/\{zoeller\}/g,zoll()+'-Zöller');
+// Empfohlene Vergrößerungen für die Texte, nur nach der Öffnung und auf Zehner gerundet (8 Zoll: 40, 100, 200). Welches eigene Okular passt, sagt werkzeug().
+const EMPFOHLEN={klein:d=>Math.max(20,d*.2),mittel:d=>Math.min(150,d*.5),hoch:d=>Math.min(200,d)};
+// Platzhalter in den Texten: {klein} {mittel} {hoch} als Zahl, zum Beispiel „bei etwa {hoch}-facher Vergrößerung“, und {zoeller}
+const satz=t=>String(t).replace(/\{(klein|mittel|hoch)\}/g,(_,k)=>Math.round(EMPFOHLEN[k](teleskop().d)/10)*10).replace(/\{zoeller\}/g,zoll()+'-Zöller');
 const spiegelt=(t=teleskop())=>['dobson','newton'].includes(t.typ);// Bild steht auf dem Kopf; sonst mit Zenitspiegel seitenverkehrt
 
 const hatFilter=a=>geraet.filter.some(f=>f.art===a),hatFarbe=f=>geraet.filter.some(x=>x.art==='farbe'&&x.farbe===f);

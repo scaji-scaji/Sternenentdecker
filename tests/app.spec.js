@@ -153,6 +153,66 @@ test('Jedes Objekt lässt sich öffnen und hat vollständige Texte', async ({ ap
   expect(l).toEqual([]);
 });
 
+test.describe('Kurze und ausführliche Infos', () => {
+  test('Der Schalter unter „Einrichten“ wirkt in der Infobox und bleibt gespeichert', async ({ app, page }) => {
+    const text = page.locator('#infoInhalt'), zusatz = page.locator('#infoInhalt .mehrtext');
+    await app.oeffne();
+    await app.infobox('M42');
+    await expect(zusatz).toHaveCount(0);
+    const kurz = await text.innerText();
+    await page.locator('#infoZu').click();
+    await app.bereich('einrichten');
+    await expect(page.locator('[data-infos=kurz]')).toHaveAttribute('aria-pressed', 'true');
+    await page.locator('[data-infos=lang]').click();
+    await expect(page.locator('[data-infos=lang]')).toHaveAttribute('aria-pressed', 'true');
+    await page.reload();
+    await app.bereich('einrichten');
+    await expect(page.locator('[data-infos=lang]')).toHaveAttribute('aria-pressed', 'true');
+    await app.infobox('M42');
+    await expect(zusatz).toHaveCount(2);
+    await expect(text).toContainText('Fischmaul');
+    await page.locator('#infoZu').click();
+    await page.locator('[data-infos=kurz]').click();
+    await app.infobox('M42');
+    await expect(zusatz).toHaveCount(0);
+    expect(await text.innerText()).toBe(kurz);
+  });
+
+  test('Texte nennen eine empfohlene Vergrößerung passend zur Öffnung, kein bestimmtes Okular', async ({ app, page }) => {
+    await app.oeffne({ daten: { ...MIT_ORT, infos: 'lang' } });
+    const mitOkular = await page.evaluate(() => ALLE.flatMap(o => { Infobox.oeffne(o.id); return [...document.querySelectorAll('#infoInhalt > p, #infoInhalt .ansehen p')].filter(p => /-mm-|okular bei/.test(p.textContent)).map(p => o.id + ': ' + p.textContent); }));
+    expect(mitOkular).toEqual([]);
+    await app.infobox('M42');
+    await expect(page.locator('#infoInhalt')).toContainText('Geh dann auf etwa 200-fach');
+    await expect(page.locator('#infoInhalt dl').first()).toContainText('-mm-Plössl');
+    expect(await page.evaluate(() => { teleskop().d = 114; return satz('{klein} {mittel} {hoch}'); })).toBe('20 60 110');
+  });
+
+  test('Jedes Objekt hat zwei eigene, heile Zusatztexte', async ({ app, page }) => {
+    await app.oeffne({ daten: { ...MIT_ORT, infos: 'lang' } });
+    const l = await page.evaluate(quelle => {
+      const kaputt = new RegExp(quelle), schlecht = [], schon = new Map();
+      for (const id of Object.keys(MEHR)) if (!ALLE.some(o => o.id === id)) schlecht.push(id + ': Text ohne Objekt');
+      for (const o of ALLE) {
+        Infobox.oeffne(o.id);
+        const p = [...document.querySelectorAll('#infoInhalt .mehrtext')].map(x => x.textContent);
+        if (p.length !== 2) schlecht.push(o.id + ': ' + p.length + ' Zusatztexte');
+        const kurz = [...document.querySelectorAll('#infoInhalt p:not(.mehrtext)')].map(x => x.textContent).join(' ');
+        for (const t of p) {
+          if (t.length < 80 || kaputt.test(t) || /[{}]/.test(t)) schlecht.push(o.id + ': ' + t);
+          for (const s of t.split(/(?<=[.?!]) /)) {
+            if (s.length > 40 && kurz.includes(s)) schlecht.push(o.id + ': wiederholt den kurzen Text: ' + s);
+            if (s.length > 40 && schon.has(s)) schlecht.push(o.id + ' und ' + schon.get(s) + ': gleicher Satz: ' + s);
+            schon.set(s, o.id);
+          }
+        }
+      }
+      return schlecht;
+    }, KAPUTT.source);
+    expect(l).toEqual([]);
+  });
+});
+
 test.describe('Himmel', () => {
   test('Karte zeichnet, Uhrzeit und Nacht lassen sich ändern', async ({ app, page }) => {
     await app.oeffne();
@@ -299,7 +359,7 @@ test.describe('Einrichten', () => {
 
   test('Sicherung speichern und auf einem leeren Gerät einlesen', async ({ app, page }) => {
     const plan = { ids: ['M31', 'M42'], tage: 14 }, tagebuch = { e1: { obj: 'M42', tag: '2026-12-20', gesehen: true, text: 'Schön', ort: 'Testgarten', neu: 1 } };
-    await app.oeffne({ daten: { ...MIT_ORT, plan, tagebuch } });
+    await app.oeffne({ daten: { ...MIT_ORT, plan, tagebuch, infos: 'lang' } });
     await app.bereich('einrichten');
     await page.locator('[data-bereich=hilfe]').click();
     const [datei] = await Promise.all([page.waitForEvent('download'), page.locator('#sichern').click()]);
@@ -312,6 +372,7 @@ test.describe('Einrichten', () => {
     await page.locator('#einlesen').setInputFiles({ name: 's.json', mimeType: 'application/json', buffer: fs.readFileSync(pfad) });
     await expect(page.locator('#ortName')).toHaveText('Testgarten');
     expect(await app.gespeichert('plan')).toEqual(plan);
+    expect(await app.gespeichert('infos')).toBe('lang');
     expect(await app.gespeichert('tagebuch')).toEqual(tagebuch);
     expect(Object.keys(await app.gespeichert('orte')).sort()).toEqual([ORT.id, 'x'].sort());
   });
