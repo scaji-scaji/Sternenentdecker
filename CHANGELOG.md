@@ -5,6 +5,7 @@
 
 - Neu: Oben unter „Einrichten“ wählst du, ob die Infos zu Himmelsobjekten kurz oder ausführlich sind.
 - Neu: Zu allen 168 Zielen gibt es dafür weitere Tipps zum Beobachten und mehr Hintergrund.
+- Geändert: Die Texte nennen jetzt eine empfohlene Vergrößerung statt eines bestimmten Okulars. Welches deiner Okulare dazu passt, steht weiter unter „Das nimmst du dazu“.
 
 ## Version 1.15.1
 27. Dezember 2026, Fehler behoben

@@ -178,6 +178,16 @@ test.describe('Kurze und ausführliche Infos', () => {
     expect(await text.innerText()).toBe(kurz);
   });
 
+  test('Texte nennen eine empfohlene Vergrößerung passend zur Öffnung, kein bestimmtes Okular', async ({ app, page }) => {
+    await app.oeffne({ daten: { ...MIT_ORT, infos: 'lang' } });
+    const mitOkular = await page.evaluate(() => ALLE.flatMap(o => { Infobox.oeffne(o.id); return [...document.querySelectorAll('#infoInhalt > p, #infoInhalt .ansehen p')].filter(p => /-mm-|okular bei/.test(p.textContent)).map(p => o.id + ': ' + p.textContent); }));
+    expect(mitOkular).toEqual([]);
+    await app.infobox('M42');
+    await expect(page.locator('#infoInhalt')).toContainText('Geh dann auf etwa 200-fach');
+    await expect(page.locator('#infoInhalt dl').first()).toContainText('-mm-Plössl');
+    expect(await page.evaluate(() => { teleskop().d = 114; return satz('{klein} {mittel} {hoch}'); })).toBe('20 60 110');
+  });
+
   test('Jedes Objekt hat zwei eigene, heile Zusatztexte', async ({ app, page }) => {
     await app.oeffne({ daten: { ...MIT_ORT, infos: 'lang' } });
     const l = await page.evaluate(quelle => {
