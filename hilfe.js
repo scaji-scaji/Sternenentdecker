@@ -28,6 +28,7 @@ const FRAGEN=[
  ['Wie mache ich mir einen Abendplan?','Hake unter „Auswählen“ an, was du sehen möchtest. „Favoriten“ zeigt dir für jedes Ziel die besten Nächte. Unter „Abendplan“ tippst du auf eine Nacht und bekommst eine Reihenfolge mit Uhrzeiten.'],
  ['Wie halte ich fest, was ich gesehen habe?','Öffne das Ziel und tippe auf „Gesehen“ oder „Notiz“. Alle Einträge stehen unter „Planen“ im Tagebuch, und deine letzte Notiz erscheint beim Planen direkt am Ziel.']],
 ['Einrichten und Daten',
+ ['Kann ich mehr über ein Ziel lesen?','Ja. Wähle oben unter „Einrichten“ bei „Infos zu Himmelsobjekten“ die Stufe „Ausführlich“. Dann stehen bei jedem Ziel weitere Tipps zum Beobachten und mehr Hintergrund. Mit „Kurz“ siehst du nur das Wichtigste.'],
  ['Wie messe ich, wie hoch Häuser und Bäume sind?','Mit der Faust am ausgestreckten Arm: Eine Faust ist etwa 10° hoch. Zähle von der Augenhöhe aus, wie viele Fäuste bis zur Oberkante passen.','Wähle unter „Einrichten“ bei deinem Ort „Bearbeiten“. Dort kannst du auch in jede Richtung ein Foto machen und die Oberkante antippen.'],
  ['Was stelle ich ein, wenn ich unterwegs bin?','Tippe unter „Einrichten“ auf „Ich bin gerade woanders“. Der Ort gilt drei Tage und verschwindet dann von selbst. Deine Favoriten gelten überall.'],
  ['Wie nehme ich meine Daten auf ein anderes Gerät mit?','Speichere unter „Neues & Hilfe“ eine Sicherung und lies die Datei auf dem anderen Gerät ein. Fotos sind nicht enthalten.'],

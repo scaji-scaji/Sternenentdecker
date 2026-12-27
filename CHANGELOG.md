@@ -1,5 +1,11 @@
 # Änderungen am Sternenentdecker
 
+## Version 1.16
+27. Dezember 2026, Kurze oder ausführliche Infos
+
+- Neu: Oben unter „Einrichten“ wählst du, ob die Infos zu Himmelsobjekten kurz oder ausführlich sind.
+- Neu: Zu allen 168 Zielen gibt es dafür weitere Tipps zum Beobachten und mehr Hintergrund.
+
 ## Version 1.15.1
 27. Dezember 2026, Fehler behoben
 

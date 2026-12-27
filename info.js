@@ -1,6 +1,8 @@
 // Infobox zu jedem Himmelsobjekt, zu öffnen über jedes Element mit data-info="ID" (optional data-n = Nacht)
 {
-const {esc,jupitermonde}=App,dlg=document.getElementById('infobox'),inhalt=document.getElementById('infoInhalt');
+const {esc,jupitermonde,merken}=App,dlg=document.getElementById('infobox'),inhalt=document.getElementById('infoInhalt');
+// Kurz oder ausführlich, wählbar unter „Einrichten“. Der ausführliche Teil steht in ausfuehrlich.js: [zum Beobachten, zum Hintergrund]
+const lang=()=>merken.lies('infos')==='lang',mehr=(id,i)=>lang()&&MEHR[id]?`<p class="mehrtext">${esc(satz(MEHR[id][i]))}</p>`:'';
 const KM=149597870.7,RADIUS={Moon:1737.4,Mercury:2439.7,Venus:6051.8,Mars:3396.2,Jupiter:71492,Saturn:60268,Uranus:25559,Neptune:24764};
 // Planetarische Nebel, die im Okular grau statt blaugrün wirken, mit ihrer Deckkraft in der Skizze
 const GRAU={M27:.45,M76:.4,M97:.28};
@@ -67,9 +69,9 @@ function oeffne(id,n,von){const o=ALLE.find(x=>x.id===id);if(!o)return;n=n??App.
  document.getElementById('infoArt').textContent=o.art+(/^(M|NGC)\d/.test(id)&&!o.name.startsWith('M')&&!o.name.startsWith('NGC')?', '+id.replace('NGC','NGC '):'');const karte=Suchen.moeglich(o,n,r);
  inhalt.innerHTML=`${eltern?`<button type="button" class="zurueck" data-info="${von}" data-n="${n}">‹ ${esc(eltern.name)}</button>`:''}<h2 id="infoName">${esc(o.name)}</h2>
  ${Kompass.block(o,n,r)}${Tagebuch.block(id,n,karte)}${karte&&!n?'<button type="button" class="weg" id="infoTeleskop">Mit dem Handy am Teleskop ansteuern</button>':''}
- ${o.bild?`<h3>Das siehst du in deinem ${teleskopName()}</h3><div class="ansehen">${erstes?skizze(erstes,zl[0].r?.best.t??t).replace('Skizze: Blick durchs Okular.','Skizze: '+esc(erstes.name)+' im Okular.'):''}<div><p>${esc(satz(BILD_DOBSON[id]))}</p></div></div>${zielListe(zl,n,id)}`:''}<h3>${o.bild?'So findest du das Sternbild':'Das siehst du in deinem '+teleskopName()}</h3><div class="ansehen">${o.bild?'':'<div>'+skizze(o,t)+'<button type="button" class="weg" id="infoFeld">Okulare vergleichen</button></div>'}<div><p>${esc(satz(sehen))}</p>${erwartung?`<p>${esc(erwartung)}</p>`:''}${stoer.length?`<p class="hinweis">${stoer.join(' ')}</p>`:''}</div></div>${id==='Jupiter'?jupitermonde(t):''}
+ ${o.bild?`<h3>Das siehst du in deinem ${teleskopName()}</h3><div class="ansehen">${erstes?skizze(erstes,zl[0].r?.best.t??t).replace('Skizze: Blick durchs Okular.','Skizze: '+esc(erstes.name)+' im Okular.'):''}<div><p>${esc(satz(BILD_DOBSON[id]))}</p></div></div>${zielListe(zl,n,id)}`:''}<h3>${o.bild?'So findest du das Sternbild':'Das siehst du in deinem '+teleskopName()}</h3><div class="ansehen">${o.bild?'':'<div>'+skizze(o,t)+'<button type="button" class="weg" id="infoFeld">Okulare vergleichen</button></div>'}<div><p>${esc(satz(sehen))}</p>${mehr(id,0)}${erwartung?`<p>${esc(erwartung)}</p>`:''}${stoer.length?`<p class="hinweis">${stoer.join(' ')}</p>`:''}</div></div>${id==='Jupiter'?jupitermonde(t):''}
  <h3>Das nimmst du dazu</h3><dl>${werkzeug(o).map(x=>`<dt>${x[0]}</dt><dd>${esc(x[1])}</dd>`).join('')}</dl><button type="button" class="weg" id="infoGeraete">Meine Ausrüstung ändern</button>
- <h3>Hintergrund</h3><p>${esc(o.bild?HINTER_BILD[id]:o.koerper?HINTER_PLANET[id]:h?h[2]:'')}</p>
+ <h3>Hintergrund</h3><p>${esc(o.bild?HINTER_BILD[id]:o.koerper?HINTER_PLANET[id]:h?h[2]:'')}</p>${mehr(id,1)}
  <h3>Auf einen Blick</h3><dl>${f.map(x=>`<dt>${x[0]}</dt><dd>${esc(x[1])}</dd>`).join('')}</dl><button type="button" class="link begriffLink" data-hilfe="begriffe">Begriffe erklärt</button>`;
  Kompass.starte();const bk=document.getElementById('infoSuchen');bk.hidden=!karte;bk.onclick=()=>Suchen.oeffne(id,n);
  const am=document.getElementById('infoTeleskop');if(am)am.onclick=()=>Teleskop.oeffne(id);
@@ -78,6 +80,9 @@ function oeffne(id,n,von){const o=ALLE.find(x=>x.id===id);if(!o)return;n=n??App.
  const him=document.getElementById('infoHimmel'),fuss=dlg.querySelector('.fuss');him.hidden=!r;him.classList.toggle('erst',!karte);fuss.hidden=!r&&!karte;him.onclick=()=>{schliesse();App.zeige(n,gf?.best.t??t,id)};
  if(!dlg.open)dlg.showModal();dlg.querySelector('.rolle').scrollTop=0}
 const schliesse=()=>dlg.close();
+const wahl=document.getElementById('infoWahl');
+function zeigeWahl(){for(const b of wahl.querySelectorAll('[data-infos]'))b.setAttribute('aria-pressed',(b.dataset.infos==='lang')===lang());document.getElementById('infoWahlText').textContent=lang()?'Mit weiteren Tipps zum Beobachten und mehr Hintergrund.':'Das Wichtigste auf einen Blick.'}
+wahl.onclick=e=>{const{infos}=e.target.dataset;if(infos){merken.setz('infos',infos);zeigeWahl()}};zeigeWahl();
 window.Infobox={oeffne,skizze,groesse,stand:()=>dlg.open?{...offen_,roll:dlg.querySelector('.rolle').scrollTop}:null,rolle:y=>dlg.querySelector('.rolle').scrollTop=y};
 document.getElementById('infoZu').onclick=schliesse;dlg.addEventListener('click',e=>{if(e.target===dlg)schliesse()});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-info]');if(!b)return;e.preventDefault();e.stopPropagation();oeffne(b.dataset.info,b.dataset.n==null?undefined:+b.dataset.n,b.dataset.von)},true);
