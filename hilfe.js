@@ -31,7 +31,8 @@ const FRAGEN=[
  ['Wie messe ich, wie hoch Häuser und Bäume sind?','Mit der Faust am ausgestreckten Arm: Eine Faust ist etwa 10° hoch. Zähle von der Augenhöhe aus, wie viele Fäuste bis zur Oberkante passen.','Wähle unter „Einrichten“ bei deinem Ort „Bearbeiten“. Dort kannst du auch in jede Richtung ein Foto machen und die Oberkante antippen.'],
  ['Was stelle ich ein, wenn ich unterwegs bin?','Tippe unter „Einrichten“ auf „Ich bin gerade woanders“. Der Ort gilt drei Tage und verschwindet dann von selbst. Deine Favoriten gelten überall.'],
  ['Wie nehme ich meine Daten auf ein anderes Gerät mit?','Speichere unter „Neues & Hilfe“ eine Sicherung und lies die Datei auf dem anderen Gerät ein. Fotos sind nicht enthalten.'],
- ['Brauche ich draußen Internet?','Zum Öffnen der App und für neue Wolkendaten ja. Ist sie einmal geöffnet, rechnet sie auf deinem Gerät. Öffne die erste Aufsuchkarte am besten noch mit Empfang, dabei lädt die App ihre Sternkarte.']]];
+ ['Brauche ich draußen Internet?','Zum Öffnen der App und für neue Wolkendaten ja. Ist sie einmal geöffnet, rechnet sie auf deinem Gerät. Öffne die erste Aufsuchkarte am besten noch mit Empfang, dabei lädt die App ihre Sternkarte.'],
+ ['Wie melde ich einen Fehler oder eine Idee?','Tippe unter „Einrichten“ bei „Neues & Hilfe“ auf „Fehler melden“ oder „Verbesserung vorschlagen“ und beschreib kurz, worum es geht. Du kannst die Meldung mit einer App wie WhatsApp verschicken oder bei GitHub eintragen, dort ist sie öffentlich.','Dein Ort und deine Notizen werden nicht mitgeschickt.']]];
 
 // [Begriff, Erklärung, weitere Suchwörter]. Die Reihenfolge ist egal, sortiert wird beim Anzeigen.
 const eigene=()=>!geraet.beispiel&&!OKULAR.ohne;
