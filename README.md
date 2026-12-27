@@ -16,4 +16,21 @@ Reines HTML, CSS und JavaScript ohne Bauschritt. Zum Ausprobieren im Ordner `pyt
 
 Die Wolkenbilder erzeugt `werkzeug/wolkenbilder.py`. GitHub führt es alle drei Stunden aus (`.github/workflows/wolkenbilder.yml`) und legt das Ergebnis in den Zweig `wolkenbilder`.
 
+## Tests
+
+Bei jedem Pull Request prüft GitHub die ganze App (`.github/workflows/tests.yml`). Auf dem eigenen Rechner geht es so, mit Node 22 und Python 3:
+
+```
+cd tests
+npm ci
+npx playwright install chromium
+npx playwright test
+```
+
+- `fehler.spec.js`: ein Test für jeden Fehler, der einmal in der App steckte. Wer einen Fehler behebt, ergänzt hier zuerst einen Test, der ihn zeigt.
+- `app.spec.js`: alle Bereiche der App, `rechnen.spec.js`: Zeiten und Positionen gegen unabhängig berechnete Werte
+- `katalog.spec.js`: jedes Objekt gegen OpenNGC und den Sternkatalog, auch neue. Bewusste Abweichungen stehen dort oben mit Grund.
+
+Uhrzeit, Ort und Wetter sind in den Tests nachgestellt. Echte Handys, Sensoren und Teleskope ersetzen sie nicht.
+
 Fremde Bestandteile und Lizenzen stehen in [LIZENZEN.md](LIZENZEN.md).

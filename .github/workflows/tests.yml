@@ -1,0 +1,42 @@
+name: Tests
+# Prüft bei jedem Pull Request die ganze App, siehe tests/. An der veröffentlichten Seite ändert das nichts.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  tests:
+    name: App prüfen
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: tests
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      # Der Katalog für den Abgleich der Objekte ändert sich nur, wenn in katalog.spec.js ein neuer Stand steht
+      - uses: actions/cache@v6
+        with:
+          path: tests/.katalog
+          key: katalog-${{ hashFiles('tests/katalog.spec.js') }}
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test
+      # Bei einem Fehler: Bericht mit Bildschirmfotos zum Herunterladen
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: bericht
+          path: tests/playwright-report/
+          retention-days: 14
