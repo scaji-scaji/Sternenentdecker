@@ -5,7 +5,7 @@ const AUSRUESTUNG_START={beispiel:'alles',aktiv:'t1',teleskope:[{id:'t1',name:''
 const TELESKOPTYP={dobson:'Dobson',newton:'Newton',refraktor:'Refraktor',maksutov:'Maksutov',sc:'Schmidt-Cassegrain'};
 // Bauart -> [Name im Satz, übliches Eigengesichtsfeld]
 const BAUART={'Plössl':['Plössl',50],'Weitwinkel':['Weitwinkelokular',68],'Ultraweitwinkel':['Ultraweitwinkelokular',82],'Ortho':['Ortho-Okular',43],'Kellner':['Kellner-Okular',40],'Zoom':['Zoomokular',50],'Andere':['Okular',50]};
-const FILTERART={moonskyglow:'Moon & Skyglow',uhc:'UHC-Nebelfilter',oiii:'OIII-Nebelfilter',hbeta:'H-Beta-Filter',cls:'CLS-Filter',grau:'Mondfilter (grau)',pol:'Polarisationsfilter',farbe:'Farbfilter'};
+const FILTERART={moonskyglow:'Moon & Skyglow',uhc:'UHC-Nebelfilter',oiii:'OIII-Nebelfilter',hbeta:'H-Beta-Filter',cls:'CLS-Filter',grau:'Mondfilter (grau)',pol:'Polarisationsfilter',sonne:'Sonnenfilter für die Öffnung',farbe:'Farbfilter'};
 const FARBEN={gelb:'Gelb',orange:'Orange',rot:'Rot',gruen:'Grün',hellblau:'Hellblau',blau:'Dunkelblau',violett:'Violett'};
 // Sucher: [Name, Lage des Bildes, vergrößert]
 const SUCHERART={gerade:['Gerader Einblick','kopf',true],aufrecht:['Winkelsucher, Bild wie am Himmel','aufrecht',true],spiegel:['Winkelsucher, seitenverkehrt','spiegel',true],punkt:['Leuchtsucher (Punkt oder Ring)','aufrecht',false],telrad:['Telrad','aufrecht',false]};

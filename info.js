@@ -49,7 +49,7 @@ function ziele(id,N){const in_=v=>A.Constellation(v[0]/15,v[1]).symbol===id,l=[]
 const zielListe=(l,n,id)=>l.length?`<h3>Ziele für dein Teleskop</h3><div class="ziele">${l.map(({o,nah,r})=>`<button type="button" data-info="${o.id}" data-n="${n}" data-von="${id}"><b>${esc(o.name)} <span class="i">i</span></b><small>${esc(o.art)}${nah?', gleich nebenan':''}</small><span>${esc(satz(o.t))}</span><small>${(OKULAR[o.v]||OKULAR.klein)[2]} (${(OKULAR[o.v]||OKULAR.klein)[0]}×) · ${r?'beste Zeit '+uhr(r.best.t)+' Uhr':n?'in dieser Nacht nicht zu sehen':'heute nicht zu sehen'}</small></button>`).join('')}</div>`:'';
 
 let offen_=null;
-function oeffne(id,n,von){const o=ALLE.find(x=>x.id===id);if(!o)return;n=n??App.nachtNr();offen_={id,n,von};const N=nacht(n),r=pruefe(o,N,App.fenster()),t=r?r.best.t:N.mt+9*STD,h=HINTER[id],f=[],gf=r&&App.aktuell()==='heute'&&window.Filter?.lage()?Filter.imFeld(r):null;
+function oeffne(id,n,von){const o=objekt(id);if(!o)return;n=n??App.nachtNr();offen_={id,n,von};if(o===SONNE){Sonne.fuelle(n);zeigeDialog();return}const N=nacht(n),r=pruefe(o,N,App.fenster()),t=r?r.best.t:N.mt+9*STD,h=HINTER[id],f=[],gf=r&&App.aktuell()==='heute'&&window.Filter?.lage()?Filter.imFeld(r):null;
  if(r)f.push(['Beste Zeit',(n?datum(r.best.t)+', ':'')+uhr(r.best.t)+' Uhr, '+richtung(r.best.az)+', '+Math.round(r.best.alt)+'° hoch'],['Zu sehen',r.zeiten.map(q=>uhr(q[0])+' bis '+uhr(q[1])).join(' und ')+' Uhr']);
  if(gf&&gf.best.t!==t)f.push(['Mit Filter',uhr(gf.best.t)+' Uhr, '+richtung(gf.best.az)+', '+Math.round(gf.best.alt)+'° hoch']);
  if(!r)f.push(['Zu sehen',(n?'In der Nacht ab '+datum(N.mt):'Heute')+' an diesem Ort nicht zu sehen']);
@@ -78,7 +78,8 @@ function oeffne(id,n,von){const o=ALLE.find(x=>x.id===id);if(!o)return;n=n??App.
  const vergleich=document.getElementById('infoFeld');if(vergleich)vergleich.onclick=()=>Blickfeld.oeffne(id,t);
  document.getElementById('infoGeraete').onclick=()=>Geraete.oeffne();
  const him=document.getElementById('infoHimmel'),fuss=dlg.querySelector('.fuss');him.hidden=!r;him.classList.toggle('erst',!karte);fuss.hidden=!r&&!karte;him.onclick=()=>{schliesse();App.zeige(n,gf?.best.t??t,id)};
- if(!dlg.open)dlg.showModal();dlg.querySelector('.rolle').scrollTop=0}
+ zeigeDialog()}
+function zeigeDialog(){if(!dlg.open)dlg.showModal();dlg.querySelector('.rolle').scrollTop=0}
 const schliesse=()=>dlg.close();
 const wahl=document.getElementById('infoWahl');
 function zeigeWahl(){for(const b of wahl.querySelectorAll('[data-infos]'))b.setAttribute('aria-pressed',(b.dataset.infos==='lang')===lang())}

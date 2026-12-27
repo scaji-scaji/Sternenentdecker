@@ -198,10 +198,10 @@ $('kartenInfo').onclick=e=>{const{plan,beste}=e.target.dataset;if(plan){window.P
 
 // ---- Suche über die Lupe ----
 // „M 42“, „Messier 42“, „ngc869“, andere Namen und Namensteile finden. Ein heller Stern führt zu seinem Sternbild.
-const andere={...AUCH};for(const[n,ra,dec]of STERNNAMEN){const c=A.Constellation(ra/15,dec).symbol;andere[c]=(andere[c]?andere[c]+', ':'')+n}
+const andere={...AUCH,Sun:'Sonnenflecken Sonnenfleck'};for(const[n,ra,dec]of STERNNAMEN){const c=A.Constellation(ra/15,dec).symbol;andere[c]=(andere[c]?andere[c]+', ':'')+n}
 const glatt=t=>t.toLowerCase().replace(/[\s-]+/g,''),suche=(o,s)=>{s=glatt(s).replace(/^messier(?=\d)/,'m');const auch=andere[o.id]||'';return!s||(/^(m|ngc)\d+$/.test(s)?[o.id,o.name,auch].some(x=>new RegExp(s+'(?!\\d)').test(glatt(x))):glatt(o.name+' '+o.id+' '+o.art+' '+auch).includes(s))};
-function zeigeSuche(){const s=$('qText').value,l=ALLE.filter(o=>suche(o,s)).map(o=>({o,r:liste.find(x=>x.o.id===o.id)})).sort((a,b)=>!!b.r-!!a.r||(b.r?.punkte||0)-(a.r?.punkte||0));
- $('qListe').innerHTML=l.slice(0,s.trim()?40:12).map(({o,r})=>`<button type="button" class="treffer" data-info="${o.id}" data-n="${z.n}"><span><b>${esc(o.name)}</b><small>${esc(o.art)}</small></span><small>${r?'beste Zeit '+uhr(r.best.t)+' Uhr':(z.n?'in dieser Nacht':'heute')+' nicht zu sehen'}</small></button>`).join('')||'<p>Dazu gibt es in der App kein Objekt.</p>'}
+function zeigeSuche(){const s=$('qText').value,sonne=s.trim()&&suche(SONNE,s)?`<button type="button" class="treffer" data-info="Sun" data-n="${z.n}"><span><b>Sonne</b><small>${SONNE.art}</small></span><small>am Tag, nur mit Sonnenfilter</small></button>`:'',l=ALLE.filter(o=>suche(o,s)).map(o=>({o,r:liste.find(x=>x.o.id===o.id)})).sort((a,b)=>!!b.r-!!a.r||(b.r?.punkte||0)-(a.r?.punkte||0));
+ $('qListe').innerHTML=(sonne+l.slice(0,s.trim()?40:12).map(({o,r})=>`<button type="button" class="treffer" data-info="${o.id}" data-n="${z.n}"><span><b>${esc(o.name)}</b><small>${esc(o.art)}</small></span><small>${r?'beste Zeit '+uhr(r.best.t)+' Uhr':(z.n?'in dieser Nacht':'heute')+' nicht zu sehen'}</small></button>`).join(''))||'<p>Dazu gibt es in der App kein Objekt.</p>'}
 $('sucheAuf').onclick=()=>{$('qText').value='';zeigeSuche();$('suchfeld').showModal();$('suchfeld').querySelector('.rolle').scrollTop=0;$('qText').focus()};$('qText').oninput=zeigeSuche;$('qZu').onclick=()=>$('suchfeld').close();
 $('vorher').onclick=()=>setzeNacht(Math.max(0,z.n-1),andereNacht(-1));$('nachher').onclick=()=>setzeNacht(Math.min(29,z.n+1),andereNacht(1));
 const andereNacht=d=>nacht(Math.max(0,Math.min(29,z.n+d))).mt+(z.t-nacht(z.n).mt);
@@ -238,7 +238,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('[data-rot]'))return;
 
 function zeigeHighlights(){const l=highlights(30),n0=mittag(0),nr=t=>Math.max(0,Math.min(29,Math.floor((t-n0)/TAG)));
  // Eine Zeile je Termin. Beim Antippen kommt der ganze Text, bei nahen Terminen mit dem Weg zur Stelle am Himmel
- const ev=(e,i,d)=>`<details class="ev"><summary><span class="d">${d}</span><span><b>${esc(e.kopf||e.titel)}</b><small>${esc(e.kurz)}</small></span></summary><div class="innen"><p>${esc(e.text)}</p>${i==null?'':`<button type="button" data-i="${i}">${e.az!=null?'Am Himmel zeigen':'Diese Nacht ansehen'}</button>`}</div></details>`;
+ const ev=(e,i,d)=>`<details class="ev"><summary><span class="d">${d}</span><span><b>${esc(e.kopf||e.titel)}</b><small>${esc(e.kurz)}</small></span></summary><div class="innen"><p>${esc(e.text)}</p>${e.info?`<button type="button" data-info="${e.info}" data-n="${Math.max(0,Math.round((e.t-n0)/TAG))}">Infos zur Sonne</button>`:''}${i==null?'':`<button type="button" data-i="${i}">${e.az!=null?'Am Himmel zeigen':'Diese Nacht ansehen'}</button>`}</div></details>`;
  const nah=(e,i)=>ev(e,i,datum(e.t)+(e.ohneZeit?'':'<br><small>'+uhr(e.t)+' Uhr</small>')),kasten=x=>`<div class="kasten evs">${x}</div>`,verdeckt=e=>/wahrscheinlich verdeckt/.test(e.text),zu=l.filter(verdeckt).length;
  const liste=f=>l.map((e,i)=>e.phase==null&&!e.dunkel&&f(e)?nah(e,i):'').join(''),frei=liste(e=>!verdeckt(e)),dunkel=l.filter(e=>e.dunkel).map(e=>e.dunkel);
  const phasen=l.map((e,i)=>e.phase==null?'':`<button type="button" data-i="${i}">${mondSvg([0,90,179.9,270][e.phase],[0,.5,1,.5][e.phase])}<b>${teile(e.t,{day:'numeric',month:'short'})}</b><span>${e.titel}</span></button>`).filter(Boolean).slice(0,4).join('');

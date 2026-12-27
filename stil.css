@@ -212,3 +212,6 @@ body>.kopf{position:sticky;top:0;z-index:4;background:var(--bg);padding-block:8p
 @media(max-width:380px){#vHeute .titelzeile h2{flex-basis:110px;font-size:18px}}
 @media(max-width:380px){.lauf .stelle{padding-left:10px;grid-template-columns:50px 1fr;gap:0 6px}.lauf li{gap:0 6px;padding-right:8px}.lauf .tun button{padding:0 9px;font-size:14px}.lauf .stelle b{font-size:15px}}
 @media(max-width:360px){.eintrag b{font-size:17px}.kasten summary,.kasten label{padding-inline:10px}.phasen button{font-size:12px}}
+/* Sonne am Tag */
+#sonne{max-width:560px;margin:18px 0 6px}#sonne summary .r small{font-weight:400}#sonne .innen>button{margin-top:14px}#sonne .hinweis{margin:4px 0 10px}#sonne .fakten{margin:10px 0}
+.warnung{margin:10px 0 14px;padding:12px 14px;border:2px solid var(--akzent);border-radius:14px}.warnung b{display:block;color:var(--akzent)}.schritte{margin:0;padding-left:22px}.schritte li{margin-bottom:6px}

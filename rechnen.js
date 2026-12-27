@@ -43,6 +43,8 @@ const BILD_OBJ=FIGUREN.filter(f=>BILDER[f.id]).map(f=>({id:f.id,name:f.name,art:
 OBJEKTE.forEach(o=>o.v3=vek(o.ra,o.dec));
 const PLAN_OBJ=Object.entries(PLANETEN).map(([k,p])=>({id:k,art:k==='Moon'?'Erdmond':'Planet',kat:'planeten',licht:0,koerper:k,...p}));
 const ALLE=[...PLAN_OBJ,...BILD_OBJ,...OBJEKTE];
+// Die Sonne steht bewusst nicht in ALLE, sonst käme sie in Nachtlisten, Planung und bei „Am Teleskop“ vor. Was zu ihr gehört, steht in sonne.js.
+const SONNE={id:'Sun',name:'Sonne',art:'Unser Stern',kat:'sonne',koerper:'Sun'},objekt=id=>id==='Sun'?SONNE:ALLE.find(o=>o.id===id);
 const SONNE_MAX={Moon:-1,Venus:-3,Jupiter:-4,Mercury:-5,Mars:-6,Saturn:-6,Uranus:-12,Neptune:-14};
 
 // Raster einer Nacht: alle 10 Minuten von Sonnenuntergang bis Sonnenaufgang
@@ -54,6 +56,13 @@ function nacht(n){const mt=mittag(n);if(nachtSpeicher[mt])return nachtSpeicher[m
  const dunkel=s.filter(x=>x.sonne<-15);
  const ereig=(b,d)=>{const e=A.SearchRiseSet(b,ORT,d,A.MakeTime(new Date(su-2*STD)),1);return e&&e.date.getTime()<sa+STD?e.date.getTime():null};
  return nachtSpeicher[mt]={n,mt,su,sa,von,bis,s,phase,hell,dunkelVon:dunkel[0]?.t,dunkelBis:dunkel.at(-1)?.t,mondAuf:ereig('Moon',1),mondUnter:ereig('Moon',-1)}}
+
+// Der Tag, auf den die Nacht n folgt: Sonnenauf- und -untergang, Lauf alle 5 Minuten und die Zeiten, in denen die Sonne über den Hindernissen steht
+function sonnentag(n){const mt=mittag(n),k='tag'+mt;if(nachtSpeicher[k])return nachtSpeicher[k];
+ const ereig=(d,ab)=>A.SearchRiseSet('Sun',ORT,d,A.MakeTime(new Date(ab)),1)?.date.getTime()??null,s=[],zeiten=[];
+ for(let t=mt-11*STD;t<=mt+12*STD;t+=5*MIN){const[az,alt]=hor(matrix(t),koerper('Sun',t)),frei=alt>Math.max(2,horizont(az)+1);if(frei){if(s.at(-1)?.frei)zeiten.at(-1)[1]=t;else zeiten.push([t,t])}s.push({t,az,alt,frei})}
+ const lang=zeiten.filter(z=>z[1]-z[0]>=20*MIN),hoch=l=>l.reduce((a,b)=>b.alt>a.alt?b:a,{alt:-99});
+ return nachtSpeicher[k]={n,mt,sa:ereig(1,mt-12*STD),su:ereig(-1,mt),s,zeiten:lang,hoch:hoch(s),best:lang.length?hoch(s.filter(x=>lang.some(z=>x.t>=z[0]&&x.t<=z[1]))):null}}
 
 // Zeitraum "abend" endet um 1 Uhr
 const ende=(N,fenster)=>fenster==='abend'?Math.min(N.bis,N.mt+13*STD):N.bis;
@@ -107,9 +116,13 @@ function highlights(tage){const L=[],ab=Date.now(),bis=mittag(tage);
   if(b)L.push({t:b.x.t,titel:name+' (Sternschnuppen)',kopf:name,kurz:'Sternschnuppen, '+(b.x.mond[1]>0&&N.hell>.3?'der Mond stört':'ohne Mondlicht'),text:'Maximum gegen '+uhr(t)+' Uhr am '+teile(t,{day:'numeric',month:'long'})+'. Unter perfektem Himmel bis zu '+zhr+' pro Stunde, in der Praxis deutlich weniger. '+(b.x.mond[1]>0&&N.hell>.3?'Der Mond stört.':'Kein störendes Mondlicht zur besten Zeit.'),wichtig:zhr>=50})}
  for(const b of['Mercury','Venus']){const e=A.SearchMaxElongation(b,A.MakeTime(new Date(ab))),t=e.time.date.getTime();if(t<bis)L.push({t,titel:PLANETEN[b].name+' in größtem Abstand zur Sonne',kopf:PLANETEN[b].name+' am '+(e.visibility==='morning'?'Morgenhimmel':'Abendhimmel'),kurz:'Größter Abstand zur Sonne',text:Math.round(e.elongation)+'° entfernt, zu sehen am '+(e.visibility==='morning'?'Morgenhimmel.':'Abendhimmel.'),ohneZeit:true})}
  return L.sort((a,b)=>a.t-b.t)}
+// Die nächste Sonnenfinsternis am gewählten Ort, die zur Zeit ab noch nicht vorbei ist.
+function sonnenfinsternis(ab){const s=A.SearchLocalSolarEclipse(A.MakeTime(new Date(ab)),ORT),ms=e=>e.time.date.getTime(),t=ms(s.peak),von=ms(s.partial_begin),bis=ms(s.partial_end),da=s.peak.altitude>0,p=Math.round(s.obscuration*100),art=da?s.kind:'partial',[az,alt]=hor(matrix(t),koerper('Sun',t));
+ return{t,von,bis,teil:s.obscuration,az,alt,titel:{partial:'Partielle',annular:'Ringförmige',total:'Totale'}[art]+' Sonnenfinsternis',kurz:(da?p+' % bedeckt':'Mitte unter dem Horizont')+', nur mit Sonnenfilter',
+  text:'Beginn '+uhr(von)+' Uhr, Mitte '+uhr(t)+' Uhr, Ende '+uhr(bis)+' Uhr. '+(!da?'Die Mitte liegt unter dem Horizont, du siehst nur einen Teil. ':(art==='partial'?'Zur Mitte sind hier rund '+p+' % der Sonnenscheibe bedeckt. ':'')+'Die Sonne steht dann '+Math.round(alt)+'° hoch im '+richtung(az)+(alt>horizont(az)?'. ':', an deinem Ort wahrscheinlich verdeckt. '))+'Nur mit Sonnenfilter vor der Öffnung oder Finsternisbrille schauen. Die Brille nie zusammen mit Teleskop oder Fernglas benutzen.'}}
 // Oppositionen und Finsternisse ab sofort, denn highlights() führt sie nicht
 function spaeter(){const L=[],ab=A.MakeTime(new Date()),max=mittag(400);
  for(const b of['Mars','Jupiter','Saturn']){const t=A.SearchRelativeLongitude(b,0,A.MakeTime(new Date())).date.getTime();if(t<max)L.push({t,titel:PLANETEN[b].name+' in Opposition',kurz:'Die ganze Nacht zu sehen',text:'Die ganze Nacht zu sehen und so hell und groß wie sonst nie in diesem Umlauf. Beste Wochen rund um dieses Datum.'})}
  let m=A.SearchLunarEclipse(ab);while(m.peak.date.getTime()<max){const t=m.peak.date.getTime(),h=hor(matrix(t),koerper('Moon',t))[1];if(h>0)L.push({t,zeit:true,titel:{penumbral:'Halbschattenfinsternis des Mondes',partial:'Partielle Mondfinsternis',total:'Totale Mondfinsternis'}[m.kind],kurz:'Mond '+Math.round(h)+'° hoch',text:'Mitte der Finsternis, Mond '+Math.round(h)+'° hoch.'+(m.kind==='penumbral'?' Nur eine leichte Verfärbung am Mondrand.':'')});m=A.NextLunarEclipse(m.peak)}
- const s=A.SearchLocalSolarEclipse(ab,ORT),t=s.peak.time.date.getTime();if(t<max&&s.peak.altitude>0)L.push({t,zeit:true,titel:'Partielle Sonnenfinsternis',kurz:Math.round(s.obscuration*100)+' % bedeckt, nur mit Sonnenfilter',text:'Hier werden rund '+Math.round(s.obscuration*100)+' % der Sonnenscheibe bedeckt. Nur mit Sonnenfilter vor der Öffnung oder Finsternisbrille schauen.'});
+ const f=sonnenfinsternis(Date.now());if(f.t<max)L.push({t:f.t,zeit:true,info:'Sun',titel:f.titel,kurz:f.kurz,text:f.text});
  return L.sort((a,b)=>a.t-b.t)}
