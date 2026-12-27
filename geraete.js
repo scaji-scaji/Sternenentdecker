@@ -51,9 +51,18 @@ $('gWeg').onclick=()=>{if(!weg){weg=true;$('gWeg').textContent='Wirklich entfern
 $('gZu').onclick=()=>dlg.close();
 
 // ---- Bereiche unter „Einrichten“ ----
-function bereich(b){for(const x of['orte','geraete','hilfe'])$('b_'+x).hidden=x!==b;document.querySelectorAll('[data-bereich]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.bereich===b))}
-$('vEinrichten').addEventListener('click',e=>{const b=e.target.dataset.bereich;if(b){bereich(b);App.rolle(0)}});
-window.Geraete={bereich,oeffne(neu){document.getElementById('infobox').close();App.ansicht('einrichten','oben');bereich('geraete');if(neu)oeffne(neu)},erststart};
+// „liste“ ist die Übersicht, alles andere sind Seiten, die von dort aus aufgehen
+const BEREICHE=['liste','orte','geraete','sicherung','startbild','hilfe','neues','ueber'];let offen='liste',listeRoll=0;
+function bereich(b){if(!BEREICHE.includes(b))b='liste';const vorher=offen;if(vorher==='liste'&&b!=='liste')listeRoll=document.documentElement.scrollTop||document.body.scrollTop;
+ offen=b;for(const x of BEREICHE)$('b_'+x).hidden=x!==b;if(b==='liste')uebersicht();if(b!==vorher)App.rolle(b==='liste'?listeRoll:0)}
+// Die Übersicht zeigt, was gerade eingestellt ist
+function uebersicht(){const n=geraet.okulare.length,b=geraet.beispiel,l=[];if(!['alles','teleskop'].includes(b))l.push(beschreibe('teleskope',teleskop())[0]);if(!['alles','okulare'].includes(b))l.push(n===1?'1 Okular':n+' Okulare');
+ $('uGeraete').textContent=l.join(', ')||'Noch nichts eingetragen';$('uOrt').textContent=(Object.keys(App.orte()).length?platz.name:'Noch kein Ort gewählt')+(merken.lies('entwurfOrt')?', eine Einrichtung ist offen':'');$('uVersion').textContent=document.querySelector('#neues summary b').textContent}
+$('vEinrichten').addEventListener('click',e=>{const b=e.target.closest('[data-bereich]')?.dataset.bereich;if(!b)return;const von=offen;bereich(b);
+ (b==='liste'?document.querySelector(`#b_liste [data-bereich=${von}]`):$('b_'+b).querySelector('.hoch'))?.focus({preventScroll:true})});
+// Ein Tipp auf „Einrichten“ in der Leiste führt immer zur Übersicht
+$('tabs').addEventListener('click',e=>{if(e.target.closest('[data-a=einrichten]')){bereich('liste');App.rolle(0)}});
+window.Geraete={bereich,uebersicht,offen:()=>offen,oeffne(neu){document.getElementById('infobox').close();App.ansicht('einrichten','oben');bereich('geraete');if(neu)oeffne(neu)},erststart};
 
 // ---- Beim ersten Öffnen: Teleskop auswählen ----
 const MODELLE=[['Dobson, 6 Zoll','dobson',150,1200],['Dobson, 8 Zoll','dobson',200,1200],['Dobson, 10 Zoll','dobson',250,1250],['Newton 130/650','newton',130,650],['Newton 114/900','newton',114,900],['Refraktor 70/700','refraktor',70,700],['Maksutov 127/1500','maksutov',127,1500]],erst=$('erstGeraet');
@@ -62,5 +71,5 @@ $('erstListe').onclick=e=>{const i=e.target.closest('button')?.dataset.i;if(!i)r
  const[,typ,d,br]=MODELLE[i];geraet={...geraet,beispiel:'okulare',aktiv:'t1',teleskope:[{id:'t1',name:'',typ,d,f:br}]};sichern('Dein Teleskop ist eingetragen.')};
 $('erstZu').onclick=$('erstSpaeter').onclick=()=>erst.close();
 const nimm=x=>{const g=lesAusruestung(x);if(g){geraet=g;berechneOkulare();merken.setz('ausruestung',g);zeige()}};
-nimm(merken.lies('ausruestung'));zeige();bereich('orte');
+nimm(merken.lies('ausruestung'));zeige();bereich('liste');
 }

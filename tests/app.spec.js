@@ -34,6 +34,7 @@ test.describe('Erstes Öffnen', () => {
   test('Einen Ort ausführlich einrichten', async ({ app, page }) => {
     await app.oeffne();
     await app.bereich('einrichten');
+    await page.locator('#b_liste [data-bereich=orte]').click();
     await page.locator('#ortNeu').click();
     await page.locator('#eSuche').fill('51.5, 10.2');
     await page.locator('#eTreffer .treffer').click();
@@ -361,12 +362,12 @@ test.describe('Einrichten', () => {
     const plan = { ids: ['M31', 'M42'], tage: 14 }, tagebuch = { e1: { obj: 'M42', tag: '2026-12-20', gesehen: true, text: 'Schön', ort: 'Testgarten', neu: 1 } };
     await app.oeffne({ daten: { ...MIT_ORT, plan, tagebuch, infos: 'lang' } });
     await app.bereich('einrichten');
-    await page.locator('[data-bereich=hilfe]').click();
+    await page.locator('[data-bereich=sicherung]').click();
     const [datei] = await Promise.all([page.waitForEvent('download'), page.locator('#sichern').click()]);
     const pfad = await datei.path();
     await app.oeffne({ daten: { orte: { x: { ...ORT, id: 'x', name: 'Anderer Ort' } }, ort: 'x' } });
     await app.bereich('einrichten');
-    await page.locator('[data-bereich=hilfe]').click();
+    await page.locator('[data-bereich=sicherung]').click();
     await page.locator('#einlesen').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"kein":"Sicherung"}') });
     await expect(page.locator('#sicherungStand')).toContainText('keine Sicherung');
     await page.locator('#einlesen').setInputFiles({ name: 's.json', mimeType: 'application/json', buffer: fs.readFileSync(pfad) });
@@ -392,7 +393,6 @@ test.describe('Einrichten', () => {
     await app.oeffne();
     await page.evaluate(() => { window.open = u => { window.ziel = String(u); }; });
     await app.bereich('einrichten');
-    await page.locator('[data-bereich=hilfe]').click();
     await page.locator('[data-melden=fehler]').click();
     await page.locator('#mFormular').click();
     await expect(page.locator('#mFehler')).not.toBeEmpty();
@@ -418,6 +418,40 @@ test('Zurück schließt erst das Fenster und führt dann zu „Heute“', async 
   await expect(page.locator('#vPlanen')).toBeVisible();
   await page.evaluate(() => history.back());
   await expect(page.locator('#vHeute')).toBeVisible();
+});
+
+test('Einrichten: Übersicht zeigt den Stand, jede Seite öffnet sich, Zurück führt über die Übersicht', async ({ app, page }) => {
+  await app.oeffne();
+  await app.bereich('einrichten');
+  await expect(page.locator('#uOrt')).toHaveText('Testgarten');
+  await expect(page.locator('#uGeraete')).toHaveText('Noch nichts eingetragen');
+  const seiten = await page.locator('#b_liste [data-bereich]').evaluateAll(l => l.map(b => b.dataset.bereich));
+  expect(seiten.length).toBe(await page.locator('#vEinrichten .seite').count());
+  for (const s of seiten) {
+    await page.locator(`#b_liste [data-bereich=${s}]`).click();
+    await expect(page.locator('#vEinrichten h1:visible')).toHaveCount(1);
+    await heil(page.locator('#b_' + s), s);
+    await page.locator(`#b_${s} .hoch`).click();
+    await expect(page.locator('#b_liste')).toBeVisible();
+  }
+  await page.locator('#b_liste [data-bereich=sicherung]').click();
+  await expect.poll(() => page.evaluate(() => history.state?.tiefe)).toBe(2);
+  // Die Seite bleibt beim erneuten Öffnen der App stehen
+  await expect.poll(async () => (await app.gespeichert('stand'))?.bereich).toBe('sicherung');
+  await page.reload();
+  await expect(page.locator('#b_sicherung')).toBeVisible();
+  await app.bereich('einrichten');
+  await expect(page.locator('#b_liste')).toBeVisible();
+  await page.locator('#b_liste [data-bereich=neues]').click();
+  await expect.poll(() => page.evaluate(() => history.state?.tiefe)).toBe(2);
+  await page.evaluate(() => history.back());
+  await expect(page.locator('#b_liste')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => history.state?.tiefe)).toBe(1);
+  await page.evaluate(() => history.back());
+  await expect(page.locator('#vHeute')).toBeVisible();
+  // Der Ortsname oben führt direkt zu den Orten
+  await page.locator('#ortKnopf').click();
+  await expect(page.locator('#b_orte')).toBeVisible();
 });
 
 test('Kaputter Speicher legt die App nicht lahm', async ({ app, page }) => {

@@ -85,6 +85,7 @@ test.describe('Behoben in Version 1.15.1', () => {
   test('Eine Lampe zwischen zwei Himmelsrichtungen erscheint in der Auswahl', async ({ app, page }) => {
     await app.oeffne({ daten: { ...MIT_ORT, orte: { [ORT.id]: { ...ORT, lampe: 100 } } } });
     await app.bereich('einrichten');
+    await page.locator('#b_liste [data-bereich=orte]').click();
     await expect(page.locator('#lampeFest')).toHaveText('Osten');
     await page.locator('#hoehenAendern').click();
     await expect(page.locator('#lampe')).toHaveValue('90');
@@ -99,6 +100,7 @@ test.describe('Behoben in Version 1.16.1', () => {
   test('Beim Einrichten lassen sich Fotos aufnehmen und auswählen', async ({ app, page }) => {
     await app.oeffne({ daten: { ...MIT_ORT, entwurfOrt: { ...ORT, neu: true, behalten: true, selbst: Array(8).fill(false), auge: Array(8).fill(0.5), schritt: 2 } } });
     await app.bereich('einrichten');
+    await page.locator('#b_liste [data-bereich=orte]').click();
     await page.locator('[data-weiter]').click();
     await expect(page.getByText('Norden (1 von 8)')).toBeVisible();
     const foto = { name: 'foto.png', mimeType: 'image/png', buffer: graubild(90, 120, 128) };
@@ -124,6 +126,7 @@ test.describe('Ohne Touchscreen', () => {
   test('gibt es nur „Foto auswählen“, denn die Kamera lässt sich dort nicht öffnen', async ({ app, page }) => {
     await app.oeffne({ daten: { ...MIT_ORT, entwurfOrt: { ...ORT, neu: true, behalten: true, selbst: Array(8).fill(false), auge: Array(8).fill(0.5), schritt: 2 } } });
     await app.bereich('einrichten');
+    await page.locator('#b_liste [data-bereich=orte]').click();
     await page.locator('[data-weiter]').click();
     await expect(page.getByText('Foto auswählen', { exact: true })).toBeVisible();
     await expect(page.getByText('Foto aufnehmen', { exact: true })).toBeHidden();
