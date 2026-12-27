@@ -68,7 +68,10 @@ function zeigeNaechte(){const l=$('planNaechte'),alt=l.scrollLeft;l.innerHTML=Ar
 const knopf=(o,n)=>o.ev?'':` <button type="button" class="i" data-info="${esc(o.id)}"${n==null?'':` data-n="${n}"`} aria-label="Infos zu ${esc(o.name)}">i</button>`;
 const lage=x=>richtung(x.az)+', '+Math.round(x.alt)+'° hoch';
 // Je Ziel eine Zeile mit der besten Nacht, aufgeklappt mit weiteren Nächten
-function zeigeFavoriten(g){$('favoriten').className=g.length?'kasten':'';$('favoriten').innerHTML=g.length?g.map(o=>{
+function zeigeFavoriten(g){
+ // Was gerade aufgeklappt ist, bleibt es beim Neuzeichnen. Direkt abgelesen, denn das Ereignis „toggle“ kommt erst verzögert.
+ for(const d of $('favoriten').querySelectorAll('.ziel'))if(g.some(o=>o.id===d.dataset.ziel))p.offen[d.open?'add':'delete'](d.dataset.ziel);
+ $('favoriten').className=g.length?'kasten':'';$('favoriten').innerHTML=g.length?g.map(o=>{
   const l=o.ev?[]:besteNaechte(o).slice(0,3),b=l[0]?.w.best,t=o.ev?o.t:b?.t,unter=o.ev?[wolkentext(wolke(o.t))]:b?[lage(b),wolkentext(b.c)]:['In diesem Zeitraum nicht zu sehen'];
   const naechte=o.ev?`<p>${esc(o.text)}</p><ol><li><button type="button" data-z="${o.n}" data-t="${o.t}" data-id="${esc(o.id)}"><b>${datum(o.t)}</b><time>${uhr(o.t)}</time><small>Nur an diesem Termin</small></button></li></ol>`
    :l.length?`<ol>${l.map(({n,w})=>`<li><button type="button" data-z="${n}" data-t="${w.best.t}" data-id="${esc(o.id)}"><b>${datum(w.best.t)}</b><time>${uhr(w.best.t)}</time><small>${[grund(o,w.best),spanne(w)].filter(Boolean).join(', ')}</small><small>Position ${urteil(w.best.w)}, ${wolkentext(w.best.c)}</small></button></li>`).join('')}</ol><p class="klein">Antippen zeigt die Stelle am Himmel.</p>`
@@ -114,7 +117,6 @@ $('auswahl').onchange=$('empfehlung').onchange=e=>{const id=e.target.dataset.id;
 $('neuesZuerst').onclick=()=>{p.neues=!p.neues;merken.setz('neues',p.neues);zeigeEmpfehlungen()};
 $('mehrEmpf').onclick=()=>{p.mehr=true;zeigeEmpfehlungen()};
 $('favoriten').onclick=e=>{const w=e.target.closest('[data-weg]'),b=e.target.closest('[data-t]');if(w){const alt=[...p.ids];p.offen.delete(w.dataset.weg);schalte(w.dataset.weg);haken();tafel();toast('Ziel entfernt.',alt)}else if(b)App.zeige(+b.dataset.z,+b.dataset.t,b.dataset.id,finde(b.dataset.id)?.az)};
-$('favoriten').addEventListener('toggle',e=>{const id=e.target.dataset?.ziel;if(id)p.offen[e.target.open?'add':'delete'](id)},true);
 // Drei Tabs, dazu „Ziele hinzufügen“ als eigene Seite unter „Meine Ziele“
 function zeigeTeil(){for(const[k,i]of[['empf','planEmpfehlung'],['fav','planFavoriten'],['abend','planAbend'],['tagebuch','planTagebuch']])$(i).hidden=p.teil!==k;$('planKopf').hidden=p.teil==='empf';document.querySelectorAll('[data-teil]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.teil===p.teil));if(p.teil==='tagebuch')Tagebuch.liste()}
 function teil(t){p.teil=t;zeigeTeil();tafel();App.rolle(0)}
