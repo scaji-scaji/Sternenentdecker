@@ -9,7 +9,7 @@ Die App braucht keine Anmeldung. Orte, Ausrüstung und Notizen bleiben im Speich
 Reines HTML, CSS und JavaScript ohne Bauschritt. Zum Ausprobieren im Ordner `python3 -m http.server` starten und `http://localhost:8000` öffnen. GPS und Bewegungssensoren brauchen `https` oder `localhost`.
 
 - `rechnen.js`: Astronomie, `daten.js`, `objekte.js`, `hintergrund.js`: Sterne, Objekte, kurze Texte, `ausfuehrlich.js`: Zusatztexte für die ausführlichen Infos
-- `app.js`: Oberfläche, Himmelskarte, Wolken, `plan.js`: Planung, `info.js`: Infobox, `kompass.js`: Kompass darin, `sonne.js`: Sonne am Tag, `suchen.js`: Aufsuchkarte, `filter.js`: Filter für Ziele
+- `app.js`: Oberfläche, Himmelskarte, Wolken, `plan.js`: Planung, `info.js`: Infobox, `kompass.js`: Kompass darin, `sonne.js`: Tagansicht für die Sonne, `suchen.js`: Aufsuchkarte, `filter.js`: Filter für Ziele
 - `orte.js`, `fotos.js`: Orte und Einrichtung, `ausruestung.js`, `geraete.js`: Ausrüstung, `blickfeld.js`: Okulare vergleichen, `wolkenkarte.js`: Wolkenkarte, `grundkarte.json`: Küsten, Grenzen, Flüsse und Orte dafür, `tagebuch.js`: Notizen
 - `bewegung.js`: Karte folgt dem Handy, `teleskop.js`: Handy auf dem Rohr zeigt den Weg zum Ziel, `zurueck.js`: Zurück-Geste, `stand.js`: zuletzt geöffnete Stelle, `sicherung.js`: Sicherung, `zaehler.js`: Besucherzähler (GoatCounter, zählt nur auf der veröffentlichten Seite)
 - `rundgang.js`: Rundgang durch die App, `hilfe.js`: häufige Fragen und Begriffe, `melden.js`: Fehler und Vorschläge melden. Ändert sich eine Funktion, gehören die Texte dort mit angepasst.
@@ -28,7 +28,7 @@ npx playwright test
 ```
 
 - `fehler.spec.js`: ein Test für jeden Fehler, der einmal in der App steckte. Wer einen Fehler behebt, ergänzt hier zuerst einen Test, der ihn zeigt.
-- `app.spec.js`: alle Bereiche der App, `sonne.spec.js`: Sonne am Tag, `rechnen.spec.js`: Zeiten und Positionen gegen unabhängig berechnete Werte
+- `app.spec.js`: alle Bereiche der App, `sonne.spec.js`: Tagansicht und Sonne, `rechnen.spec.js`: Zeiten und Positionen gegen unabhängig berechnete Werte
 - `katalog.spec.js`: jedes Objekt gegen OpenNGC und den Sternkatalog, auch neue. Bewusste Abweichungen stehen dort oben mit Grund.
 
 Uhrzeit, Ort und Wetter sind in den Tests nachgestellt. Echte Handys, Sensoren und Teleskope ersetzen sie nicht.

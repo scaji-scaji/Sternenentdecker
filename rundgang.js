@@ -12,7 +12,7 @@ const wechsel=(tab,von,name,text)=>({tab,wo:'Nächster Bereich',titel:'Tippe unt
 const SCHRITTE=[
  {wo:'Überblick',titel:'Fünf Bereiche',ziel:['#tabs'],hin:geh('heute'),text:'Unten wechselst du zwischen den Bereichen der App. Du startest bei „Heute“, und die Zurück-Geste bringt dich wieder hierher.'},
  {wo:'Heute',titel:'Dein Abend auf einen Blick',ziel:['#titel','#lage','#naechte'],hin:geh('heute'),text:'Hier steht, was sich lohnt, wie viele Wolken kommen, ab wann es dunkel ist und ob der Mond stört. Tippe auf eine andere Nacht, um vorauszuschauen. Die Prozentzahl steht dort für Wolken.'},
- {wo:'Heute',titel:'Auch am Tag',ziel:['#sonne'],hin:geh('heute'),text:'„Sonne am Tag“ zeigt, wann die Sonne über deinen Hindernissen steht und ob Wolken kommen. Beobachten darfst du sie nur mit einem Sonnenfilter vor der Öffnung.'},
+ {wo:'Heute',titel:'Auch am Tag',ziel:['#modusZeile'],hin:geh('heute'),text:'Hier schaltest du um. Bei „Tag“ wird die App hell und zeigt nur, was du für die Sonne brauchst. Beobachten darfst du sie nur mit einem Sonnenfilter vor der Öffnung.'},
  {wo:'Heute',titel:'Wolken im Blick',ziel:[()=>$('wolkenAuf').hidden?$('lichtTitel'):$('wolkenAuf')],hin:geh('heute'),text:'Weiter unten bei „Licht und Wolken in dieser Nacht“ siehst du, wann es dunkel und klar ist. Die Wolkenkarte zeigt, ob eine Lücke zu dir zieht.'},
  {wo:'Heute',titel:'Gezielt auswählen',ziel:['#vHeute .titelzeile'],hin:geh('heute'),text:'„Filter“ zeigt nur Ziele, die dir passen, zum Beispiel Planeten oder alles im Süden. Daneben wählst du, ob du bis 1 Uhr oder die ganze Nacht beobachtest.'},
  {wo:'Heute',titel:'Vom Überblick zum Ziel',ziel:[beispiel],tipp:true,hin:geh('heute'),text:'Das Lohnendste steht oben, links die beste Zeit. Der Balken zeigt, wann ein Ziel zu sehen ist. Tippe auf das Ziel, um es zu öffnen.'},
@@ -52,9 +52,11 @@ function zeige(n){nr=n;const s=schritt();s.hin();// schließt alle Fenster, auch
  $('rWo').textContent=s.wo+(n<0||s.tab?'':' · '+SCHRITTE.slice(0,n+1).filter(x=>!x.tab).length+' von '+ZAHL);$('rTitel').textContent=s.titel;$('rText').textContent=s.text;
  $('rZurueck').textContent=n<0?'Später':'Zurück';$('rZurueck').hidden=n===0;$('rWeiter').textContent=n<0?'Los geht’s':n===SCHRITTE.length-1?'Fertig':'Weiter';
  ring.classList.toggle('tipp',!!s.tipp);if(!dlg.open)dlg.showModal();platziere();$('rWeiter').focus({preventScroll:true})}
-function starte(n=0){if(laeuft)return;laeuft=true;zuletzt='';wurzel.classList.add('rundgang');zeige(n);folge()}
+// Der Rundgang erklärt die Nachtansicht
+let davor='nacht';
+function starte(n=0){if(laeuft)return;laeuft=true;davor=App.modus();zuletzt='';App.setzeModus('nacht',false);wurzel.classList.add('rundgang');zeige(n);folge()}
 // Beim Wechsel zwischen zwei Schritten ist das Fenster schon wieder offen, wenn dieses Ereignis eintrifft
-function beende(){if(!laeuft)return;laeuft=false;wurzel.classList.remove('rundgang');App.ansicht('heute','oben')}
+function beende(){if(!laeuft)return;laeuft=false;wurzel.classList.remove('rundgang');App.setzeModus(davor);App.ansicht('heute','oben')}
 dlg.addEventListener('close',()=>{if(!dlg.open)beende()});
 ring.onclick=()=>{if(schritt().tipp)zeige(nr+1)};
 $('rWeiter').onclick=()=>nr===SCHRITTE.length-1?beende():zeige(nr+1);

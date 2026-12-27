@@ -1,8 +1,9 @@
-// Sonne am Tag. Vergleichswerte mit PyEphem berechnet.
+// Tagansicht und Sonne. Vergleichswerte mit PyEphem berechnet.
 const { test, expect, ORT, MIT_ORT, WETTER } = require('./hilfen');
 const KAPUTT = /undefined|\bNaN\b|\[object|Invalid Date|Infinity|\bnull\b|\{(klein|mittel|hoch|zoeller)\}/;
 const GERAET = { beispiel: null, aktiv: 't', teleskope: [{ id: 't', name: '', typ: 'dobson', d: 200, f: 1200 }], okulare: [{ id: 'a', bau: 'Plössl', mm: 25, feld: 50 }, { id: 'b', bau: 'Plössl', mm: 10, feld: 50 }], barlows: [], filter: [], fern: [], sucher: [], sonst: [] };
 const MIT_FILTER = { ...MIT_ORT, ausruestung: { ...GERAET, filter: [{ id: 's', art: 'sonne', farbe: null }] } };
+const TAG = { ...MIT_ORT, modus: 'tag' };
 const minuten = (a, b) => Math.abs(a - Date.parse(b)) / 6e4;
 
 test('Auf- und Untergang, Höchststand und Größe der Sonne stimmen', async ({ app, page }) => {
@@ -23,41 +24,169 @@ test('Auf- und Untergang, Höchststand und Größe der Sonne stimmen', async ({ 
 
 test('Die freie Zeit richtet sich nach den Hindernissen', async ({ app, page }) => {
   // Nur im Süden (157,5° bis 202,5°) liegt der Horizont niedrig genug
-  const orte = h => ({ ...MIT_ORT, orte: { [ORT.id]: { ...ORT, h } } });
+  const orte = h => ({ ...TAG, orte: { [ORT.id]: { ...ORT, h } } });
   await app.oeffne({ jetzt: '2026-12-28T10:00Z', daten: orte([40, 40, 40, 40, 5, 40, 40, 40]) });
   const S = await page.evaluate(() => sonnentag(0));
   expect(S.zeiten).toHaveLength(1);
   for (const x of S.s.filter(x => x.frei)) { expect(x.az).toBeGreaterThan(157); expect(x.az).toBeLessThan(203); }
-  await expect(page.locator('#sonne summary')).toContainText('Heute frei von');
+  await expect(page.locator('#tagHeute h1')).toContainText('Heute Sonne von');
   await app.oeffne({ jetzt: '2026-12-28T10:00Z', daten: orte(Array(8).fill(40)) });
-  await expect(page.locator('#sonne summary')).toContainText('immer hinter Hindernissen');
+  await expect(page.locator('#tagHeute h1')).toContainText('immer hinter Hindernissen');
   await app.infobox('Sun');
   await expect(page.locator('#infoInhalt')).toContainText('an diesem Ort nicht');
   await expect(page.locator('#infoInhalt')).not.toContainText(KAPUTT);
 });
 
-test('Am Tag steht die Zeile oben, abends unten und für morgen, früh um 7 für heute', async ({ app, page }) => {
-  const oben = () => page.evaluate(() => !!(document.getElementById('sonne').compareDocumentPosition(document.getElementById('liste')) & Node.DOCUMENT_POSITION_FOLLOWING));
-  await app.oeffne({ jetzt: '2027-06-21T10:00Z' });
-  await expect(page.locator('#sonne summary')).toContainText('Heute frei');
-  expect(await oben()).toBe(true);
-  await app.oeffne({ jetzt: '2027-06-21T21:00Z' });
-  await expect(page.locator('#sonne summary')).toContainText('Morgen frei');
-  expect(await oben()).toBe(false);
-  await app.oeffne({ jetzt: '2027-06-21T05:00Z' });
-  await expect(page.locator('#sonne summary')).toContainText('Heute frei');
-  // Eine andere Nacht wählen zeigt deren Tag
-  await page.locator('#naechte [data-n="3"]').click();
-  await expect(page.locator('#sonne summary')).toContainText('23. Juni frei');
+test('Abends geht es um morgen, früh um 7 um heute, und ein anderer Tag lässt sich wählen', async ({ app, page }) => {
+  const h1 = page.locator('#tagHeute h1');
+  await app.oeffne({ jetzt: '2027-06-21T21:00Z', daten: TAG });
+  await expect(h1).toContainText('Morgen Sonne von');
+  await expect(page.locator('#datum')).toContainText('22. Juni');
+  await app.oeffne({ jetzt: '2027-06-21T05:00Z', daten: TAG });
+  await expect(h1).toContainText('Heute Sonne von');
+  await page.locator('#tagWahl [data-d="3"]').click();
+  await expect(h1).toContainText('24. Juni Sonne von');
+  await expect(page.locator('#tagWahl [data-d="3"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#tagHeute [data-info=Sun]').click();
+  await expect(page.locator('#infoInhalt')).toContainText('24. Juni von');
+});
+
+test('Der Schalter macht die App hell und bleibt nach dem Neuladen', async ({ app, page }) => {
+  const hell = () => page.evaluate(() => { const c = getComputedStyle(document.body).backgroundColor.match(/\d+/g).map(Number); return (c[0] + c[1] + c[2]) / 3; });
+  await app.oeffne({ jetzt: '2027-06-21T10:00Z', daten: { ...MIT_ORT, rot: true } });
+  await expect(page.locator('#modus [data-modus=nacht]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#tagHeute')).toBeHidden();
+  await page.locator('#modus [data-modus=tag]').click();
+  expect(await hell()).toBeGreaterThan(200);
+  // Rotlicht ist aus, die Knöpfe dafür fehlen
+  await expect(page.locator('html')).not.toHaveClass(/rot/);
+  await expect(page.locator('[data-rot]:visible')).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('#modus [data-modus=tag]')).toHaveAttribute('aria-pressed', 'true');
+  expect(await hell()).toBeGreaterThan(200);
+  // Zurück in der Nacht ist auch das Rotlicht wieder an
+  await page.locator('#modus [data-modus=nacht]').click();
+  expect(await hell()).toBeLessThan(60);
+  await expect(page.locator('html')).toHaveClass(/rot/);
+  await expect(page.locator('#liste')).toBeVisible();
+});
+
+test('Am Tag zeigt jeder Bereich nur die Sonne, gut lesbar und ohne Überbreite', async ({ app, page }) => {
+  await app.oeffne({ jetzt: '2027-06-21T10:00Z', daten: { ...MIT_FILTER, modus: 'tag', infos: 'lang' } });
+  const pruefe = async wo => {
+    expect(await page.locator('body').innerText(), wo).not.toMatch(KAPUTT);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), wo).toBeLessThanOrEqual(0);
+    // Kontrast aller sichtbaren Texte vor ihrem Hintergrund, mindestens 4,5
+    expect(await page.evaluate(() => {
+      const zahl = c => (c.match(/[\d.]+/g) || []).map(Number), hell = c => { const [r, g, b] = c.map(v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
+      const schlecht = [], w = document.createTreeWalker(document.querySelector('dialog[open]') || document.body, NodeFilter.SHOW_TEXT);
+      while (w.nextNode()) {
+        const e = w.currentNode.parentElement; if (!w.currentNode.data.trim() || !e.checkVisibility() || e.closest('svg,script,style,:disabled')) continue;
+        let b = e, g; while (b && ((g = zahl(getComputedStyle(b).backgroundColor))[3] === 0)) b = b.parentElement;
+        const a = hell(zahl(getComputedStyle(e).color).slice(0, 3)), h = hell((b ? g : [255, 255, 255]).slice(0, 3)), k = (Math.max(a, h) + .05) / (Math.min(a, h) + .05);
+        if (k < 4.5) schlecht.push(w.currentNode.data.trim().slice(0, 30) + ' ' + k.toFixed(1));
+      }
+      return schlecht;
+    }), wo).toEqual([]);
+  };
+  await pruefe('heute');
+  for (const x of ['#liste', '#naechte', '#sucheAuf']) await expect(page.locator(x), x).toBeHidden();
+  await expect(page.locator('#tagHeute')).toContainText('Deck den Sucher ab');
+  await app.bereich('himmel'); await pruefe('himmel');
+  for (const x of ['#folgen', '#teleskopAuf']) await expect(page.locator(x), x).toBeHidden();
+  await expect(page.locator('#blick')).toContainText('Sonne: Süd');
+  await app.bereich('planen'); await pruefe('planen');
+  await expect(page.locator('#vPlanen > :visible')).toHaveCount(1);
+  await expect(page.locator('#tagPlanen .tagzeile')).toHaveCount(8);
+  await page.locator('#tagPlanen .tagzeile').nth(2).click();
+  await expect(page.locator('#tagHeute h1')).toContainText('23. Juni');
+  await app.bereich('termine'); await pruefe('termine');
+  await expect(page.locator('#highlights')).toBeHidden();
+  await app.bereich('einrichten'); await pruefe('einrichten');
+  await app.infobox('Sun'); await pruefe('infobox');
+});
+
+test('Himmel am Tag: Regler von Aufgang bis Untergang, Tage blättern, Tippen auf die Sonne', async ({ app, page }) => {
+  await app.oeffne({ jetzt: '2027-06-21T10:00Z', daten: TAG });
+  await app.bereich('himmel');
+  await expect(page.locator('#hDatum')).toContainText('21. Juni');
+  await expect(page.locator('#vorher')).toBeDisabled();
+  const stelle = v => page.locator('#zeit').evaluate((e, v) => { e.value = e[v]; e.dispatchEvent(new Event('input', { bubbles: true })); }, v);
+  await stelle('min');
+  await expect(page.locator('#blick')).toContainText('Sonne: unter dem Horizont');
+  await stelle('max');
+  await expect(page.locator('#uhr')).toContainText('21:');
+  await page.locator('#nachher').click();
+  await expect(page.locator('#hDatum')).toContainText('22. Juni');
+  // Beim Blättern steht die Sonne in der Mitte der Karte
+  const k = await page.locator('#karte').boundingBox();
+  await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+  await page.mouse.click(k.x + k.width / 2, k.y + k.height / 2);
+  await expect(page.locator('#infoName')).toHaveText('Sonne');
+});
+
+test('Nach Sonnenuntergang erinnert ein Hinweis an die Nacht, umgeschaltet wird nicht von selbst', async ({ app, page }) => {
+  const hinweis = page.locator('#abendHinweis');
+  // Sonnenuntergang in Kassel um 19:42 UTC, Aufgang um 3:06 UTC
+  for (const [t, da] of [['21T19:30', 0], ['21T19:50', 1], ['21T23:30', 1], ['22T02:50', 1], ['22T03:20', 0]]) {
+    await app.oeffne({ jetzt: `2027-06-${t}Z`, daten: TAG });
+    await expect(page.locator('html')).toHaveClass(/tag/);
+    await expect(hinweis, t).toBeVisible({ visible: !!da });
+  }
+  await app.oeffne({ jetzt: '2027-06-21T19:50Z', daten: TAG });
+  await app.bereich('termine');
+  await hinweis.locator('button').click();
+  await expect(page.locator('html')).not.toHaveClass(/tag/);
+  await expect(page.locator('#liste')).toBeVisible();
+  await expect(hinweis).toBeHidden();
+});
+
+test('Der Rundgang läuft in der Nachtansicht und kehrt danach zum Tag zurück', async ({ app, page }) => {
+  await app.oeffne({ jetzt: '2027-06-21T10:00Z', daten: TAG });
+  await page.evaluate(() => Rundgang.starte());
+  await expect(page.locator('html')).not.toHaveClass(/tag/);
+  await page.evaluate(() => Rundgang.beende());
+  await expect(page.locator('html')).toHaveClass(/tag/);
+});
+
+test('Sonnentagebuch steht unter „Planen“ in der Tagansicht', async ({ app, page }) => {
+  await app.oeffne({ jetzt: '2027-06-21T10:00Z', daten: TAG });
+  await app.bereich('planen');
+  await expect(page.locator('#tagPlanen')).toContainText('Noch keine Einträge');
+  await page.locator('#tagPlanen [data-info=Sun]').click();
+  await page.locator('[data-tb=gesehen]').click();
+  await page.evaluate(() => document.querySelector('#infobox').close());
+  await expect(page.locator('#tagPlanen .notizen')).toContainText('21. Juni');
+  await expect(page.locator('#tagPlanen')).not.toContainText('Noch keine Einträge');
+});
+
+test('Die Tagansicht geht auch ohne Ort und im hohen Norden', async ({ app, page }) => {
+  for (const daten of [{ modus: 'tag' }, ...[ORT.lat, 70].map(lat => ({ ...TAG, orte: { [ORT.id]: { ...ORT, lat } } }))]) for (const jetzt of ['2026-12-21T11:00Z', '2027-06-21T11:00Z']) {
+    await app.oeffne({ jetzt, daten });
+    await page.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close()));
+    for (const a of ['heute', 'himmel', 'planen', 'termine']) {
+      await app.bereich(a);
+      expect(await page.locator('body').innerText(), a + jetzt).not.toMatch(KAPUTT);
+    }
+  }
+});
+
+test('Termine am Tag: die nächsten Finsternisse, die am Ort zu sehen sind', async ({ app, page }) => {
+  await app.oeffne({ jetzt: '2027-06-21T10:00Z', daten: TAG });
+  await app.bereich('termine');
+  const l = page.locator('#tagTermine .ev');
+  await expect(l).toHaveCount(4);
+  await expect(l.nth(0)).toContainText('2. Aug.');
+  await expect(l.nth(1)).toContainText('1. Juni');
+  await expect(l.nth(1)).toContainText('2030');
 });
 
 test('Wolken zählen nur, solange die Sonne frei steht', async ({ app, page }) => {
   // Nachts dicht, von 6 bis 18 Uhr UTC klar
-  await app.oeffne({ jetzt: '2027-03-20T05:00Z', wetter: { ...WETTER, gesamt: i => i % 24 >= 6 && i % 24 <= 18 ? 10 : 100 } });
-  await expect(page.locator('#sonne .r')).toContainText('10 %');
-  await page.locator('#sonne summary').click();
-  await expect(page.locator('#sonne .innen')).toContainText('Schau nie ohne Sonnenfilter');
-  expect(await page.locator('#sonne').innerText()).not.toMatch(KAPUTT);
+  await app.oeffne({ jetzt: '2027-03-20T05:00Z', daten: TAG, wetter: { ...WETTER, gesamt: i => i % 24 >= 6 && i % 24 <= 18 ? 10 : 100 } });
+  await expect(page.locator('#tagHeute .kacheln')).toContainText('10 %');
+  await expect(page.locator('#tagHeute')).toContainText('Schau nie ohne Sonnenfilter');
+  expect(await page.locator('#tagHeute').innerText()).not.toMatch(KAPUTT);
 });
 
 test('Die klarste Lücke umfasst zwei volle Stunden', async ({ app, page }) => {
@@ -70,9 +199,8 @@ test('Die klarste Lücke umfasst zwei volle Stunden', async ({ app, page }) => {
 test('Ohne Sonnenfilter gibt es Warnung und kein Okular, mit Filter die Anleitung', async ({ app, page }) => {
   const text = page.locator('#infoInhalt');
   // Andere Filter zählen nicht
-  await app.oeffne({ jetzt: '2027-06-21T10:00Z', daten: { ...MIT_ORT, infos: 'lang', ausruestung: { ...GERAET, filter: [{ id: 'g', art: 'grau', farbe: null }] } } });
-  await page.locator('#sonne summary').click();
-  await page.locator('#sonne [data-info=Sun]').click();
+  await app.oeffne({ jetzt: '2027-06-21T10:00Z', daten: { ...TAG, infos: 'lang', ausruestung: { ...GERAET, filter: [{ id: 'g', art: 'grau', farbe: null }] } } });
+  await page.locator('#tagHeute [data-info=Sun]').click();
   await expect(text).toContainText('Nur mit Sonnenfilter');
   await expect(text).not.toContainText('-mm-');
   await expect(text).not.toContainText('Das nimmst du dazu');
@@ -145,9 +273,9 @@ test('Sonnenfinsternis am 2. August 2027 mit Beginn, Mitte und Ende', async ({ a
   await e.locator('[data-info=Sun]').click();
   await expect(page.locator('#infoInhalt h3').first()).toBeVisible();
   await expect(page.locator('#infoInhalt')).toContainText('Partielle Sonnenfinsternis am Mo., 2. Aug.');
-  // Am Tag selbst steht sie auch unter „Heute“
-  await app.oeffne({ jetzt: '2027-08-02T07:00Z', daten: MIT_FILTER });
-  await expect(page.locator('#sonne summary')).toContainText('Finsternis');
+  // Am Tag selbst steht sie in der Tagansicht unter „Heute“
+  await app.oeffne({ jetzt: '2027-08-02T07:00Z', daten: { ...MIT_FILTER, modus: 'tag' } });
+  await expect(page.locator('#tagHeute .warnung').first()).toContainText('finsternis');
 });
 
 test('Eine Sonnenfinsternis bleibt am Tag selbst stehen, bis sie vorbei ist', async ({ app, page }) => {
@@ -160,11 +288,11 @@ test('Eine Sonnenfinsternis bleibt am Tag selbst stehen, bis sie vorbei ist', as
   }
 });
 
-test('Die Zeile ist sofort da, auch wenn die Wolken noch gespeichert sind und nichts nachgeladen wird', async ({ app, page }) => {
-  await app.oeffne({ jetzt: '2027-06-21T10:00Z' });
-  await expect(page.locator('#sonne .r')).toContainText('30 %');
+test('Die Tagansicht ist sofort da, auch wenn die Wolken noch gespeichert sind und nichts nachgeladen wird', async ({ app, page }) => {
+  await app.oeffne({ jetzt: '2027-06-21T10:00Z', daten: TAG });
+  await expect(page.locator('#tagHeute .kacheln')).toContainText('30 %');
   const vorher = app.welt.abfragen.length;
   await page.reload();
-  await expect(page.locator('#sonne .r')).toContainText('30 %');
+  await expect(page.locator('#tagHeute .kacheln')).toContainText('30 %');
   expect(app.welt.abfragen.length).toBe(vorher);
 });

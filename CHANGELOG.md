@@ -3,8 +3,9 @@
 ## Version 1.19
 27. Dezember 2026, Sonne beobachten
 
-- Neu: „Sonne am Tag“ unter „Heute“. Dort siehst du, wann die Sonne über deinen Hindernissen steht und wie viele Wolken kommen.
-- Neu: Infos zur Sonne mit Kompass, Tipps zum Beobachten und Tagebuch. Du findest sie auch über die Lupe.
+- Neu: Oben unter „Heute“ schaltest du zwischen „Tag“ und „Nacht“ um. Am Tag ist die App hell und zeigt nur, was du für die Sonne brauchst.
+- Neu: Für den Tag siehst du, wann die Sonne über deinen Hindernissen steht, wie viele Wolken kommen, ihren Weg am Himmel, die besten Tage und die nächsten Sonnenfinsternisse.
+- Neu: Infos zur Sonne mit Kompass, Tipps zum Beobachten und Tagebuch.
 - Neu: Unter „Ausrüstung“ kannst du einen Sonnenfilter für die Öffnung eintragen. Erst dann nennt die App Okulare für die Sonne und zeigt, wie du vorgehst.
 - Geändert: Bei einer Sonnenfinsternis stehen unter „Termine“ jetzt Beginn, Mitte und Ende.
 - Behoben: Totale und ringförmige Sonnenfinsternisse hießen unter „Termine“ immer „partiell“.

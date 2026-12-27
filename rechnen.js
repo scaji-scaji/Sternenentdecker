@@ -64,6 +64,9 @@ function sonnentag(n){const mt=mittag(n),k='tag'+mt;if(nachtSpeicher[k])return n
  const lang=zeiten.filter(z=>z[1]-z[0]>=20*MIN),hoch=l=>l.reduce((a,b)=>b.alt>a.alt?b:a,{alt:-99});
  return nachtSpeicher[k]={n,mt,sa:ereig(1,mt-12*STD),su:ereig(-1,mt),s,zeiten:lang,hoch:hoch(s),best:lang.length?hoch(s.filter(x=>lang.some(z=>x.t>=z[0]&&x.t<=z[1]))):null}}
 
+// Erster Tag, an dem die Sonne noch frei steht: 0 oder 1. Ist sie für heute hinter den Hindernissen verschwunden, geht es um morgen.
+const ersterSonnentag=()=>{const S=sonnentag(0);return Date.now()>(S.zeiten.at(-1)?.[1]??S.su)?1:0};
+
 // Zeitraum "abend" endet um 1 Uhr
 const ende=(N,fenster)=>fenster==='abend'?Math.min(N.bis,N.mt+13*STD):N.bis;
 // Wann ist ein Objekt an diesem Ort zu sehen, und wann am besten? fenster: 'abend', 'ganz' oder eine Funktion, die zu einer Nacht [Beginn, Ende] liefert
