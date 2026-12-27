@@ -1,5 +1,11 @@
 # Änderungen am Sternenentdecker
 
+## Version 1.19.1
+27. Dezember 2026, Darstellung nach einem Update
+
+- Behoben: Kurz nach einem Update konnte die App durcheinander aussehen, weil der Browser neue und alte Dateien gemischt hat.
+- Behoben: Ein aufgeklapptes Ziel unter „Planen“ konnte sofort wieder zuklappen, wenn im selben Moment neue Wolkendaten kamen.
+
 ## Version 1.19
 27. Dezember 2026, Sonne beobachten
 

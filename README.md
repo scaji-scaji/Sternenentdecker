@@ -16,6 +16,8 @@ Reines HTML, CSS und JavaScript ohne Bauschritt. Zum Ausprobieren im Ordner `pyt
 
 Die Wolkenbilder erzeugt `werkzeug/wolkenbilder.py`. GitHub führt es alle drei Stunden aus (`.github/workflows/wolkenbilder.yml`) und legt das Ergebnis in den Zweig `wolkenbilder`.
 
+Bei jeder neuen Version die Nummer hinter `?v=` in `index.html` mit ändern (Gestaltung und alle Programmdateien). Sonst zeigt der Browser nach dem Update bis zu zehn Minuten lang alte Dateien zur neuen Seite. Ein Test prüft das.
+
 ## Tests
 
 Bei jedem Pull Request prüft GitHub die ganze App (`.github/workflows/tests.yml`). Auf dem eigenen Rechner geht es so, mit Node 22 und Python 3:

@@ -153,6 +153,28 @@ test.describe('Behoben in Version 1.19', () => {
   });
 });
 
+test.describe('Behoben in Version 1.19.1', () => {
+  test('Nach einem Update mischt der Browser keine alten Dateien mit der neuen Seite', async ({ app, page }) => {
+    // Jede Version braucht eigene Adressen für Programm und Gestaltung, sonst kommen sie bis zu zehn Minuten lang aus dem Zwischenspeicher
+    await app.oeffne();
+    const [version, dateien] = await page.evaluate(() => [document.querySelector('#neues b').textContent.replace('Version ', ''), [...document.querySelectorAll('script[src],link[rel=stylesheet]')].map(e => e.getAttribute('src') || e.getAttribute('href'))]);
+    expect(dateien.length).toBeGreaterThan(25);
+    expect(dateien.filter(d => !d.endsWith('?v=' + version))).toEqual([]);
+  });
+  test('Ein Ziel unter „Planen“ bleibt aufgeklappt, wenn die Liste direkt nach dem Tippen neu gezeichnet wird', async ({ app, page }) => {
+    await app.oeffne({ daten: { ...MIT_ORT, plan: { ids: ['M42', 'M31'], tage: 7 } } });
+    await app.bereich('planen');
+    const ziel = page.locator('#favoriten [data-ziel=M42]'), tippenUndZeichnen = () => page.evaluate(() => {
+      document.querySelector('#favoriten [data-ziel=M42] summary').click();
+      document.getElementById('planTage').dispatchEvent(new Event('change'));
+    });
+    await tippenUndZeichnen();
+    await expect(ziel).toHaveAttribute('open', '');
+    await tippenUndZeichnen();
+    await expect(ziel).not.toHaveAttribute('open', '');
+  });
+});
+
 test.describe('Ohne Touchscreen', () => {
   test.use({ isMobile: false, hasTouch: false });
   test('gibt es nur „Foto auswählen“, denn die Kamera lässt sich dort nicht öffnen', async ({ app, page }) => {
