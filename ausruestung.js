@@ -1,11 +1,13 @@
 // Ausrüstung: Startbestand, daraus berechnete Vergrößerungen und Tipps für die Infoboxen. Bearbeitet wird sie in geraete.js.
 // Zum Start gilt ein verbreitetes Einsteigerteleskop mit zwei Okularen. beispiel: 'alles' | 'teleskop' | 'okulare' | null, was davon noch nicht ersetzt ist
 const AUSRUESTUNG_START={beispiel:'alles',aktiv:'t1',teleskope:[{id:'t1',name:'',typ:'dobson',d:200,f:1200}],
- okulare:[{id:'o1',bau:'Plössl',mm:25,feld:50},{id:'o2',bau:'Plössl',mm:10,feld:50}],barlows:[],filter:[],fern:[],sucher:[],sonst:[]};
+ okulare:[{id:'o1',bau:'Plössl',mm:25,feld:50},{id:'o2',bau:'Plössl',mm:10,feld:50}],barlows:[],filter:[],fern:[],sucher:[],sonst:[],sonnenteleskope:[],aktivSonne:''};
 const TELESKOPTYP={dobson:'Dobson',newton:'Newton',refraktor:'Refraktor',maksutov:'Maksutov',sc:'Schmidt-Cassegrain'};
+// Sonnenteleskope haben den Filter fest eingebaut und zählen nur in der Tagansicht: [Name, was sie zeigen]
+const SONNENTELESKOP={ha:['H-Alpha','zeigt Protuberanzen und Filamente'],weiss:['Weißlicht','zeigt Sonnenflecken'],kalzium:['Kalzium','vor allem für Kameras']};
 // Bauart -> [Name im Satz, übliches Eigengesichtsfeld]
 const BAUART={'Plössl':['Plössl',50],'Weitwinkel':['Weitwinkelokular',68],'Ultraweitwinkel':['Ultraweitwinkelokular',82],'Ortho':['Ortho-Okular',43],'Kellner':['Kellner-Okular',40],'Zoom':['Zoomokular',50],'Andere':['Okular',50]};
-const FILTERART={moonskyglow:'Moon & Skyglow',uhc:'UHC-Nebelfilter',oiii:'OIII-Nebelfilter',hbeta:'H-Beta-Filter',cls:'CLS-Filter',grau:'Mondfilter (grau)',pol:'Polarisationsfilter',farbe:'Farbfilter'};
+const FILTERART={moonskyglow:'Moon & Skyglow',uhc:'UHC-Nebelfilter',oiii:'OIII-Nebelfilter',hbeta:'H-Beta-Filter',cls:'CLS-Filter',grau:'Mondfilter (grau)',pol:'Polarisationsfilter',sonne:'Sonnenfilter für die Öffnung',farbe:'Farbfilter'};
 const FARBEN={gelb:'Gelb',orange:'Orange',rot:'Rot',gruen:'Grün',hellblau:'Hellblau',blau:'Dunkelblau',violett:'Violett'};
 // Sucher: [Name, Lage des Bildes, vergrößert]
 const SUCHERART={gerade:['Gerader Einblick','kopf',true],aufrecht:['Winkelsucher, Bild wie am Himmel','aufrecht',true],spiegel:['Winkelsucher, seitenverkehrt','spiegel',true],punkt:['Leuchtsucher (Punkt oder Ring)','aufrecht',false],telrad:['Telrad','aufrecht',false]};
@@ -33,6 +35,13 @@ const satz=t=>String(t).replace(/\{(klein|mittel|hoch)\}/g,(_,k)=>Math.round(EMP
 const spiegelt=(t=teleskop())=>['dobson','newton'].includes(t.typ);// Bild steht auf dem Kopf; sonst mit Zenitspiegel seitenverkehrt
 
 const hatFilter=a=>geraet.filter.some(f=>f.art===a),hatFarbe=f=>geraet.filter.some(x=>x.art==='farbe'&&x.farbe===f);
+// Womit sich die Sonne beobachten lässt: das benutzte Teleskop mit Sonnenfilter und jedes Sonnenteleskop
+const sonnenGeraete=()=>[...(hatFilter('sonne')?[{id:'filter',name:teleskopName()+' mit Filter',art:'weiss',t:teleskop()}]:[]),...geraet.sonnenteleskope.map(t=>({id:t.id,name:t.name||'Sonnenteleskop '+zahl(t.d)+' mm',art:t.art,t,eigen:true}))];
+const sonnenGeraet=()=>{const l=sonnenGeraete();return l.find(x=>x.id===geraet.aktivSonne)||l.at(-1)||null};
+// Okulare für die ganze Sonne (K) und für Einzelheiten (M). g = Durchmesser der Sonne in Bogenminuten
+function sonnenOkulare(G,g){if(!G.eigen)return{K:OKULAR.klein.w,M:OKULAR.mittel.w,ohne:OKULAR.ohne};
+ let l=wege(G.t).filter(w=>w.v<=2*G.t.d),ohne=!geraet.okulare.length;if(ohne)l=wege(G.t,AUSRUESTUNG_START);if(!l.length)l=wege(G.t);
+ const ganz=l.filter(w=>w.feld>g*1.05),K=ganz.length?naechster(ganz,G.t.d*.6):l.reduce((a,w)=>w.feld>a.feld?w:a);return{K,M:naechster(l,Math.max(K.v,G.t.d*1.2)),ohne}}
 // Je Planet: Farben in der Reihenfolge ihres Nutzens
 const FARBTIPP={Mars:[['orange','hebt die dunklen Flächen hervor'],['rot','hebt die dunklen Flächen stark hervor, macht das Bild aber dunkel'],['gelb','hellt die Wüstengebiete auf'],['hellblau','betont Wolken und Polkappe']],
  Jupiter:[['hellblau','betont die Wolkenbänder'],['gruen','betont die rötlichen Bänder'],['gelb','verstärkt die Bänder ein wenig']],Saturn:[['gelb','verstärkt die Wolkenbänder ein wenig'],['gruen','kann Bänder und Ringe klarer machen'],['orange','verstärkt die Wolkenbänder ein wenig']],
@@ -64,6 +73,6 @@ function oeffnungsHinweis(o){const d=teleskop().d,h=HINTER[o.id];if(o.koerper||o
  return d<175?'Der Text ist für 8 Zoll geschrieben. Mit deinen '+zoll()+' Zoll wirkt das Objekt blasser.':d>235?'Der Text ist für 8 Zoll geschrieben. Mit deinen '+zoll()+' Zoll siehst du mehr Helligkeit und Einzelheiten.':''}
 // Gespeicherte Daten prüfen, bevor sie benutzt werden
 function lesAusruestung(x){if(!x||typeof x!=='object')return null;const n=(v,a,b)=>Number.isFinite(v)&&v>=a&&v<=b,l=(k,f)=>(Array.isArray(x[k])?x[k]:[]).filter(q=>q&&typeof q.id==='string'&&f(q)).slice(0,40).map(q=>({...q})),t=v=>typeof v==='string'&&v.length<=60;
- const g={beispiel:['alles','teleskop','okulare'].includes(x.beispiel)?x.beispiel:null,aktiv:String(x.aktiv||''),teleskope:l('teleskope',q=>t(q.name)&&TELESKOPTYP[q.typ]&&n(q.d,30,1000)&&n(q.f,100,10000)),okulare:l('okulare',q=>BAUART[q.bau]&&n(q.mm,1,80)&&n(q.feld,20,120)&&(q.bis==null||n(q.bis,1,80))),barlows:l('barlows',q=>n(q.faktor,.3,6)),filter:l('filter',q=>FILTERART[q.art]&&(q.farbe==null||FARBEN[q.farbe])),fern:l('fern',q=>n(q.v,2,40)&&n(q.d,15,150)),sucher:l('sucher',q=>SUCHERART[q.art]&&(!SUCHERART[q.art][2]||n(q.v,2,20)&&n(q.d,15,100)&&(q.feld==null||n(q.feld,1,15)))),sonst:l('sonst',q=>t(q.name))};
+ const g={beispiel:['alles','teleskop','okulare'].includes(x.beispiel)?x.beispiel:null,aktiv:String(x.aktiv||''),teleskope:l('teleskope',q=>t(q.name)&&TELESKOPTYP[q.typ]&&n(q.d,30,1000)&&n(q.f,100,10000)),okulare:l('okulare',q=>BAUART[q.bau]&&n(q.mm,1,80)&&n(q.feld,20,120)&&(q.bis==null||n(q.bis,1,80))),barlows:l('barlows',q=>n(q.faktor,.3,6)),filter:l('filter',q=>FILTERART[q.art]&&(q.farbe==null||FARBEN[q.farbe])),fern:l('fern',q=>n(q.v,2,40)&&n(q.d,15,150)),sucher:l('sucher',q=>SUCHERART[q.art]&&(!SUCHERART[q.art][2]||n(q.v,2,20)&&n(q.d,15,100)&&(q.feld==null||n(q.feld,1,15)))),sonst:l('sonst',q=>t(q.name)),sonnenteleskope:l('sonnenteleskope',q=>t(q.name)&&SONNENTELESKOP[q.art]&&n(q.d,30,300)&&n(q.f,100,3000)),aktivSonne:String(x.aktivSonne||'')};
  return g.teleskope.length?g:null}
 berechneOkulare();

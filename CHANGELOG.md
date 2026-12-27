@@ -1,5 +1,17 @@
 # Änderungen am Sternenentdecker
 
+## Version 1.19
+27. Dezember 2026, Sonne beobachten
+
+- Neu: Oben unter „Heute“ schaltest du zwischen „Tag“ und „Nacht“ um. Am Tag ist die App hell und zeigt nur, was du für die Sonne brauchst.
+- Neu: Für den Tag siehst du, wann die Sonne über deinen Hindernissen steht, wie viele Wolken kommen, ihren Weg am Himmel, die besten Tage und die nächsten Sonnenfinsternisse.
+- Neu: Infos zur Sonne mit Kompass, Tipps zum Beobachten und Tagebuch.
+- Neu: Das aktuelle Sonnenbild der NASA zeigt dir, wo gerade Sonnenflecken sind. Dazu siehst du, wie viele Gruppen gezählt wurden und wie groß sie sind.
+- Neu: Unter „Ausrüstung“ kannst du ein eigenes Sonnenteleskop eintragen, zum Beispiel für H-Alpha. In der Tagansicht wählst du, womit du beobachtest.
+- Neu: Unter „Ausrüstung“ kannst du einen Sonnenfilter für die Öffnung eintragen. Erst dann nennt die App Okulare für die Sonne und zeigt, wie du vorgehst.
+- Geändert: Bei einer Sonnenfinsternis stehen unter „Termine“ jetzt Beginn, Mitte und Ende.
+- Behoben: Totale und ringförmige Sonnenfinsternisse hießen unter „Termine“ immer „partiell“.
+
 ## Version 1.18
 27. Dezember 2026, Heute, Planen und Termine übersichtlicher
 

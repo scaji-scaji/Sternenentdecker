@@ -143,6 +143,16 @@ test.describe('Behoben in Version 1.18', () => {
   });
 });
 
+test.describe('Behoben in Version 1.19', () => {
+  const termin = page => page.locator('#spaeter .ev').filter({ hasText: 'Sonnenfinsternis' }).filter({ hasText: /^2\. Aug/ });
+  test('Eine totale Sonnenfinsternis heißt nicht „partiell“', async ({ app, page }) => {
+    // Tarifa in Südspanien liegt am 2. August 2027 in der Zone der Totalität
+    await app.oeffne({ jetzt: '2027-07-20T10:00Z', daten: { ...MIT_ORT, orte: { [ORT.id]: { ...ORT, lat: 36.01, lon: -5.6 } } } });
+    await app.bereich('termine');
+    await expect(termin(page)).toContainText('Totale Sonnenfinsternis');
+  });
+});
+
 test.describe('Ohne Touchscreen', () => {
   test.use({ isMobile: false, hasTouch: false });
   test('gibt es nur „Foto auswählen“, denn die Kamera lässt sich dort nicht öffnen', async ({ app, page }) => {

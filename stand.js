@@ -9,7 +9,7 @@ for(const n of['click','input','scroll','pointerup'])document.addEventListener(n
 document.addEventListener('visibilitychange',()=>{if(document.hidden)jetzt()});addEventListener('pagehide',jetzt);
 function stelleHer(s){if(!s||typeof s!=='object'||!s.app)return false;Tagebuch.nimmAngefangen(s.notiz);const alter=Date.now()-s.zeit;if(!(alter>=0&&alter<FRIST))return false;
  try{if(['empf','fav','abend','tagebuch'].includes(s.teil))Plan.teil(s.teil);if(s.bereich)Geraete.bereich(s.bereich);App.setzeStand(s.app);
-  const da=x=>x&&ALLE.some(o=>o.id===x.id)&&x.n>=0&&x.n<30;
+  const da=x=>x&&objekt(x.id)&&x.n>=0&&x.n<30;
   if(da(s.info)){Infobox.oeffne(s.info.id,s.info.n,s.info.von||undefined);Infobox.rolle(+s.info.roll||0)}
   if(da(s.karte))Suchen.oeffne(s.karte.id,s.karte.n,s.karte.t??undefined,s.karte.geplant,Math.max(0,s.karte.nr|0));
   if(s.notizOffen&&Tagebuch.angefangen())Tagebuch.setzeFort()}catch{}return true}

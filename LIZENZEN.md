@@ -10,6 +10,8 @@
 
 Die Wolkenvorhersage stammt vom Deutschen Wetterdienst und wird über [Open-Meteo](https://open-meteo.com/) abgerufen ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de), auf einzelne Werte gekürzt), bei einem Ausfall über [Bright Sky](https://brightsky.dev/). Die Bilder der Wolkenkarte entstehen aus den [offenen Daten](https://opendata.dwd.de/) des Deutschen Wetterdienstes ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de), umgerechnet und verkleinert). Open-Meteo ist nur für nicht-kommerzielle Nutzung kostenlos, also ohne Werbung und Abos.
 
+Das aktuelle Sonnenbild lädt die Tagansicht direkt von [NASA/SDO](https://sdo.gsfc.nasa.gov/data/rules.php) und den Wissenschaftsteams von AIA, EVE und HMI (frei für nicht-kommerzielle Nutzung, mit Quellenangabe). Die Liste der Sonnenflecken kommt vom [Space Weather Prediction Center der NOAA](https://www.swpc.noaa.gov/). Beides ist nicht Teil des Repos.
+
 ## d3-celestial
 
 ```
