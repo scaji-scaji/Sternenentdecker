@@ -1,10 +1,38 @@
 # Änderungen am Sternenentdecker
 
-## Version 1.11
-26. Dezember 2026, Besucherzähler
+## Version 1.15
+27. Dezember 2026, Besucherzähler
 
 - Neu: Die App zählt, wie oft sie geöffnet wird. Das geht ohne Cookies und ohne deine Orte oder Notizen.
 - Neu: Unter „Neues & Hilfe“ kannst du das Zählen für dein Gerät abschalten.
+
+## Version 1.14.1
+27. Dezember 2026, Meldungen über ein Formular
+
+- Geändert: Fehler und Vorschläge schickst du jetzt über ein Google-Formular. Du brauchst kein Konto, und die Meldung ist nicht öffentlich. Es ersetzt „Teilen“.
+
+## Version 1.14
+27. Dezember 2026, Fast der ganze Messier-Katalog
+
+- Neu: 61 weitere Ziele. Damit sind 100 der 110 Messier-Objekte dabei, jeweils mit Tipps zum Okular, zum Anblick und zum Hintergrund. Es fehlen nur zehn, die bei uns kaum über den Horizont steigen.
+- Behoben: M41, M67, M44 und M39 waren leicht versetzt eingetragen. Die Aufsuchkarte führt jetzt genau in ihre Mitte.
+- Behoben: Die Helligkeit von M80 stimmte nicht.
+
+## Version 1.13
+27. Dezember 2026, Fehler und Ideen melden
+
+- Neu: Unter „Neues & Hilfe“ kannst du Fehler melden und Verbesserungen vorschlagen, über WhatsApp, E-Mail und andere Apps oder öffentlich bei GitHub.
+
+## Version 1.12.1
+26. Dezember 2026, Himmelskarte bei schräg gehaltenem Handy
+
+- Behoben: „Handy folgen“ zeichnet den Himmel jetzt auch dann richtig, wenn du das Handy seitlich verkippst. Bisher standen Sterne und Ziele dann an der falschen Stelle, Pfeil und Gradangabe stimmten.
+
+## Version 1.12
+26. Dezember 2026, Kompass beim Ziel
+
+- Neu: Öffnest du ein Ziel, steht ganz oben, in welcher Richtung und wie hoch es zu finden ist.
+- Neu: Auf dem Handy zeigt dir ein kleiner Kompass, wohin du dich drehen musst.
 
 ## Version 1.10
 26. Dezember 2026, Rundgang vervollständigt

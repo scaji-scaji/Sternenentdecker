@@ -1,7 +1,7 @@
 // Besucherzähler: meldet jedes Öffnen der App an GoatCounter, ohne Cookies und ohne fremdes Skript.
 // Gesendet wird nur, dass die App geöffnet wurde und von welcher Website man kam. Orte, Ausrüstung und Notizen gehören nie dazu.
 {
-const CODE=''; // Name des GoatCounter-Kontos, also der Teil vor .goatcounter.com. Leer: Es wird nichts gezählt und nichts angezeigt.
+const CODE='scaji'; // Name des GoatCounter-Kontos, also der Teil vor .goatcounter.com. Leer: Es wird nichts gezählt und nichts angezeigt.
 const SEITE='scaji-scaji.github.io'; // Kopien und lokale Tests zählen nicht mit.
 const $=i=>document.getElementById(i),{merken}=App;
 const aus=()=>merken.lies('zaehler')===false;

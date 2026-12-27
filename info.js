@@ -2,6 +2,8 @@
 {
 const {esc,jupitermonde}=App,dlg=document.getElementById('infobox'),inhalt=document.getElementById('infoInhalt');
 const KM=149597870.7,RADIUS={Moon:1737.4,Mercury:2439.7,Venus:6051.8,Mars:3396.2,Jupiter:71492,Saturn:60268,Uranus:25559,Neptune:24764};
+// Planetarische Nebel, die im Okular grau statt blaugrün wirken, mit ihrer Deckkraft in der Skizze
+const GRAU={M27:.45,M76:.4,M97:.28};
 const zufall=s=>()=>(s=(s*16807)%2147483647)/2147483647,saat=t=>[...t].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7)&0xfffffff||1;
 // blick = [Vergrößerung, Bildfeld in Bogenminuten, Name], marke hält die Kennungen im SVG eindeutig
 function skizze(o,t,{blick=OKULAR[o.v]||OKULAR.klein,marke='',tel=teleskop()}={}){const[x,feld,oku]=blick;if(o.bild)return'';const R=100,m=2*R/feld,z=zufall(saat(o.id)),h=HINTER[o.id];let g='',def='',hinweis='Größe im richtigen Verhältnis zum Bildausschnitt, sonst vereinfacht.';
@@ -18,14 +20,14 @@ function skizze(o,t,{blick=OKULAR[o.v]||OKULAR.klein,marke='',tel=teleskop()}={}
   hinweis='So klein wirkt der Planet im ganzen Bildfeld. Mit etwas Geduld erkennt das Auge trotzdem Einzelheiten.'}
  else if(o.id==='MyCep'){g=feldsterne(18)+stern(0,0,3.4,'#ff8a4a');hinweis='Der Stern bleibt ein Punkt, die Farbe ist hier kräftiger gezeichnet.'}
  else if(/stern$/.test(o.art)){const w=h[0]/60*m,s=Math.max(6,w);g=feldsterne(8);const c={Albireo:['#ffc46b','#7db4ff'],Almach:['#ffb45e','#86b8ff'],EtaCas:['#ffe6a8','#e08a70'],DeltaCep:['#ffe08a','#8fbcff'],Izar:['#ffb866','#a9c8ff'],Algieba:['#ffc56e','#ffd68a'],GammaDel:['#ffd98a','#fff0b8'],h3945:['#ffb05c','#86b4ff'],Aql15:['#ffd08a','#ffc27a'],Polarstern:['#fff2cf','#c9d6ff']}[o.id]||['#f4f6ff','#e6edff'];
-  if(o.id==='EpsLyr'){const q=208/60*m/2;for(const y of[-q,q])g+=stern(-2.2,y,1.6,c[0])+stern(2.2,y,1.6,c[1]);hinweis='Die engen Paare sind zur Verdeutlichung weiter auseinandergezogen.'}else{g+=stern(-s/2,0,3,c[0])+stern(s/2,s*.2,o.id==='Polarstern'?.8:['Porrima','NyDra','GammaAri'].includes(o.id)?3:1.9,c[1]);if(w<6)hinweis='Der Abstand ist zur Verdeutlichung vergrößert.'}}
+  if(o.id==='EpsLyr'){const q=208/60*m/2;for(const y of[-q,q])g+=stern(-2.2,y,1.6,c[0])+stern(2.2,y,1.6,c[1]);hinweis='Die engen Paare sind zur Verdeutlichung weiter auseinandergezogen.'}else{g+=stern(-s/2,0,3,c[0])+stern(s/2,s*.2,o.id==='Polarstern'?.8:['Porrima','NyDra','GammaAri','M40'].includes(o.id)?3:1.9,c[1]);if(w<6)hinweis='Der Abstand ist zur Verdeutlichung vergrößert.'}}
  else{const[a,b]=h[0],rx=a*m/2,ry=b*m/2,al=[.95,.7,.42][o.licht];g=feldsterne(16);
   if(/Kugel/.test(o.art))g+=wolke(rx,ry,.95)+haufen(rx,150,0,0,1.5);
   else if(o.id==='NGC869')g+=haufen(15*m,75,-14*m,2,.9)+haufen(15*m,65,14*m,-3,.9);
   else if(o.id==='Cr399')g+=[-25,-15,-5,5,15,25].map(q=>stern(q*m,0,2)).join('')+[[0,-4],[4,-8],[1,-12],[-4,-9]].map(q=>stern(q[0]*m,q[1]*m,2)).join('');
   else if(o.kat==='haufen')g+=haufen(rx,Math.round(40+(o.mag>5?50:0)));
   else if(o.id==='M57'){g+=`<ellipse rx="${rx*.72}" ry="${ry*.72}" fill="var(--ink)" fill-opacity=".18" stroke="var(--ink)" stroke-width="${rx*.4}" opacity=".7"/>`}
-  else if(o.art==='Planetarischer Nebel')g+=`<ellipse rx="${rx}" ry="${ry}" fill="${o.id==='M27'?'var(--ink)':'#8fe0dc'}" opacity="${o.id==='M27'?.45:.85}"/>`+(o.id==='NGC2392'||o.id==='NGC6826'?stern(0,0,1.2):'');
+  else if(o.art==='Planetarischer Nebel')g+=`<ellipse rx="${rx}" ry="${ry}" fill="${GRAU[o.id]?'var(--ink)':'#8fe0dc'}" opacity="${GRAU[o.id]||.85}"/>`+(o.id==='NGC2392'||o.id==='NGC6826'?stern(0,0,1.2):'');
   else if(o.id==='M65')g+=`<g transform="translate(${-10*m} ${3*m})">${wolke(5*m,1.6*m,.75,'w1',-70)}</g><g transform="translate(${9*m} ${1*m})">${wolke(4.5*m,2*m,.8,'w2',-80)}</g>`;
   else{g+=wolke(rx,ry,o.id==='M42'?.5:al);if(o.id==='M42')g+=wolke(rx*.35,ry*.3,.9,'w3')+[[-1.6,0],[0,-1.4],[1.7,.2],[.2,1.6]].map(q=>stern(q[0],q[1],1)).join('');if(o.id==='M51')g+=`<g transform="translate(${2*m} ${-4.4*m})">${wolke(2.6*m,2.2*m,.6,'w4')}</g>`;if(o.id==='M31')g+=`<g transform="translate(${3*m} ${24*m})">${wolke(4.5*m,3.5*m,.6,'w5')}</g>`}
   if(rx>105)hinweis='Das Objekt ist größer als das Bildfeld, du siehst jeweils nur einen Ausschnitt.'}
@@ -64,12 +66,12 @@ function oeffne(id,n,von){const o=ALLE.find(x=>x.id===id);if(!o)return;n=n??App.
  const zl=o.bild?ziele(id,N):[],erstes=zl[0]?.o,eltern=von&&ALLE.find(x=>x.id===von);
  document.getElementById('infoArt').textContent=o.art+(/^(M|NGC)\d/.test(id)&&!o.name.startsWith('M')&&!o.name.startsWith('NGC')?', '+id.replace('NGC','NGC '):'');const karte=Suchen.moeglich(o,n,r);
  inhalt.innerHTML=`${eltern?`<button type="button" class="zurueck" data-info="${von}" data-n="${n}">‹ ${esc(eltern.name)}</button>`:''}<h2 id="infoName">${esc(o.name)}</h2>
- ${Tagebuch.block(id,n,karte)}${karte&&!n?'<button type="button" class="weg" id="infoTeleskop">Mit dem Handy am Teleskop ansteuern</button>':''}
+ ${Kompass.block(o,n,r)}${Tagebuch.block(id,n,karte)}${karte&&!n?'<button type="button" class="weg" id="infoTeleskop">Mit dem Handy am Teleskop ansteuern</button>':''}
  ${o.bild?`<h3>Das siehst du in deinem ${teleskopName()}</h3><div class="ansehen">${erstes?skizze(erstes,zl[0].r?.best.t??t).replace('Skizze: Blick durchs Okular.','Skizze: '+esc(erstes.name)+' im Okular.'):''}<div><p>${esc(satz(BILD_DOBSON[id]))}</p></div></div>${zielListe(zl,n,id)}`:''}<h3>${o.bild?'So findest du das Sternbild':'Das siehst du in deinem '+teleskopName()}</h3><div class="ansehen">${o.bild?'':'<div>'+skizze(o,t)+'<button type="button" class="weg" id="infoFeld">Okulare vergleichen</button></div>'}<div><p>${esc(satz(sehen))}</p>${erwartung?`<p>${esc(erwartung)}</p>`:''}${stoer.length?`<p class="hinweis">${stoer.join(' ')}</p>`:''}</div></div>${id==='Jupiter'?jupitermonde(t):''}
  <h3>Das nimmst du dazu</h3><dl>${werkzeug(o).map(x=>`<dt>${x[0]}</dt><dd>${esc(x[1])}</dd>`).join('')}</dl><button type="button" class="weg" id="infoGeraete">Meine Ausrüstung ändern</button>
  <h3>Hintergrund</h3><p>${esc(o.bild?HINTER_BILD[id]:o.koerper?HINTER_PLANET[id]:h?h[2]:'')}</p>
  <h3>Auf einen Blick</h3><dl>${f.map(x=>`<dt>${x[0]}</dt><dd>${esc(x[1])}</dd>`).join('')}</dl><button type="button" class="link begriffLink" data-hilfe="begriffe">Begriffe erklärt</button>`;
- const bk=document.getElementById('infoSuchen');bk.hidden=!karte;bk.onclick=()=>Suchen.oeffne(id,n);
+ Kompass.starte();const bk=document.getElementById('infoSuchen');bk.hidden=!karte;bk.onclick=()=>Suchen.oeffne(id,n);
  const am=document.getElementById('infoTeleskop');if(am)am.onclick=()=>Teleskop.oeffne(id);
  const vergleich=document.getElementById('infoFeld');if(vergleich)vergleich.onclick=()=>Blickfeld.oeffne(id,t);
  document.getElementById('infoGeraete').onclick=()=>Geraete.oeffne();
