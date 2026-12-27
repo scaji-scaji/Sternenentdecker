@@ -1,5 +1,10 @@
 # Änderungen am Sternenentdecker
 
+## Version 1.14.1
+27. Dezember 2026, Meldungen über ein Formular
+
+- Geändert: Fehler und Vorschläge schickst du jetzt über ein Google-Formular. Du brauchst kein Konto, und die Meldung ist nicht öffentlich. Es ersetzt „Teilen“.
+
 ## Version 1.13
 27. Dezember 2026, Fehler und Ideen melden
 
