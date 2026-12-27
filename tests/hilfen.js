@@ -12,11 +12,11 @@ const ORT = {
 const MIT_ORT = { orte: { [ORT.id]: ORT }, ort: ORT.id };
 const STUNDE = 3600e3;
 
-// Vorhersage mit festem Wert, damit die Texte vorhersehbar sind
+// Vorhersage mit festem Wert, damit die Texte vorhersehbar sind. Statt einer Zahl geht auch eine Funktion der Stunde.
 const WETTER = { gesamt: 30, tief: 10, mittel: 10, hoch: 25, temp: 8, tau: 2, boe: 10 };
 function openMeteo(url, jetzt, w) {
   const q = new URL(url).searchParams, start = Math.floor(jetzt / 864e5) * 864e5 - 864e5;
-  const time = Array.from({ length: 9 * 24 }, (_, i) => (start + i * STUNDE) / 1000), reihe = v => time.map(() => v);
+  const time = Array.from({ length: 9 * 24 }, (_, i) => (start + i * STUNDE) / 1000), reihe = v => time.map((_, i) => typeof v === 'function' ? v(i) : v);
   const einer = { hourly: { time, cloud_cover: reihe(w.gesamt), cloud_cover_low: reihe(w.tief), cloud_cover_mid: reihe(w.mittel), cloud_cover_high: reihe(w.hoch), temperature_2m: reihe(w.temp), dew_point_2m: reihe(w.tau), wind_gusts_10m: reihe(w.boe) } };
   const n = q.get('latitude').split(',').length;
   return n > 1 ? Array.from({ length: n }, () => einer) : einer;

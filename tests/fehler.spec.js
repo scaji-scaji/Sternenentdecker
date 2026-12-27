@@ -1,6 +1,6 @@
 // Ein Test für jeden Fehler, der einmal in der App steckte, damit er nicht zurückkommt.
 // Neue Fehler hier ergänzen: erst den Test schreiben und scheitern sehen, dann den Fehler beheben.
-const { test, expect, ORT, MIT_ORT, graubild } = require('./hilfen');
+const { test, expect, ORT, MIT_ORT, WETTER, graubild } = require('./hilfen');
 
 test.describe('Behoben in Version 1.15.1', () => {
   for (const [name, art, termin] of [
@@ -27,10 +27,10 @@ test.describe('Behoben in Version 1.15.1', () => {
     const ids = await page.evaluate(() => { const l = ALLE.slice(0, 75).map(o => o.id); l.forEach(id => Plan.schalte(id)); return l; });
     await page.reload();
     await app.bereich('planen');
-    await page.locator('#tFav').click();
-    await expect(page.locator('#favoriten article')).toHaveCount(ids.length);
+    await expect(page.locator('#favoriten .ziel')).toHaveCount(ids.length);
     // Auch nach einer Änderung darf im Speicher nichts fehlen
-    await page.locator('#favoriten .weg').first().click();
+    await page.locator('#favoriten summary').first().click();
+    await page.locator('#favoriten [data-weg]').first().click();
     expect((await app.gespeichert('plan')).ids).toEqual(ids.slice(1));
   });
 
@@ -52,14 +52,14 @@ test.describe('Behoben in Version 1.15.1', () => {
   test('Der Überblick nennt die dunklen Stunden vor dem Mondaufgang', async ({ app, page }) => {
     // Mond zu rund 70 % beleuchtet, Aufgang in Kassel laut PyEphem um 22:26 Uhr
     await app.oeffne({ jetzt: '2026-12-28T17:30Z' });
-    await expect(page.locator('#lage')).toContainText(/Bis 22:[2-4]0 Uhr ist es dunkel und mondlos/);
+    await expect(page.locator('#lage')).toContainText(/stört ab 22:[2-4]0/);
   });
 
   test('Der Überblick nennt die dunklen Stunden nach dem Monduntergang', async ({ app, page }) => {
     // Mond zu rund 38 % beleuchtet, Untergang in Kassel laut PyEphem um 0:16 Uhr
     await app.oeffne({ jetzt: '2027-01-14T17:30Z' });
-    await page.locator('#fenster [data-f=ganz]').click();
-    await expect(page.locator('#lage')).toContainText(/Ab 00:[1-3]0 Uhr ist es dunkel und mondlos/);
+    await page.locator('#fenster').selectOption('ganz');
+    await expect(page.locator('#lage')).toContainText(/stört bis 00:[1-3]0/);
   });
 
   test('Große oder blasse Planetarische Nebel heißen nicht „klein, aber hell“', async ({ app, page }) => {
@@ -118,6 +118,28 @@ test.describe('Behoben in Version 1.16.1', () => {
     await waehle('Anderes auswählen');
     await expect.poll(async () => (await app.gespeichert('entwurfOrt')).fotos[0]).not.toBe(erstes);
     await expect(page.getByText('Neu aufnehmen', { exact: true })).toBeVisible();
+  });
+});
+
+test.describe('Behoben in Version 1.18', () => {
+  test('Unter „Meine Ziele“ stehen alle Pfeile untereinander, auch bei gerade nicht sichtbaren Zielen', async ({ app, page }) => {
+    // M22 steht im Winter nur am Tag über dem Horizont
+    await app.oeffne({ daten: { ...MIT_ORT, plan: { ids: ['M42', 'M22'], tage: 7 } } });
+    await app.bereich('planen');
+    await expect(page.locator('#favoriten .ziel').nth(1)).toContainText('nicht zu sehen');
+    // Der Pfeil belegt die letzte Spalte.
+    const spalten = await page.locator('#favoriten summary').evaluateAll(l => l.map(s => getComputedStyle(s, '::after').gridColumnStart));
+    expect(spalten).toEqual(['-2', '-2']);
+  });
+
+  test('„Heute“ und der Abendplan nennen für jede Nacht dieselben Wolken', async ({ app, page }) => {
+    await app.oeffne({ daten: { ...MIT_ORT, plan: { ids: ['M42'], tage: 7 } }, wetter: { ...WETTER, gesamt: i => (i * 13) % 101 } });
+    const prozent = l => l.map(b => b.textContent.match(/\d+ %/)?.[0]).slice(0, 7);
+    const heute = await page.locator('#naechte button').evaluateAll(prozent);
+    expect(heute.filter(Boolean).length).toBeGreaterThan(5);
+    await app.bereich('planen');
+    await page.locator('[data-teil=abend]').click();
+    expect(await page.locator('#tafel thead button').evaluateAll(prozent)).toEqual(heute);
   });
 });
 

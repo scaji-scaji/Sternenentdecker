@@ -43,22 +43,26 @@ function tauUndWind(N){const l=nachtstunden(N).filter(t=>t>Date.now()-STD),s=[];
 function mondSvg(p,hell){const r=11,k=Math.cos(p*RAD)*r,re=p<180,x=Math.abs(k).toFixed(1);
  const d=re?`M13 2A${r} ${r} 0 0 1 13 24A${x} ${r} 0 0 ${k>0?0:1} 13 2Z`:`M13 2A${r} ${r} 0 0 0 13 24A${x} ${r} 0 0 ${k>0?1:0} 13 2Z`;
  return`<svg viewBox="0 0 26 26" role="img" aria-label="Mond zu ${Math.round(hell*100)} Prozent beleuchtet"><circle cx="13" cy="13" r="11" fill="var(--linie)"/><path d="${d}" fill="var(--mond)"/></svg>`}
-function naechte(){const a=$('naechte'),s=a.scrollLeft;a.innerHTML=Array.from({length:30},(_,n)=>{const N=nacht(n),w=wolkenNacht(N);
- return`<button data-n="${n}" aria-pressed="${n===z.n}"><span>${n?teile(N.mt,{weekday:'short',day:'numeric'}):'Heute'}</span>${mondSvg(N.phase,N.hell)}<span>${w?Math.round(w.m)+' % ☁︎':teile(N.mt,{month:'short'})}</span></button>`}).join('');a.scrollLeft=s}
+function naechte(){const a=$('naechte'),s=a.scrollLeft,klar=klarste(nacht(z.n))?.n;a.innerHTML=Array.from({length:30},(_,n)=>{const N=nacht(n),w=wolkenNacht(N);
+ return`<button${n===klar?' class="klar"':''} data-n="${n}" aria-pressed="${n===z.n}"><span>${n?teile(N.mt,{weekday:'short',day:'numeric'}):'Heute'}</span>${mondSvg(N.phase,N.hell)}<span>${w?Math.round(w.m)+' % ☁︎':teile(N.mt,{month:'short'})}</span></button>`}).join('');a.scrollLeft=s}
 
 // ---- Kopf und Überblick ----
-// Ist es trotz Mond mindestens zwei Stunden am Stück dunkel und mondlos? Dann lohnt sich der Hinweis, bis wann oder ab wann.
-function mondlos(N){const d=N.s.filter(x=>x.sonne<-15&&x.t<=ende(N,z.fenster)),auf=d.findIndex(x=>x.mond[1]>-.8),letzte=d.findLastIndex(x=>x.mond[1]>-.8);if(auf<0)return'';
- if(auf>=12)return'Bis '+uhr(d[auf].t)+' Uhr ist es dunkel und mondlos, gut für Galaxien und Nebel. Danach stört der Mond.';
- return d.length-1-letzte>=12?'Ab '+uhr(d[letzte+1].t)+' Uhr ist es dunkel und mondlos, gut für Galaxien und Nebel. Vorher stört der Mond.':''}
+// Ist es trotz Mond mindestens zwei Stunden am Stück dunkel und mondlos? Dann lohnt sich der Hinweis, ab wann oder bis wann er stört.
+function mondStoert(N){const d=N.s.filter(x=>x.sonne<-15&&x.t<=ende(N,z.fenster)),auf=d.findIndex(x=>x.mond[1]>-.8),letzte=d.findLastIndex(x=>x.mond[1]>-.8);if(auf<0)return'';
+ return auf>=12?'stört ab '+uhr(d[auf].t):d.length-1-letzte>=12?'stört bis '+uhr(d[letzte+1].t):''}
+// Die klarste der nächsten zehn Nächte, wenn sie spürbar besser ist als die gewählte
+function klarste(N){const w=wolkenNacht(N);let b=null;for(let n=0;n<10;n++){const q=wolkenNacht(nacht(n));if(q&&(!b||q.m<b.m))b={n,m:q.m}}return w&&b&&b.n!==z.n&&w.m-b.m>=10?b:null}
 function kopf(N){$('datum').textContent=datumLang(N.mt);
  const top=[];for(const r of liste){if(top.length<3&&!top.some(x=>x.o.kat===r.o.kat&&r.o.kat!=='planeten'))top.push(r)}
  const nm=top.map(r=>r.o.name),w=wolkenNacht(N);
- const truebe=w&&w.m>=85&&!w.schleier;let beste=null;for(let n=0;n<10;n++){const q=wolkenNacht(nacht(n));if(q&&(!beste||q.m<beste.m))beste={n,m:q.m}}
+ const truebe=w&&w.m>=85&&!w.schleier,beste=klarste(N);
  $('titel').textContent=truebe?(z.n?'Voraussichtlich zu viele Wolken':'Heute voraussichtlich zu viele Wolken'):nm.length?(z.n?'':'Heute: ')+(nm.length>1?nm.slice(0,-1).join(', ')+' und '+nm.at(-1):nm[0]):'Sternenhimmel';
  const mondH=N.s.filter(x=>x.mond[1]>5&&x.sonne<-10&&x.t<=ende(N,z.fenster)).length/6;
- const m=N.hell<.25||mondH<1?'Der Mond stört kaum, gute Bedingungen für Galaxien und Nebel.':mondlos(N)||(N.hell>.6?'Der helle Mond überstrahlt schwache Galaxien und Nebel.':'Der Mond hellt den Himmel etwas auf.');
- $('lage').textContent=(truebe?Math.round(w.m)+' % Wolken. ':w?.schleier?'Es ziehen vor allem hohe, meist dünne Wolken durch ('+Math.round(w.m)+' %). Mond und Planeten sind oft trotzdem zu sehen. ':w?'Der Himmel wird '+wolkenwort(w.m)+' ('+Math.round(w.m)+' % Wolken'+(w.m>=20&&w.b.w<w.m-12?', am klarsten zwischen '+teile(w.b.t,{hour:'2-digit'}).replace(' Uhr','')+' und '+teile(w.b.t+2*STD,{hour:'2-digit'})+'':'')+'). ':'')+(truebe?'Falls es aufklart, steht unten, was sich lohnt.':m)+(beste&&beste.n!==z.n&&w&&w.m-beste.m>=10?' Am klarsten bisher: '+datumLang(nacht(beste.n).mt)+' ('+Math.round(beste.m)+' %).':'')}
+ const mond=N.hell<.25||mondH<1?'stört kaum':mondStoert(N)||(N.hell>.6?'stört stark':'stört etwas'),std=t=>teile(t,{hour:'2-digit'}).replace(' Uhr','');
+ const kachel=(a,b,c)=>`<div><small>${a}</small><b>${b}</b><small>${c}</small></div>`;
+ const wolkig=!w?{laedt:'wird geladen',fehler:'nicht erreichbar'}[!wetter&&platz!==START_ORT&&wetterZustand]||'noch offen':w.schleier?'nur Schleier':w.m>=20&&w.m<85&&w.b.w<w.m-12?'klarer '+std(w.b.t)+'–'+std(w.b.t+2*STD):wolkenwort(w.m).replace(' bewölkt','');
+ const satz=truebe?'Falls es aufklart, steht unten, was sich lohnt.':w?.schleier?'Es ziehen vor allem hohe, meist dünne Wolken durch. Mond und Planeten sind oft trotzdem zu sehen.':'';
+ $('lage').innerHTML=`<div class="kacheln">${kachel('Wolken',w?Math.round(w.m)+' %':'–',wolkig)}${N.dunkelVon?kachel('Dunkel ab',uhr(N.dunkelVon),'bis '+uhr(N.dunkelBis)):kachel('Dunkelheit','–','nur Dämmerung')}${kachel('Mond',Math.round(N.hell*100)+' %',mond)}</div>${satz?`<p>${satz}</p>`:''}${beste?`<p class="klein">Klarer wird es wohl am ${datum(nacht(beste.n).mt)} (${Math.round(beste.m)} % Wolken).</p>`:''}`}
 const pos=(N,t)=>((t-N.von)/(N.bis-N.von)*100).toFixed(2);
 const stueck=(N,a,b,stil)=>`<i style="left:${pos(N,a)}%;width:${(pos(N,b)-pos(N,a)).toFixed(2)}%;${stil}"></i>`;
 // Volle Stunden für die Uhrzeitskala, alle drei Stunden
@@ -85,12 +89,12 @@ function jupitermonde(t){const j=A.GeoVector('Jupiter',A.MakeTime(new Date(t)),t
  const p=[['Io',m.io],['Europa',m.europa],['Ganymed',m.ganymede],['Kallisto',m.callisto]].map(([n,s])=>[n,(s.x*W[0]+s.y*W[1]+s.z*W[2])/0.000477895]).sort((a,b)=>a[1]-b[1]);
  let u=0;return`<p>Jupitermonde um ${uhr(t)} Uhr, wie im Teleskop zu sehen (Osten rechts):</p><svg viewBox="0 0 340 74" style="width:100%;max-width:520px" role="img" aria-label="Stellung der Jupitermonde"><circle cx="170" cy="36" r="6" fill="var(--mond)"/>${p.map(q=>{const x=170+q[1]*5.6;const oben=u++%2;return`<circle cx="${x.toFixed(1)}" cy="36" r="2.4" fill="var(--ink)"/><text x="${Math.max(24,Math.min(316,x)).toFixed(1)}" y="${oben?18:62}" text-anchor="middle" font-size="13" fill="var(--leise)">${q[0]}</text>`}).join('')}</svg>`}
 function zeigeListe(){const N=nacht(z.n),st=stunden(N),an=window.Filter?.anzahl(),l=an?Filter.wende(liste):liste,s=z.alles?l:l.slice(0,6);
- $('listentitel').textContent=z.n?'Das lohnt sich am '+teile(N.mt,{day:'numeric',month:'long'}):'Das lohnt sich heute';
- $('liste').innerHTML=s.map(r=>`<button type="button" class="eintrag" data-id="${r.o.id}" data-info="${r.o.id}"><b>${esc(r.o.name)} <span class="i">i</span></b><span class="kp">Beste Zeit <strong>${uhr(r.best.t)}</strong></span><span class="u art">${esc(r.o.art)}, ${richtung(r.best.az)}, ${Math.round(r.best.alt)}° hoch${window.Tagebuch?.gesehen(r.o.id)?', <span class="ok">✓ gesehen</span>':''}</span><span class="ks">Sichtbar <strong>${r.zeiten.map(q=>uhr(q[0])+' bis '+uhr(q[1])).join(' und ')}</strong></span><span class="skala" aria-hidden="true"><span class="bahn">${r.zeiten.map(q=>`<i class="s" style="left:${pos(N,q[0])}%;width:${(pos(N,q[1])-pos(N,q[0])).toFixed(2)}%"></i>`).join('')}${st.map(([t])=>`<i class="g" style="left:${pos(N,t)}%"></i>`).join('')}</span><i class="p" style="left:${pos(N,r.best.t)}%"></i><span class="achse">${st.map(([t,h])=>`<span style="left:${pos(N,t)}%">${h} Uhr</span>`).join('')}</span></span></button>`).join('')||(an&&liste.length?'<p>Dazu passt in dieser Nacht nichts. Lockere den Filter oder wähle eine andere Nacht.</p>':'<p>In diesem Zeitraum ist hier nichts über deinem Horizont. Wähle eine andere Nacht oder „Die ganze Nacht“.</p>');
+ const achse=`<div class="skala" aria-hidden="true"><span>Beste Zeit</span><span class="achse">${st.map(([t,h])=>`<span style="left:${pos(N,t)}%">${h} Uhr</span>`).join('')}</span></div>`;
+ $('liste').innerHTML=(s.length?achse+achse:'')+s.map(r=>`<button type="button" class="eintrag" data-id="${r.o.id}" data-info="${r.o.id}"><strong>${uhr(r.best.t)}</strong><b>${esc(r.o.name)}</b><span class="art">${esc(r.o.art)}, ${richtung(r.best.az)}, ${Math.round(r.best.alt)}° hoch${window.Tagebuch?.gesehen(r.o.id)?', <span class="ok">✓ gesehen</span>':''}</span><span class="${an&&Filter.lage()?'dann':'nurTon'}">Sichtbar ${r.zeiten.map(q=>uhr(q[0])+' bis '+uhr(q[1])).join(' und ')}</span><span class="bahn" aria-hidden="true">${r.zeiten.map(q=>`<i class="s" style="left:${pos(N,q[0])}%;width:${(pos(N,q[1])-pos(N,q[0])).toFixed(2)}%"></i>`).join('')}<i class="p" style="left:${pos(N,r.best.t)}%"></i></span></button>`).join('')||(an&&liste.length?'<p>Dazu passt in dieser Nacht nichts. Lockere den Filter oder wähle eine andere Nacht.</p>':'<p>In diesem Zeitraum ist hier nichts über deinem Horizont. Wähle eine andere Nacht oder „Ganze Nacht“.</p>');
  treffer=l.length;$('mehr').hidden=z.alles||l.length<=6;$('mehr').textContent='Alle '+l.length+' anzeigen';
  $('filterAuf').setAttribute('aria-pressed',!!an);$('filterAuf').textContent=an?'Filter ('+an+')':'Filter';
  $('filter').hidden=!an;$('filter').innerHTML=an?`<span>${esc(Filter.text())}${Filter.lage()?'<small>Uhrzeiten nur für diesen Himmelsteil</small>':''}</span><button type="button" class="link" data-filterweg>Aufheben</button>`:'';
- $('fenster').innerHTML=[['abend','Bis 1 Uhr nachts'],['ganz','Die ganze Nacht']].map(k=>`<button data-f="${k[0]}" aria-pressed="${z.fenster===k[0]}">${k[1]}</button>`).join('')}
+ $('fenster').value=z.fenster}
 
 // ---- Himmelsansicht (stereografische Projektion) ----
 const cv=$('karte'),cx=cv.getContext('2d');let ziele=[],figuren=[];
@@ -189,7 +193,7 @@ const zumHimmel=()=>{zeigeInfo();ansicht('himmel','oben')};
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(b)ansicht(b.dataset.a)};
 // Leiste auf der Karte zum gewählten Objekt
 function zeigeInfo(){const o=ALLE.find(x=>x.id===z.wahl),k=$('kartenInfo');k.hidden=!o;if(!o)return;const r=liste.find(x=>x.o.id===o.id),fav=window.Plan?.hat(o.id);
- k.innerHTML=`<button type="button" class="haupt" data-info="${o.id}">Infos: ${esc(o.name)}</button>${r?`<button type="button" data-beste="1">Beste Zeit ${uhr(r.best.t)}</button>`:''}<button type="button" data-plan="${o.id}" aria-pressed="${!!fav}" aria-label="${fav?'Favorit entfernen':'Als Favorit merken'}">${fav?'★':'☆'}</button>`}
+ k.innerHTML=`<button type="button" class="haupt" data-info="${o.id}">Infos: ${esc(o.name)}</button>${r?`<button type="button" data-beste="1">Beste Zeit ${uhr(r.best.t)}</button>`:''}<button type="button" data-plan="${o.id}" aria-pressed="${!!fav}" aria-label="${fav?'Nicht mehr merken':'Merken'}">${fav?'★':'☆'}</button>`}
 $('kartenInfo').onclick=e=>{const{plan,beste}=e.target.dataset;if(plan){window.Plan.schalte(plan);zeigeInfo()}if(beste){const r=liste.find(x=>x.o.id===z.wahl);if(!r)return;z.t=r.best.t;$('zeit').value=(z.t-nacht(z.n).von)/MIN;dreheZu(z.wahl);male()}};
 
 // ---- Suche über die Lupe ----
@@ -227,17 +231,20 @@ function getroffen(x,y){const name=ziele.find(([,,b])=>b&&x>=b[0]-3&&x<=b[2]+3&&
 const los=e=>{finger.delete(e.pointerId);abstand=finger.size===2?spreize():0};cv.onpointercancel=los;
 cv.onpointerup=e=>{const tipp=finger.has(e.pointerId)&&finger.size===1&&weg<12;los(e);if(!tipp)return;const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;z.wahl=getroffen(x,y);male();zeigeInfo()};
 cv.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();z.zoom=Math.max(.7,Math.min(4,z.zoom*Math.exp(-e.deltaY/300)));male()},{passive:false});
-$('fenster').onclick=e=>{const f=e.target.dataset.f;if(f){z.fenster=f;merken.setz('fenster',f);alles()}};
+$('fenster').onchange=e=>{z.fenster=e.target.value;merken.setz('fenster',z.fenster);alles()};
 $('mehr').onclick=()=>{z.alles=true;zeigeListe()};
 const zeigeRot=()=>document.querySelectorAll('[data-rot]').forEach(b=>b.setAttribute('aria-pressed',document.documentElement.classList.contains('rot')));
 document.addEventListener('click',e=>{if(!e.target.closest('[data-rot]'))return;merken.setz('rot',document.documentElement.classList.toggle('rot'));zeigeRot();male();window.Suchen?.neuMalen();window.Wolkenkarte?.neuMalen()});
 
 function zeigeHighlights(){const l=highlights(30),n0=mittag(0),nr=t=>Math.max(0,Math.min(29,Math.floor((t-n0)/TAG)));
- const ev=(e,i)=>`<button type="button" class="ev" data-i="${i}"><span class="d">${datum(e.t)}${e.ohneZeit?'':'<br>'+uhr(e.t)+' Uhr'}</span><span><b>${esc(e.titel)}</b><small>${esc(e.text)}</small></span></button>`,grenze=Date.now()+7*TAG;
- const verdeckt=e=>/wahrscheinlich verdeckt/.test(e.text),zu=l.filter(verdeckt).length;
- $('highlights').innerHTML=[['In den nächsten 7 Tagen',e=>!verdeckt(e)&&e.t<grenze],['Danach',e=>!verdeckt(e)&&e.t>=grenze]].map(([t,f])=>{const x=l.map((e,i)=>f(e)?ev(e,i):'').join('');return x?`<h2>${t}</h2><div class="evs">${x}</div>`:''}).join('')+(zu?`<details class="verdeckt"><summary><b>An deinem Ort verdeckt</b><span class="r">${zu===1?'1 Termin':zu+' Termine'}</span></summary><div class="evs">${l.map((e,i)=>verdeckt(e)?ev(e,i):'').join('')}</div></details>`:'');
+ // Eine Zeile je Termin. Beim Antippen kommt der ganze Text, bei nahen Terminen mit dem Weg zur Stelle am Himmel
+ const ev=(e,i,d)=>`<details class="ev"><summary><span class="d">${d}</span><span><b>${esc(e.kopf||e.titel)}</b><small>${esc(e.kurz)}</small></span></summary><div class="innen"><p>${esc(e.text)}</p>${i==null?'':`<button type="button" data-i="${i}">${e.az!=null?'Am Himmel zeigen':'Diese Nacht ansehen'}</button>`}</div></details>`;
+ const nah=(e,i)=>ev(e,i,datum(e.t)+(e.ohneZeit?'':'<br><small>'+uhr(e.t)+' Uhr</small>')),kasten=x=>`<div class="kasten evs">${x}</div>`,verdeckt=e=>/wahrscheinlich verdeckt/.test(e.text),zu=l.filter(verdeckt).length;
+ const liste=f=>l.map((e,i)=>e.phase==null&&!e.dunkel&&f(e)?nah(e,i):'').join(''),frei=liste(e=>!verdeckt(e)),dunkel=l.filter(e=>e.dunkel).map(e=>e.dunkel);
+ const phasen=l.map((e,i)=>e.phase==null?'':`<button type="button" data-i="${i}">${mondSvg([0,90,179.9,270][e.phase],[0,.5,1,.5][e.phase])}<b>${teile(e.t,{day:'numeric',month:'short'})}</b><span>${e.titel}</span></button>`).filter(Boolean).slice(0,4).join('');
+ $('highlights').innerHTML=`<div class="phasen" role="group" aria-label="Mondphasen">${phasen}</div>${dunkel.length?`<p class="klein">Dunkle Abende für Galaxien und Nebel: ${dunkel.join(' und ')}</p>`:''}${frei?'<h2>Nächste Wochen</h2>'+kasten(frei):''}${zu?`<details class="verdeckt"><summary><b>An deinem Ort verdeckt</b><span class="r">${zu===1?'1 Termin':zu+' Termine'}</span></summary>${kasten(liste(verdeckt))}</details>`:''}`;
  $('highlights').onclick=x=>{const b=x.target.closest('[data-i]');if(!b)return;const e=l[b.dataset.i];z.wahl=null;if(e.az!=null){z.az=e.az;z.hoehe=Math.max(passend(e.az),Math.min(80,e.alt))}setzeNacht(e.n??nr(e.t),e.ohneZeit?undefined:e.t);e.az!=null?zumHimmel():ansicht('heute','oben')};
- $('spaeter').className='evs';$('spaeter').innerHTML=spaeter().map(e=>`<div class="ev"><span class="d">${teile(e.t,{day:'numeric',month:'short',year:'numeric'})}${e.zeit?'<br>'+uhr(e.t)+' Uhr':''}</span><span><b>${esc(e.titel)}</b><small>${esc(e.text)}</small></span></div>`).join('')}
+ $('spaeter').innerHTML=kasten(spaeter().map(e=>ev(e,null,teile(e.t,{day:'numeric',month:'short'})+'<br><small>'+teile(e.t,{year:'numeric'})+(e.zeit?', '+uhr(e.t):'')+'</small>')).join(''))}
 
 // ---- Horizont ----
 const HOEHENTEXT='Eine Faust am ausgestreckten Arm sind etwa 10°. Alles unterhalb dieser Höhe blendet die App aus.';
@@ -281,7 +288,7 @@ function start(){for(const[id,d]of Object.entries(merken.lies('orte')||{})){cons
 // Schnittstelle für die anderen Dateien
 window.App={gewaehlt:()=>ALLE.find(o=>o.id===z.wahl),blicke(b){z.blick=b;z.az=(Math.atan2(b.c[0],b.c[1])/RAD+360)%360;z.hoehe=Math.asin(Math.max(-1,Math.min(1,b.c[2])))/RAD;male()},
  uhrStellen(){z.t=Date.now();male()},folgeAn(){const v={t:z.t,n:z.n,zoom:z.zoom};if(z.n)setzeNacht(0);z.zoom=1.5;z.t=Date.now();return v},folgeAus(v){z.blick=null;z.zoom=v.zoom;z.hoehe=Math.max(passend(z.az),Math.min(80,z.hoehe));setzeNacht(v.n,v.t);male()},stand:()=>({ansicht:jetztAnsicht,mt:nacht(z.n).mt,t:Math.abs(z.t-Date.now())<15*MIN?null:z.t,az:z.az,hoehe:z.hoehe,wahl:z.wahl,roll:document.documentElement.scrollTop||document.body.scrollTop}),
- setzeStand(s){let n=0;while(n<29&&nacht(n).mt<s.mt)n++;z.wahl=ALLE.some(o=>o.id===s.wahl)?s.wahl:null;setzeNacht(n,Number.isFinite(s.t)?s.t:undefined);if(Number.isFinite(s.az)&&Number.isFinite(s.hoehe)){z.az=s.az;z.hoehe=s.hoehe}ansicht(s.ansicht,'oben');rolle(+s.roll||0)},listeNeu(){if(z.t!=null)zeigeListe()},trefferZahl:()=>treffer,orte:()=>orte,waehleOrt,lesePlatz,imRahmen,speichereOrt(p){orte={...orte,[p.id]:p};const ok=merken.setz('orte',orte);if(p.id===platz.id)wende();return ok},loescheOrt(id){const{[id]:_,...rest}=orte;orte=rest;merken.setz('orte',orte);if(platz.id===id)waehleOrt(null)},jupitermonde,nachtNr:()=>jetztAnsicht==='heute'||jetztAnsicht==='himmel'?z.n:0,fenster:()=>z.fenster,auffrischen(){zeigeInfo();beiAnsicht[jetztAnsicht]?.()},esc,merken,wolke,wolkenwort,holeJson,wetterOrt,mondSvg,KAT,suche,beiAenderung,beiAnsicht,ansicht,rolle,aktuell:()=>jetztAnsicht,
+ setzeStand(s){let n=0;while(n<29&&nacht(n).mt<s.mt)n++;z.wahl=ALLE.some(o=>o.id===s.wahl)?s.wahl:null;setzeNacht(n,Number.isFinite(s.t)?s.t:undefined);if(Number.isFinite(s.az)&&Number.isFinite(s.hoehe)){z.az=s.az;z.hoehe=s.hoehe}ansicht(s.ansicht,'oben');rolle(+s.roll||0)},listeNeu(){if(z.t!=null)zeigeListe()},trefferZahl:()=>treffer,orte:()=>orte,waehleOrt,lesePlatz,imRahmen,speichereOrt(p){orte={...orte,[p.id]:p};const ok=merken.setz('orte',orte);if(p.id===platz.id)wende();return ok},loescheOrt(id){const{[id]:_,...rest}=orte;orte=rest;merken.setz('orte',orte);if(platz.id===id)waehleOrt(null)},jupitermonde,nachtNr:()=>jetztAnsicht==='heute'||jetztAnsicht==='himmel'?z.n:0,fenster:()=>jetztAnsicht==='planen'?Plan.fenster:z.fenster,auffrischen(){zeigeInfo();beiAnsicht[jetztAnsicht]?.()},esc,merken,wolke,wolkenNacht,wolkenwort,holeJson,wetterOrt,mondSvg,KAT,suche,beiAenderung,beiAnsicht,ansicht,rolle,aktuell:()=>jetztAnsicht,
  zeige(n,t,id,az){z.wahl=ALLE.some(o=>o.id===id)?id:null;setzeNacht(n,t);if(z.wahl)dreheZu(id);else if(az!=null){z.az=az;z.hoehe=passend(az)}zumHimmel()}};
 start();
 }
