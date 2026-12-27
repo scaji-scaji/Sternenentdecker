@@ -122,6 +122,16 @@ test.describe('Behoben in Version 1.16.1', () => {
 });
 
 test.describe('Behoben in Version 1.18', () => {
+  test('Unter „Meine Ziele“ stehen alle Pfeile untereinander, auch bei gerade nicht sichtbaren Zielen', async ({ app, page }) => {
+    // M22 steht im Winter nur am Tag über dem Horizont
+    await app.oeffne({ daten: { ...MIT_ORT, plan: { ids: ['M42', 'M22'], tage: 7 } } });
+    await app.bereich('planen');
+    await expect(page.locator('#favoriten .ziel').nth(1)).toContainText('nicht zu sehen');
+    // Der Pfeil belegt die letzte Spalte.
+    const spalten = await page.locator('#favoriten summary').evaluateAll(l => l.map(s => getComputedStyle(s, '::after').gridColumnStart));
+    expect(spalten).toEqual(['-2', '-2']);
+  });
+
   test('„Heute“ und der Abendplan nennen für jede Nacht dieselben Wolken', async ({ app, page }) => {
     await app.oeffne({ daten: { ...MIT_ORT, plan: { ids: ['M42'], tage: 7 } }, wetter: { ...WETTER, gesamt: i => (i * 13) % 101 } });
     const prozent = l => l.map(b => b.textContent.match(/\d+ %/)?.[0]).slice(0, 7);
