@@ -7,6 +7,11 @@
 - Behoben: M41, M67, M44 und M39 waren leicht versetzt eingetragen. Die Aufsuchkarte führt jetzt genau in ihre Mitte.
 - Behoben: Die Helligkeit von M80 stimmte nicht.
 
+## Version 1.13
+27. Dezember 2026, Fehler und Ideen melden
+
+- Neu: Unter „Neues & Hilfe“ kannst du Fehler melden und Verbesserungen vorschlagen, über WhatsApp, E-Mail und andere Apps oder öffentlich bei GitHub.
+
 ## Version 1.12.1
 26. Dezember 2026, Himmelskarte bei schräg gehaltenem Handy
 
