@@ -100,18 +100,19 @@ test.describe('Heute', () => {
 test.describe('Wolken', () => {
   test('Vorhersage von Open-Meteo erscheint, die Lage geht nur gerundet hinaus', async ({ app, page }) => {
     await app.oeffne({ daten: { ...MIT_ORT, orte: { [ORT.id]: { ...ORT, lat: 51.3234, lon: 9.5432 } } } });
-    await expect(page.locator('#lage')).toContainText('30 % Wolken');
+    await expect(page.locator('#lage')).toContainText('30 %');
     await expect(page.locator('#wetterinfo')).toContainText('Open-Meteo');
     for (const url of app.welt.abfragen) expect(url).not.toMatch(/51\.32|9\.54/);
   });
   test('Fällt Open-Meteo aus, springt Bright Sky ein', async ({ app, page }) => {
     await app.oeffne({ dienste: 'ersatz' });
     await expect(page.locator('#wetterinfo')).toContainText('Bright Sky');
-    await expect(page.locator('#lage')).toContainText('30 % Wolken');
+    await expect(page.locator('#lage')).toContainText('30 %');
   });
   test('Ohne Vorhersage bleibt die App benutzbar', async ({ app, page }) => {
     await app.oeffne({ dienste: 'weg' });
     await expect(page.locator('#wetterinfo')).toContainText('nicht erreichbar');
+    await expect(page.locator('#lage')).toContainText('nicht erreichbar');
     expect(await page.locator('#liste .eintrag').count()).toBeGreaterThan(0);
   });
   test('Dichte Wolken, hohe Schleier, Tau und Wind werden genannt', async ({ app, page }) => {
@@ -283,18 +284,78 @@ test.describe('Planen', () => {
   test('Favorit merken, Abendplan ansehen, wieder entfernen', async ({ app, page }) => {
     await app.oeffne();
     await app.bereich('planen');
+    await page.locator('#favoriten [data-zu=empf]').click();
     for (const i of [0, 1, 2]) await page.locator('#empfehlung input').nth(i).check();
-    await page.locator('#leiste').click();
-    await expect(page.locator('#favoriten article')).toHaveCount(3);
+    await expect(page.locator('#zielFertig')).toHaveText('Meine Ziele (3)');
+    await page.locator('#zielFertig').click();
+    const ziele = page.locator('#favoriten .ziel');
+    await expect(ziele).toHaveCount(3);
+    await expect(page.locator('#zielZahl')).toHaveText('3 Ziele');
+    await ziele.first().locator('summary').click();
+    await expect(ziele.first().locator('ol button').first()).toBeVisible();
     await heil(page.locator('#planFavoriten'));
+    // Ein anderer Zeitraum rechnet neu, das aufgeklappte Ziel bleibt offen
+    await page.locator('#planTage').selectOption('14');
+    await expect(ziele.first()).toHaveAttribute('open', '');
+    expect((await app.gespeichert('plan')).tage).toBe(14);
     await page.locator('[data-teil=abend]').click();
     expect(await page.locator('#ablauf .lauf li').count()).toBeGreaterThan(0);
+    for (let n = 0; n < 14; n++) {
+      await page.locator(`#planNaechte [data-n="${n}"]`).click();
+      await expect(page.locator(`#planNaechte [data-n="${n}"]`)).toHaveAttribute('aria-pressed', 'true');
+      await heil(page.locator('#planAbend'), 'Nacht ' + n);
+    }
+    await page.locator('#vergleich summary').click();
+    await page.locator('#tafel [data-z="1"]').first().click();
+    await expect(page.locator('#ablauf h2')).toHaveText('Dienstag, 29. Dezember');
     await heil(page.locator('#planAbend'));
+    await page.locator('#ablauf .stelle').first().click();
+    await expect(page.locator('#vHimmel')).toBeVisible();
+    await app.bereich('planen');
     await page.locator('#tFav').click();
-    await page.locator('#favoriten .weg').first().click();
-    await expect(page.locator('#favoriten article')).toHaveCount(2);
+    await ziele.first().locator('[data-weg]').click();
+    await expect(ziele).toHaveCount(2);
     await page.locator('#toast button').click();
-    await expect(page.locator('#favoriten article')).toHaveCount(3);
+    await expect(ziele).toHaveCount(3);
+  });
+
+  test('Ziele hinzufügen: Art, Suche und der Weg zurück', async ({ app, page }) => {
+    await app.oeffne();
+    await app.bereich('planen');
+    await page.locator('#favoriten [data-zu=empf]').click();
+    await expect(page.locator('#vPlanen h1:visible')).toHaveText('Ziele hinzufügen');
+    for (const k of await page.locator('#planFilter button').evaluateAll(l => l.map(b => b.dataset.k))) {
+      await page.locator(`#planFilter [data-k=${k}]`).click();
+      const zeilen = page.locator(k === 'empf' ? '#empfehlung label' : '#auswahl label');
+      await expect(zeilen.first(), k).toBeVisible();
+      if (!['empf', 'alle', 'ereignisse'].includes(k)) expect(await zeilen.locator('input').evaluateAll(l => [...new Set(l.map(i => ALLE.find(o => o.id === i.dataset.id).kat))])).toEqual([k]);
+      await heil(page.locator('#planEmpfehlung'), k);
+    }
+    // Die Suche geht durch alle Arten, egal welche gerade gewählt ist
+    await page.locator('#planFilter [data-k=nebel]').click();
+    await page.locator('#suche').fill('Andromeda');
+    await page.locator('#auswahl label').filter({ hasText: 'Andromedagalaxie' }).locator('input').check();
+    expect((await app.gespeichert('plan')).ids).toEqual(['M31']);
+    // Zurück führt erst zu den Zielen, dann zu „Heute“. Auch ein Tipp auf „Planen“ führt zu den Zielen.
+    await expect.poll(() => page.evaluate(() => history.state?.tiefe)).toBe(2);
+    await page.evaluate(() => history.back());
+    await expect(page.locator('#favoriten .ziel')).toHaveCount(1);
+    await page.locator('#zielNeu').click();
+    await app.bereich('planen');
+    await expect(page.locator('#planFavoriten')).toBeVisible();
+    await expect.poll(() => page.evaluate(() => history.state?.tiefe)).toBe(1);
+    await page.evaluate(() => history.back());
+    await expect(page.locator('#vHeute')).toBeVisible();
+  });
+
+  test('„Merken“ in der Infobox bringt ein Ziel zu „Meine Ziele“', async ({ app, page }) => {
+    await app.oeffne();
+    await app.infobox('M42');
+    await page.locator('[data-tb=favorit]').click();
+    await expect(page.locator('[data-tb=favorit]')).toHaveText('★ Gemerkt');
+    await page.locator('#infoZu').click();
+    await app.bereich('planen');
+    await expect(page.locator('#favoriten .ziel')).toContainText('Orionnebel');
   });
 
   test('Tagebuch: abhaken, Notiz schreiben, wiederfinden, löschen', async ({ app, page }) => {
@@ -325,8 +386,15 @@ test('Termine: jeder Termin hat einen heilen Text und führt weiter', async ({ a
     await app.bereich('termine');
     await expect(page.locator('#highlights .ev').first()).toBeVisible();
     await heil(page.locator('#vTermine'), jetzt);
-    await page.locator('#highlights .ev').first().click();
+    // Jeder Termin lässt sich aufklappen, die nahen führen weiter, die Mondphasen auch
+    for (const e of await page.locator('#vTermine .ev').all()) await e.evaluate(d => { d.open = true; });
+    await heil(page.locator('#vTermine'), jetzt);
+    expect(await page.locator('.phasen button').count()).toBeGreaterThan(2);
+    await page.locator('#highlights .ev [data-i]').first().click();
     await expect(page.locator('#vTermine')).toBeHidden();
+    await app.bereich('termine');
+    await page.locator('.phasen button').nth(1).click();
+    await expect(page.locator('#vHeute')).toBeVisible();
   }
 });
 
