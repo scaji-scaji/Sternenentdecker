@@ -1,6 +1,6 @@
 # Änderungen am Sternenentdecker
 
-## Version 1.13
+## Version 1.14
 27. Dezember 2026, Fast der ganze Messier-Katalog
 
 - Neu: 61 weitere Ziele. Damit sind 100 der 110 Messier-Objekte dabei, jeweils mit Tipps zum Okular, zum Anblick und zum Hintergrund. Es fehlen nur zehn, die bei uns kaum über den Horizont steigen.
