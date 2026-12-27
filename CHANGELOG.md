@@ -1,5 +1,12 @@
 # Änderungen am Sternenentdecker
 
+## Version 1.14
+27. Dezember 2026, Fast der ganze Messier-Katalog
+
+- Neu: 61 weitere Ziele. Damit sind 100 der 110 Messier-Objekte dabei, jeweils mit Tipps zum Okular, zum Anblick und zum Hintergrund. Es fehlen nur zehn, die bei uns kaum über den Horizont steigen.
+- Behoben: M41, M67, M44 und M39 waren leicht versetzt eingetragen. Die Aufsuchkarte führt jetzt genau in ihre Mitte.
+- Behoben: Die Helligkeit von M80 stimmte nicht.
+
 ## Version 1.13
 27. Dezember 2026, Fehler und Ideen melden
 
