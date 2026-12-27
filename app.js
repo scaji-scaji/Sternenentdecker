@@ -47,13 +47,17 @@ function naechte(){const a=$('naechte'),s=a.scrollLeft;a.innerHTML=Array.from({l
  return`<button data-n="${n}" aria-pressed="${n===z.n}"><span>${n?teile(N.mt,{weekday:'short',day:'numeric'}):'Heute'}</span>${mondSvg(N.phase,N.hell)}<span>${w?Math.round(w.m)+' % ☁︎':teile(N.mt,{month:'short'})}</span></button>`}).join('');a.scrollLeft=s}
 
 // ---- Kopf und Überblick ----
+// Ist es trotz Mond mindestens zwei Stunden am Stück dunkel und mondlos? Dann lohnt sich der Hinweis, bis wann oder ab wann.
+function mondlos(N){const d=N.s.filter(x=>x.sonne<-15&&x.t<=ende(N,z.fenster)),auf=d.findIndex(x=>x.mond[1]>-.8),letzte=d.findLastIndex(x=>x.mond[1]>-.8);if(auf<0)return'';
+ if(auf>=12)return'Bis '+uhr(d[auf].t)+' Uhr ist es dunkel und mondlos, gut für Galaxien und Nebel. Danach stört der Mond.';
+ return d.length-1-letzte>=12?'Ab '+uhr(d[letzte+1].t)+' Uhr ist es dunkel und mondlos, gut für Galaxien und Nebel. Vorher stört der Mond.':''}
 function kopf(N){$('datum').textContent=datumLang(N.mt);
  const top=[];for(const r of liste){if(top.length<3&&!top.some(x=>x.o.kat===r.o.kat&&r.o.kat!=='planeten'))top.push(r)}
  const nm=top.map(r=>r.o.name),w=wolkenNacht(N);
  const truebe=w&&w.m>=85&&!w.schleier;let beste=null;for(let n=0;n<10;n++){const q=wolkenNacht(nacht(n));if(q&&(!beste||q.m<beste.m))beste={n,m:q.m}}
  $('titel').textContent=truebe?(z.n?'Voraussichtlich zu viele Wolken':'Heute voraussichtlich zu viele Wolken'):nm.length?(z.n?'':'Heute: ')+(nm.length>1?nm.slice(0,-1).join(', ')+' und '+nm.at(-1):nm[0]):'Sternenhimmel';
  const mondH=N.s.filter(x=>x.mond[1]>5&&x.sonne<-10&&x.t<=ende(N,z.fenster)).length/6;
- const m=N.hell<.25||mondH<1?'Der Mond stört kaum, gute Bedingungen für Galaxien und Nebel.':N.hell>.6?'Der helle Mond überstrahlt schwache Galaxien und Nebel.':'Der Mond hellt den Himmel etwas auf.';
+ const m=N.hell<.25||mondH<1?'Der Mond stört kaum, gute Bedingungen für Galaxien und Nebel.':mondlos(N)||(N.hell>.6?'Der helle Mond überstrahlt schwache Galaxien und Nebel.':'Der Mond hellt den Himmel etwas auf.');
  $('lage').textContent=(truebe?Math.round(w.m)+' % Wolken. ':w?.schleier?'Es ziehen vor allem hohe, meist dünne Wolken durch ('+Math.round(w.m)+' %). Mond und Planeten sind oft trotzdem zu sehen. ':w?'Der Himmel wird '+wolkenwort(w.m)+' ('+Math.round(w.m)+' % Wolken'+(w.m>=20&&w.b.w<w.m-12?', am klarsten zwischen '+teile(w.b.t,{hour:'2-digit'}).replace(' Uhr','')+' und '+teile(w.b.t+2*STD,{hour:'2-digit'})+'':'')+'). ':'')+(truebe?'Falls es aufklart, steht unten, was sich lohnt.':m)+(beste&&beste.n!==z.n&&w&&w.m-beste.m>=10?' Am klarsten bisher: '+datumLang(nacht(beste.n).mt)+' ('+Math.round(beste.m)+' %).':'')}
 const pos=(N,t)=>((t-N.von)/(N.bis-N.von)*100).toFixed(2);
 const stueck=(N,a,b,stil)=>`<i style="left:${pos(N,a)}%;width:${(pos(N,b)-pos(N,a)).toFixed(2)}%;${stil}"></i>`;
@@ -130,7 +134,7 @@ function karte(){const W=cv.clientWidth,H=cv.clientHeight,d=Math.min(2,devicePix
   cx.strokeStyle=rot?'#3a0800':'#0b1418';cx.lineWidth=4;cx.beginPath();cx.moveTo(...u);cx.lineTo(p[0],p[1]);cx.stroke();cx.fillStyle=rot?'#3a0800':'#0b1418';cx.beginPath();cx.moveTo(p[0]-9,p[1]-7);cx.lineTo(p[0],p[1]-15);cx.lineTo(p[0]+9,p[1]-7);cx.fill();cx.fillStyle=F.mond;cx.beginPath();cx.moveTo(p[0]-7,p[1]-7);cx.lineTo(p[0]+7,p[1]-7);cx.lineTo(p[0]+5,p[1]+6);cx.lineTo(p[0]-5,p[1]+6);cx.fill();text('Lampe',p,F.ink,13,24,600,true,true)}}
  for(let i=0;i<8;i++){const p=pe(enu(i*45,1));if(drin(p))text(RICHTUNG_LANG[i],[p[0],Math.min(H-10,p[1])],F.ink,14,0,700,true,true)}
  if(folge)zielkreuz(W,H,F,wahl,m,c,re,ob,pe);
- $('uhr').textContent=uhr(z.t)+' Uhr';let b='Blick nach '+richtung(z.az);
+ $('uhr').textContent=uhr(z.t)+' Uhr';let b='Blick nach '+(z.hoehe>=78?'oben':richtung(z.az));
  if(wahl){const h=hor(m,wahl.v3||koerper(wahl.koerper,z.t));b=wahl.name+': '+(h[1]<0?'unter dem Horizont':richtung(h[0])+', '+Math.round(h[1])+'° hoch'+(frei(h)?'':', von Häusern verdeckt'))}
  const w=wolke(z.t);$('blick').textContent=b+(w!=null?' · '+Math.round(w)+' % Wolken':'');
  document.querySelectorAll('#richtung button').forEach((x,i)=>x.setAttribute('aria-pressed',i<8?z.hoehe<78&&Math.round(z.az/45)%8===i:z.hoehe>=78))}
@@ -189,8 +193,9 @@ function zeigeInfo(){const o=ALLE.find(x=>x.id===z.wahl),k=$('kartenInfo');k.hid
 $('kartenInfo').onclick=e=>{const{plan,beste}=e.target.dataset;if(plan){window.Plan.schalte(plan);zeigeInfo()}if(beste){const r=liste.find(x=>x.o.id===z.wahl);if(!r)return;z.t=r.best.t;$('zeit').value=(z.t-nacht(z.n).von)/MIN;dreheZu(z.wahl);male()}};
 
 // ---- Suche über die Lupe ----
-// „M 42“, „ngc869“ und Namensteile finden
-const glatt=t=>t.toLowerCase().replace(/\s+/g,''),suche=(o,s)=>{s=glatt(s);return!s||(/^(m|ngc)\d+$/.test(s)?[o.id,o.name].some(x=>new RegExp(s+'(?!\\d)').test(glatt(x))):glatt(o.name+' '+o.id+' '+o.art).includes(s))};
+// „M 42“, „Messier 42“, „ngc869“, andere Namen und Namensteile finden. Ein heller Stern führt zu seinem Sternbild.
+const andere={...AUCH};for(const[n,ra,dec]of STERNNAMEN){const c=A.Constellation(ra/15,dec).symbol;andere[c]=(andere[c]?andere[c]+', ':'')+n}
+const glatt=t=>t.toLowerCase().replace(/[\s-]+/g,''),suche=(o,s)=>{s=glatt(s).replace(/^messier(?=\d)/,'m');const auch=andere[o.id]||'';return!s||(/^(m|ngc)\d+$/.test(s)?[o.id,o.name,auch].some(x=>new RegExp(s+'(?!\\d)').test(glatt(x))):glatt(o.name+' '+o.id+' '+o.art+' '+auch).includes(s))};
 function zeigeSuche(){const s=$('qText').value,l=ALLE.filter(o=>suche(o,s)).map(o=>({o,r:liste.find(x=>x.o.id===o.id)})).sort((a,b)=>!!b.r-!!a.r||(b.r?.punkte||0)-(a.r?.punkte||0));
  $('qListe').innerHTML=l.slice(0,s.trim()?40:12).map(({o,r})=>`<button type="button" class="treffer" data-info="${o.id}" data-n="${z.n}"><span><b>${esc(o.name)}</b><small>${esc(o.art)}</small></span><small>${r?'beste Zeit '+uhr(r.best.t)+' Uhr':(z.n?'in dieser Nacht':'heute')+' nicht zu sehen'}</small></button>`).join('')||'<p>Dazu gibt es in der App kein Objekt.</p>'}
 $('sucheAuf').onclick=()=>{$('qText').value='';zeigeSuche();$('suchfeld').showModal();$('suchfeld').querySelector('.rolle').scrollTop=0;$('qText').focus()};$('qText').oninput=zeigeSuche;$('qZu').onclick=()=>$('suchfeld').close();
@@ -232,7 +237,7 @@ function zeigeHighlights(){const l=highlights(30),n0=mittag(0),nr=t=>Math.max(0,
  const verdeckt=e=>/wahrscheinlich verdeckt/.test(e.text),zu=l.filter(verdeckt).length;
  $('highlights').innerHTML=[['In den nächsten 7 Tagen',e=>!verdeckt(e)&&e.t<grenze],['Danach',e=>!verdeckt(e)&&e.t>=grenze]].map(([t,f])=>{const x=l.map((e,i)=>f(e)?ev(e,i):'').join('');return x?`<h2>${t}</h2><div class="evs">${x}</div>`:''}).join('')+(zu?`<details class="verdeckt"><summary><b>An deinem Ort verdeckt</b><span class="r">${zu===1?'1 Termin':zu+' Termine'}</span></summary><div class="evs">${l.map((e,i)=>verdeckt(e)?ev(e,i):'').join('')}</div></details>`:'');
  $('highlights').onclick=x=>{const b=x.target.closest('[data-i]');if(!b)return;const e=l[b.dataset.i];z.wahl=null;if(e.az!=null){z.az=e.az;z.hoehe=Math.max(passend(e.az),Math.min(80,e.alt))}setzeNacht(e.n??nr(e.t),e.ohneZeit?undefined:e.t);e.az!=null?zumHimmel():ansicht('heute','oben')};
- $('spaeter').className='evs';$('spaeter').innerHTML=spaeter(30).map(e=>`<div class="ev"><span class="d">${teile(e.t,{day:'numeric',month:'short',year:'numeric'})}${e.zeit?'<br>'+uhr(e.t)+' Uhr':''}</span><span><b>${esc(e.titel)}</b><small>${esc(e.text)}</small></span></div>`).join('')}
+ $('spaeter').className='evs';$('spaeter').innerHTML=spaeter().map(e=>`<div class="ev"><span class="d">${teile(e.t,{day:'numeric',month:'short',year:'numeric'})}${e.zeit?'<br>'+uhr(e.t)+' Uhr':''}</span><span><b>${esc(e.titel)}</b><small>${esc(e.text)}</small></span></div>`).join('')}
 
 // ---- Horizont ----
 const HOEHENTEXT='Eine Faust am ausgestreckten Arm sind etwa 10°. Alles unterhalb dieser Höhe blendet die App aus.';
@@ -246,7 +251,7 @@ function regler(){rundbild();const d=entwurf||umriss,an=!!entwurf,lampen=[['','n
  $('hoehenInfo').textContent=umriss.geschaetzt?'Diese Höhen sind nur geschätzt. Miss sie bitte nach: Eine Faust am ausgestreckten Arm sind etwa 10°.':HOEHENTEXT;
  $('hoehenAendern').hidden=an;$('hoehenLeiste').hidden=!an;$('regler').classList.toggle('fest',!an);
  $('regler').innerHTML=RICHTUNG_LANG.map((r,i)=>an?`<label for="h${i}"><span>${r}</span><input type="range" id="h${i}" min="0" max="70" step="1" value="${+d.h[i]}"><output>${+d.h[i]}°</output></label>`:`<div><span>${r}</span><strong>${+d.h[i]}°</strong></div>`).join('');
- const name=lampen.find(x=>x[0]!==''&&Math.abs(x[0]-d.lampe)<1);$('lampe').innerHTML=lampen.map(x=>`<option value="${x[0]}">${x[1]}</option>`).join('');$('lampe').value=d.lampe??'';$('lampeWahl').hidden=!an;$('lampeFest').hidden=an;$('lampeFest').textContent=d.lampe==null?'Nicht angegeben':name?name[1]:richtung(d.lampe)}
+ const name=lampen.find(x=>x[0]!==''&&Math.abs(x[0]-d.lampe)<1);$('lampe').innerHTML=lampen.map(x=>`<option value="${x[0]}">${x[1]}</option>`).join('');$('lampe').value=d.lampe==null?'':name?name[0]:Math.round(d.lampe/45)%8*45;$('lampeWahl').hidden=!an;$('lampeFest').hidden=an;$('lampeFest').textContent=d.lampe==null?'Nicht angegeben':name?name[1]:richtung(d.lampe)}
 $('hoehenAendern').onclick=()=>{entwurf=structuredClone(umriss);$('gespeichert').textContent='';regler()};
 $('hoehenAbbrechen').onclick=()=>{entwurf=null;regler();$('gespeichert').textContent='Nichts geändert.'};
 $('hoehenSpeichern').onclick=()=>{const dies={...orte[platz.id],...entwurf,geschaetzt:false};entwurf=null;orte[platz.id]=dies;const ok=merken.setz('orte',orte);setzePlatz(dies);regler();alles();$('gespeichert').textContent=ok?'Gespeichert.':'Das Speichern hat nicht geklappt. Die Werte gelten nur, bis du die App schließt.'};

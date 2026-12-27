@@ -1,5 +1,15 @@
 # Änderungen am Sternenentdecker
 
+## Version 1.15.1
+27. Dezember 2026, Fehler behoben
+
+- Behoben: Sonnen- und Mondfinsternisse verschwanden in den letzten 30 Tagen vor dem Termin aus „Termine“. Jetzt bleiben sie stehen.
+- Behoben: Bei M36 und M38 führten Aufsuchkarte und Pfeil auf die leere Stelle dazwischen. Jetzt geht es zu M36.
+- Behoben: Mehr als 60 Favoriten gingen beim nächsten Öffnen teilweise verloren.
+- Behoben: Die Suche findet jetzt auch „Messier 13“, „Großer Wagen“, „NGC 884“ und helle Sterne wie Sirius.
+- Geändert: Der Überblick sagt dir, bis wann oder ab wann es trotz Mond dunkel und mondlos ist.
+- Behoben: Kleinere Texte beim Eulennebel, Hantelnebel und Kleinen Hantelnebel, beim Blick zum Zenit und bei der Auswahl der Lampe.
+
 ## Version 1.15
 27. Dezember 2026, Besucherzähler
 

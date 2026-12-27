@@ -34,7 +34,7 @@ const OBJEKTE=[
  {id:'NGC869',name:'Doppelhaufen im Perseus',art:'Zwei Sternhaufen',kat:'haufen',ra:35.1,dec:57.13,mag:3.8,gr:'je 30′',licht:0,reiz:10,v:'klein',t:'Zwei funkelnde Haufen, deren Kerne mit dem {klein} gerade zusammen ins Bild passen, dazwischen einzelne orange Sterne. Im Teleskop einer der schönsten Anblicke überhaupt.'},
  {id:'M35',name:'M35',art:'Offener Sternhaufen',kat:'haufen',ra:92.22,dec:24.33,mag:5.1,gr:'28′',licht:1,reiz:8,v:'klein',t:'Reicher Haufen am Fuß der Zwillinge. Bei dunklem Himmel steht der blasse NGC 2158 direkt daneben.'},
  {id:'M37',name:'M37',art:'Offener Sternhaufen',kat:'haufen',ra:88.1,dec:32.55,mag:5.6,gr:'24′',licht:1,reiz:8,v:'mittel',t:'Der dichteste der drei Haufen im Fuhrmann, wie feiner Sternenstaub mit einem orangen Stern in der Mitte.'},
- {id:'M36',name:'M36 und M38',art:'Zwei Sternhaufen',kat:'haufen',ra:83.1,dec:35,mag:6,gr:'12′ und 21′',licht:1,reiz:7,v:'klein',t:'Zwei Haufen im Fuhrmann, gut 2° voneinander entfernt. Von einem zum anderen ist es nur ein kleiner Schubs.'},
+ {id:'M36',name:'M36 und M38',art:'Zwei Sternhaufen',kat:'haufen',ra:84.08,dec:34.14,mag:6,gr:'12′ und 21′',licht:1,reiz:7,v:'klein',t:'Zwei Haufen im Fuhrmann, gut 2° voneinander entfernt. Die Karten führen zu M36. Von dort ist es nur ein kleiner Schubs zu M38, grob in Richtung Kapella.'},
  {id:'M44',name:'Praesepe (Krippe)',art:'Offener Sternhaufen',kat:'haufen',ra:130.09,dec:19.67,mag:3.1,gr:'95′',licht:0,reiz:7,v:'klein',t:'Großer, lockerer Haufen im Krebs, am schönsten bei geringster Vergrößerung oder im Sucher.'},
  {id:'M67',name:'M67',art:'Offener Sternhaufen',kat:'haufen',ra:132.83,dec:11.81,mag:6.9,gr:'30′',licht:1,reiz:6,v:'mittel',t:'Einer der ältesten offenen Haufen, etwa vier Milliarden Jahre alt.'},
  {id:'M41',name:'M41',art:'Offener Sternhaufen',kat:'haufen',ra:101.5,dec:-20.75,mag:4.5,gr:'38′',licht:0,reiz:7,v:'klein',t:'Einfach zu finden: 4° unter Sirius.'},
@@ -145,6 +145,9 @@ const OBJEKTE=[
  {id:'M79',name:'M79',art:'Kugelsternhaufen',kat:'haufen',ra:81.04,dec:-24.52,mag:7.7,gr:'9′',licht:1,reiz:5,v:'hoch',t:'Kleiner, dichter Ball unter dem Orion im Hasen. Einer der wenigen Kugelhaufen am Winterhimmel, aber sehr tief.'},
  {id:'M40',name:'M40',art:'Doppelstern',kat:'haufen',ra:185.6,dec:58.08,mag:8.4,gr:'52″ Abstand',licht:0,reiz:2,v:'mittel',t:'Zwei schwache Sterne nahe dem Kastenstern Megrez. Unscheinbar, aber ein echtes Messier-Objekt.'}
 ];
+// Weitere Namen für die Suche. Die hellen Sterne kommen in app.js dazu und führen zu ihrem Sternbild.
+const AUCH={UMa:'Großer Wagen',UMi:'Kleiner Wagen',Cas:'Himmels-W',Cyg:'Kreuz des Nordens',Peg:'Herbstviereck',Sgr:'Teekanne',Tau:'Hyaden',M45:'Siebengestirn',Polarstern:'Polaris Nordstern',M31:'Andromedanebel, NGC 224',M42:'NGC 1976, Trapez',
+ M44:'Bienenkorb',M65:'NGC 3628',M87:'Virgo A',M102:'NGC 5866',NGC869:'NGC 884, h und chi Persei',Mizar:'Reiterlein',Cr399:'Collinder 399',EpsLyr:'Doppel-Doppelstern'};
 // Lohnende Sternbilder: Kürzel -> [Reiz, Text]
 const BILDER={
  Ori:[10,'Drei Gürtelsterne in einer Reihe, oben links das rötliche Beteigeuze, unten rechts das blauweiße Rigel. Unter dem Gürtel hängt der Orionnebel.'],
