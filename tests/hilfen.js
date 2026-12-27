@@ -78,4 +78,4 @@ const test = basis.extend({
   },
 });
 
-module.exports = { test, expect, ORT, MIT_ORT, WETTER, VOR };
+module.exports = { test, expect, ORT, MIT_ORT, WETTER, VOR, graubild };

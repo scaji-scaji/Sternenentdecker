@@ -1,5 +1,10 @@
 # Änderungen am Sternenentdecker
 
+## Version 1.16.1
+27. Dezember 2026, Fotos wieder aufnehmen
+
+- Behoben: Beim Einrichten eines Ortes boten manche Android-Handys nur die Galerie an. „Foto aufnehmen“ öffnet jetzt direkt die Kamera, „Foto auswählen“ die Galerie.
+
 ## Version 1.16
 27. Dezember 2026, Kurze oder ausführliche Infos
 
