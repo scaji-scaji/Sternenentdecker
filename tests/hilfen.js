@@ -25,6 +25,11 @@ function brightSky(jetzt, w) {
   const start = Math.floor(jetzt / 864e5) * 864e5 - 864e5;
   return { weather: Array.from({ length: 10 * 24 }, (_, i) => ({ timestamp: new Date(start + i * STUNDE).toISOString(), cloud_cover: w.gesamt, temperature: w.temp, dew_point: w.tau, wind_gust_speed: w.boe })) };
 }
+// Fleckenliste der NOAA: zwei Gruppen von gestern, eine ohne Flecken und eine ältere
+function flecken(jetzt) {
+  const tag = n => new Date(jetzt - n * 864e5).toISOString().slice(0, 10), g = (n, region, latitude, longitude, area, number_spots) => ({ observed_date: tag(n), region, latitude, longitude, area, number_spots });
+  return [g(1, 4597, -9, 24, 90, 3), g(1, 4598, 17, 4, 20, 4), g(1, 4596, 4, -32, null, null), g(2, 4590, 5, 10, 300, 9)];
+}
 // Einfarbig graues Bild für die Wolkenkarte
 function graubild(b, h, wert) {
   const teil = (typ, daten) => { const k = Buffer.concat([Buffer.from(typ), daten]), l = Buffer.alloc(4), c = Buffer.alloc(4); l.writeUInt32BE(daten.length); c.writeUInt32BE(zlib.crc32(k)); return Buffer.concat([l, k, c]); };
@@ -44,6 +49,8 @@ const test = basis.extend({
       const url = route.request().url(), { host, pathname } = new URL(url); welt.abfragen.push(url);
       if (host === 'api.open-meteo.com') return welt.dienste === 'da' ? route.fulfill({ json: openMeteo(url, welt.jetzt, welt.wetter) }) : route.fulfill({ status: 429, body: '' });
       if (host === 'api.brightsky.dev') return welt.dienste !== 'weg' ? route.fulfill({ json: brightSky(welt.jetzt, welt.wetter) }) : route.fulfill({ status: 503, body: '' });
+      if (host === 'sdo.gsfc.nasa.gov') return welt.dienste === 'da' ? route.fulfill({ body: graubild(64, 64, 200), contentType: 'image/png' }) : route.fulfill({ status: 503, body: '' });
+      if (host === 'services.swpc.noaa.gov') return welt.dienste === 'da' ? route.fulfill({ json: welt.flecken ?? flecken(welt.jetzt), headers: { 'access-control-allow-origin': '*' } }) : route.fulfill({ status: 503, body: '' });
       if (host === 'raw.githubusercontent.com') {
         if (!welt.wolkenbilder) return route.fulfill({ status: 404, body: '' });
         if (pathname.endsWith('stand.json')) {

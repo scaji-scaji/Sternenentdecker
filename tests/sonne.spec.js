@@ -47,7 +47,7 @@ test('Abends geht es um morgen, früh um 7 um heute, und ein anderer Tag lässt 
   await page.locator('#tagWahl [data-d="3"]').click();
   await expect(h1).toContainText('24. Juni Sonne von');
   await expect(page.locator('#tagWahl [data-d="3"]')).toHaveAttribute('aria-pressed', 'true');
-  await page.locator('#tagHeute [data-info=Sun]').click();
+  await page.locator('#tagUnten [data-info=Sun]').click();
   await expect(page.locator('#infoInhalt')).toContainText('24. Juni von');
 });
 
@@ -91,7 +91,7 @@ test('Am Tag zeigt jeder Bereich nur die Sonne, gut lesbar und ohne Überbreite'
   };
   await pruefe('heute');
   for (const x of ['#liste', '#naechte', '#sucheAuf']) await expect(page.locator(x), x).toBeHidden();
-  await expect(page.locator('#tagHeute')).toContainText('Deck den Sucher ab');
+  await expect(page.locator('#tagUnten')).toContainText('Deck den Sucher ab');
   await app.bereich('himmel'); await pruefe('himmel');
   for (const x of ['#folgen', '#teleskopAuf']) await expect(page.locator(x), x).toBeHidden();
   await expect(page.locator('#blick')).toContainText('Sonne: Süd');
@@ -185,7 +185,7 @@ test('Wolken zählen nur, solange die Sonne frei steht', async ({ app, page }) =
   // Nachts dicht, von 6 bis 18 Uhr UTC klar
   await app.oeffne({ jetzt: '2027-03-20T05:00Z', daten: TAG, wetter: { ...WETTER, gesamt: i => i % 24 >= 6 && i % 24 <= 18 ? 10 : 100 } });
   await expect(page.locator('#tagHeute .kacheln')).toContainText('10 %');
-  await expect(page.locator('#tagHeute')).toContainText('Schau nie ohne Sonnenfilter');
+  await expect(page.locator('#tagUnten')).toContainText('Schau nie ohne Sonnenfilter');
   expect(await page.locator('#tagHeute').innerText()).not.toMatch(KAPUTT);
 });
 
@@ -200,7 +200,7 @@ test('Ohne Sonnenfilter gibt es Warnung und kein Okular, mit Filter die Anleitun
   const text = page.locator('#infoInhalt');
   // Andere Filter zählen nicht
   await app.oeffne({ jetzt: '2027-06-21T10:00Z', daten: { ...TAG, infos: 'lang', ausruestung: { ...GERAET, filter: [{ id: 'g', art: 'grau', farbe: null }] } } });
-  await page.locator('#tagHeute [data-info=Sun]').click();
+  await page.locator('#tagUnten [data-info=Sun]').click();
   await expect(text).toContainText('Nur mit Sonnenfilter');
   await expect(text).not.toContainText('-mm-');
   await expect(text).not.toContainText('Das nimmst du dazu');
@@ -291,8 +291,91 @@ test('Eine Sonnenfinsternis bleibt am Tag selbst stehen, bis sie vorbei ist', as
 test('Die Tagansicht ist sofort da, auch wenn die Wolken noch gespeichert sind und nichts nachgeladen wird', async ({ app, page }) => {
   await app.oeffne({ jetzt: '2027-06-21T10:00Z', daten: TAG });
   await expect(page.locator('#tagHeute .kacheln')).toContainText('30 %');
-  const vorher = app.welt.abfragen.length;
+  // Bild und Fleckenliste der Sonne lädt die App bei jedem Öffnen, das Wetter nicht
+  const wetter = () => app.welt.abfragen.filter(u => !/nasa|noaa/.test(u)).length, vorher = wetter();
   await page.reload();
   await expect(page.locator('#tagHeute .kacheln')).toContainText('30 %');
-  expect(app.welt.abfragen.length).toBe(vorher);
+  expect(wetter()).toBe(vorher);
+});
+
+const LUNT = { id: 's1', name: '', art: 'ha', d: 40, f: 400 };
+
+test('Ein Sonnenteleskop lässt sich eintragen und zählt nur in der Tagansicht', async ({ app, page }) => {
+  await app.oeffne({ jetzt: '2027-06-21T10:00Z', daten: { ...TAG, infos: 'lang', ausruestung: GERAET } });
+  await expect(page.locator('#tagUnten')).not.toContainText('Vor jedem Blick');
+  await page.locator('#tagUnten [data-teleskopneu]').click();
+  await expect(page.locator('#gInhalt [data-w=ha]')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#gSpeichern').click();
+  await expect(page.locator('#gFehler')).toContainText('Öffnung');
+  await page.locator('#g_name').fill('Mein H-Alpha');
+  await page.locator('#g_d').fill('40'); await page.locator('#g_f').fill('400');
+  await page.locator('#gSpeichern').click();
+  await expect(page.locator('#geraete')).toContainText('H-Alpha, 40 mm Öffnung, 400 mm Brennweite');
+  // Für die Nacht rechnet die App weiter mit dem anderen Teleskop
+  expect(await page.evaluate(() => [teleskopName(), OKULAR.klein[0]])).toEqual(['8-Zoll-Dobson', 48]);
+  await page.reload();
+  await app.bereich('heute');
+  await expect(page.locator('#tagUnten')).toContainText('Blockfilter');
+  await page.locator('#tagUnten [data-info=Sun]').click();
+  const text = page.locator('#infoInhalt');
+  await expect(text).toContainText('Das siehst du: Mein H-Alpha');
+  await expect(text).toContainText('Protuberanzen');
+  await expect(text).toContainText('25-mm-Plössl (16×) für die ganze Sonne, 10-mm-Plössl (40×) für Protuberanzen');
+  await expect(text).toContainText('fest eingebaut');
+  await expect(text).not.toContainText('Deck den Sucher ab');
+  expect(await text.innerText()).not.toMatch(KAPUTT);
+});
+
+test('Mit Filter und Sonnenteleskop wählt man, womit man beobachtet', async ({ app, page }) => {
+  await app.oeffne({ jetzt: '2027-06-21T10:00Z', daten: { ...TAG, ausruestung: { ...MIT_FILTER.ausruestung, sonnenteleskope: [LUNT, { ...LUNT, id: 's2', name: 'K', art: 'kalzium' }] } } });
+  const womit = page.locator('#tagUnten [data-womit]');
+  await expect(womit).toHaveText(['8-Zoll-Dobson mit Filter', 'Sonnenteleskop 40 mm', 'K']);
+  await womit.nth(0).click();
+  await expect(page.locator('#tagUnten')).toContainText('Deck den Sucher ab');
+  await app.infobox('Sun');
+  await expect(page.locator('#infoInhalt')).toContainText('25-mm-Plössl (48×)');
+  await page.locator('#infoInhalt [data-womit=s1]').click();
+  await expect(page.locator('#infoInhalt')).toContainText('Filamente');
+  await page.locator('#infoInhalt [data-womit=s2]').click();
+  await expect(page.locator('#infoInhalt')).toContainText('violette Scheibe');
+  await expect(page.locator('#infoInhalt figure')).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('#tagUnten [data-womit=s2]')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('Sonnenflecken: Bild, Zählung und Lage der Gruppen', async ({ app, page }) => {
+  await app.oeffne({ jetzt: '2026-12-27T21:05Z', daten: TAG, flecken: [
+    { observed_date: '2026-12-27', region: 4597, latitude: -9, longitude: 24, area: 90, number_spots: 3 },
+    { observed_date: '2026-12-27', region: 4600, latitude: 6, longitude: 58, area: 60, number_spots: 1 },
+    { observed_date: '2026-12-27', region: 4594, latitude: 13, longitude: -75, area: null, number_spots: null },
+    { observed_date: '2026-12-26', region: 4590, latitude: 0, longitude: 0, area: 500, number_spots: 20 }] });
+  await expect(page.locator('#fleckenText')).toHaveText('2 Fleckengruppen mit zusammen 4 Flecken, gezählt am 27. Dezember. Die größte ist Nummer 4597, ihre Flecken sind zusammen so groß wie etwa 2 Erdscheiben.');
+  await expect(page.locator('#sonnenbild')).toBeVisible();
+  // Lage im echten Bild vom 27.12.2026, 20:30 UTC, ausgemessen (1024 Punkte breit)
+  const k = await page.locator('#fleckenMarken circle').evaluateAll(l => l.map(c => [+c.getAttribute('cx'), +c.getAttribute('cy')]));
+  for (const [i, [x, y]] of [[296, 572], [94, 447]].entries()) expect(Math.hypot(k[i][0] - x, k[i][1] - y)).toBeLessThan(20);
+  await page.locator('#markenAn').click();
+  await expect(page.locator('#fleckenMarken circle')).toHaveCount(0);
+  await app.infobox('Sun');
+  await expect(page.locator('#infoInhalt')).toContainText('2 Fleckengruppen');
+  // Weder Lage noch Ort gehen an NASA oder NOAA, und das Bild wird nicht dauernd neu geladen
+  const nasa = () => app.welt.abfragen.filter(u => /nasa|noaa/.test(u));
+  expect(nasa()).toHaveLength(2);
+  expect(nasa().join()).not.toMatch(/[?&](lat|lon)/);
+  await page.evaluate(() => document.querySelector('#infobox').close());
+  await app.bereich('planen'); await app.bereich('heute');
+  expect(nasa()).toHaveLength(2);
+});
+
+test('Sonnenflecken: ohne Flecken, ohne Netz und in der Nacht', async ({ app, page }) => {
+  await app.oeffne({ jetzt: '2027-06-21T10:00Z', daten: TAG, flecken: [{ observed_date: '2027-06-10', region: 1, latitude: 0, longitude: 0, area: 5, number_spots: 1 }] });
+  await expect(page.locator('#fleckenText')).toContainText('keine Fleckengruppen');
+  await expect(page.locator('#markenAn')).toBeHidden();
+  await app.oeffne({ daten: TAG, dienste: 'weg' });
+  await expect(page.locator('#fleckenText')).toHaveText('Das Bild ist gerade nicht erreichbar. Die Fleckenliste ist gerade nicht erreichbar.');
+  await expect(page.locator('#fleckenBild')).toBeHidden();
+  app.welt.abfragen.length = 0;
+  await app.oeffne({ daten: MIT_ORT, dienste: 'da' });
+  await expect(page.locator('#flecken')).toBeHidden();
+  expect(app.welt.abfragen.filter(u => /nasa|noaa/.test(u))).toEqual([]);
 });
