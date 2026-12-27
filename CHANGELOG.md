@@ -5,6 +5,7 @@
 
 - Geändert: „Planen“ beginnt mit deinen Zielen, je eine Zeile mit der besten Nacht. Tippst du darauf, siehst du weitere Nächte. Neue Ziele suchst du auf einer eigenen Seite aus.
 - Geändert: Im „Abendplan“ wählst du oben die Nacht und siehst gleich den Ablauf. Die große Tabelle steht jetzt unter „Alle Nächte vergleichen“.
+- Neu: Im „Abendplan“ stellst du mit einem Balken ein, von wann bis wann du beobachten möchtest. Die ganze Planung richtet sich danach.
 - Geändert: „Heute“ zeigt Wolken, Dunkelheit und Mond in drei Kacheln. Die Zielliste ist kürzer, die beste Zeit steht vorne.
 - Geändert: „Termine“ sammelt die Mondphasen oben. Einzelheiten zu einem Termin öffnen sich beim Antippen.
 - Geändert: Aus „Favorit“ wird „Merken“. Gemerktes findest du unter „Planen“ bei „Meine Ziele“.

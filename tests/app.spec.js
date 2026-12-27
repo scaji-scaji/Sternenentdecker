@@ -307,7 +307,7 @@ test.describe('Planen', () => {
     }
     await page.locator('#vergleich summary').click();
     await page.locator('#tafel [data-z="1"]').first().click();
-    await expect(page.locator('#ablauf h2')).toHaveText('Dienstag, 29. Dezember');
+    await expect(page.locator('#nachtName')).toHaveText('Dienstag, 29. Dezember');
     await heil(page.locator('#planAbend'));
     await page.locator('#ablauf .stelle').first().click();
     await expect(page.locator('#vHimmel')).toBeVisible();
@@ -317,6 +317,81 @@ test.describe('Planen', () => {
     await expect(ziele).toHaveCount(2);
     await page.locator('#toast button').click();
     await expect(ziele).toHaveCount(3);
+  });
+
+  test('Zeitraum: Balken begrenzt die ganze Planung, „Heute“ bleibt', async ({ app, page }) => {
+    const plan = { ids: ['M42', 'M31', 'M45', 'Jupiter'], tage: 7 }, von = page.locator('#zVon'), bis = page.locator('#zBis'), text = page.locator('#zText');
+    await app.oeffne({ daten: { ...MIT_ORT, plan } });
+    const heute = await page.locator('#liste').innerText();
+    await app.bereich('planen');
+    await expect(page.locator('#zielZeit')).toContainText('ab der Dämmerung bis 01:00');
+    await page.locator('#zielZeit button').click();
+    await page.locator('#planNaechte [data-n="1"]').click();
+    // Frühestens, wenn die Sonne 6° unter dem Horizont steht
+    const sonne = await page.evaluate(() => { const N = nacht(1), t = N.mt + document.getElementById('zVon').min * 6e4; return [t, t - 6e5].map(x => N.s.find(s => s.t === x).sonne); });
+    expect(sonne[0]).toBeLessThan(-6);
+    expect(sonne[1]).toBeGreaterThanOrEqual(-6);
+    // 20:00 bis 22:30, in Minuten nach 12 Uhr mittags
+    await von.fill('480');
+    await bis.fill('630');
+    await expect(text).toHaveText('20:00 bis 22:30');
+    const minuten = t => { const [h, m] = t.split(':').map(Number); return (h + 12) % 24 * 60 + m; };
+    const passt = async l => { const z = await l.allTextContents(); expect(z.length).toBeGreaterThan(0); for (const t of z) { expect(minuten(t), t).toBeGreaterThanOrEqual(480); expect(minuten(t), t).toBeLessThanOrEqual(630); } };
+    await passt(page.locator('#ablauf time'));
+    await page.locator('#tFav').click();
+    await expect(page.locator('#zielZeit')).toContainText('20:00 bis 22:30');
+    await passt(page.locator('#favoriten time'));
+    // Auch die Infobox rechnet von hier aus mit dem Zeitraum
+    await page.locator('#favoriten .ziel').nth(1).locator('summary').click();
+    await page.locator('#favoriten .ziel').nth(1).locator('[data-info]').click();
+    const beste = (await page.locator('#infoInhalt dl').last().innerText()).match(/(\d\d:\d\d) Uhr/)[1];
+    expect(minuten(beste)).toBeLessThanOrEqual(630);
+    expect(minuten(beste)).toBeGreaterThanOrEqual(480);
+    await page.locator('#infoZu').click();
+    await page.locator('#zielNeu').click();
+    await passt(page.locator('#empfehlung .r b'));
+    // Mindestens eine Stunde, bleibt gespeichert
+    await app.bereich('planen');
+    await page.locator('[data-teil=abend]').first().click();
+    await von.fill('620');
+    await expect(text).toHaveText('21:30 bis 22:30');
+    await page.reload();
+    await app.bereich('planen');
+    await expect(page.locator('#planTagebuch')).toBeHidden();
+    expect((await app.gespeichert('plan')).zeit).toEqual({ von: 570, bis: 630 });
+    // Ganz außen: ab der Dämmerung bis zum Morgen
+    await page.locator('#vPlanen .reiter [data-teil=abend]').click();
+    await von.fill(await von.getAttribute('min'));
+    await bis.fill(await bis.getAttribute('max'));
+    expect((await app.gespeichert('plan')).zeit).toEqual({ von: null, bis: null });
+    await app.bereich('heute');
+    expect(await page.locator('#liste').innerText()).toBe(heute);
+  });
+
+  test('Zeitraum am Winterabend passt sich im Sommer der Dämmerung an', async ({ app, page }) => {
+    await app.oeffne({ jetzt: '2027-06-20T19:30Z', daten: { ...MIT_ORT, plan: { ids: ['M13', 'M57'], tage: 7, zeit: { von: 360, bis: 540 } } } });
+    await app.bereich('planen');
+    await page.locator('#zielZeit button').click();
+    const [a, b] = (await page.locator('#zText').textContent()).split(' bis ');
+    expect(a > '22:00' && a < '23:00', a).toBe(true);
+    expect((+b.slice(0, 2) * 60 + +b.slice(3) - (+a.slice(0, 2) * 60 + +a.slice(3)) + 1440) % 1440).toBe(60);
+    await expect(page.locator('#ablauf .stelle').first()).toBeVisible();
+  });
+
+  test('Der Balken lässt sich mit dem Finger ziehen', async ({ app, page }) => {
+    await app.oeffne({ daten: { ...MIT_ORT, plan: { ids: ['M42'], tage: 7 } } });
+    await app.bereich('planen');
+    await page.locator('#zielZeit button').click();
+    const r = await page.locator('#zeitraum .schiene').boundingBox(), i = await page.locator('#zeitraum .schiene i').boundingBox(), y = r.y + 22;
+    const vorher = await page.locator('#zText').textContent();
+    await page.mouse.move(i.x, y); await page.mouse.down(); await page.mouse.move(i.x + 60, y, { steps: 5 }); await page.mouse.up();
+    const mitte = await page.locator('#zText').textContent();
+    expect(mitte.slice(0, 5)).not.toBe(vorher.slice(0, 5));
+    expect(mitte.slice(-5)).toBe('01:00');
+    await page.mouse.move(i.x + i.width, y); await page.mouse.down(); await page.mouse.move(i.x + i.width + 50, y, { steps: 5 }); await page.mouse.up();
+    const nachher = await page.locator('#zText').textContent();
+    expect(nachher.slice(0, 5)).toBe(mitte.slice(0, 5));
+    expect(nachher.slice(-5)).not.toBe('01:00');
   });
 
   test('Ziele hinzufügen: Art, Suche und der Weg zurück', async ({ app, page }) => {

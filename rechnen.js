@@ -57,14 +57,14 @@ function nacht(n){const mt=mittag(n);if(nachtSpeicher[mt])return nachtSpeicher[m
 
 // Zeitraum "abend" endet um 1 Uhr
 const ende=(N,fenster)=>fenster==='abend'?Math.min(N.bis,N.mt+13*STD):N.bis;
-// Wann ist ein Objekt an diesem Ort zu sehen, und wann am besten?
+// Wann ist ein Objekt an diesem Ort zu sehen, und wann am besten? fenster: 'abend', 'ganz' oder eine Funktion, die zu einer Nacht [Beginn, Ende] liefert
 function pruefe(o,N,fenster){
- const grenze=o.koerper?SONNE_MAX[o.koerper]:o.bild?-9:[-10,-13,-15][o.licht],schluss=ende(N,fenster),sicht=[],kurve=[],lage=[];let best=null,wert=-1;
+ const grenze=o.koerper?SONNE_MAX[o.koerper]:o.bild?-9:[-10,-13,-15][o.licht],[beginn,schluss]=typeof fenster==='function'?fenster(N):[0,ende(N,fenster)],sicht=[],kurve=[],lage=[];let best=null,wert=-1;
  // Planeten bewegen sich in einer Nacht kaum: zwischen Anfang und Ende interpolieren
  let a,b;if(o.koerper&&o.koerper!=='Moon'){a=koerper(o.koerper,N.von);b=koerper(o.koerper,N.bis)}
  N.s.forEach((x,i)=>{const f=i/(N.s.length-1),v=o.v3||(a?norm(a.map((q,k)=>q*(1-f)+b[k]*f)):x.mv),h=hor(x.m,v);
   const ok=x.sonne<grenze&&h[1]>horizont(h[0])+(o.bild?6:1);sicht.push(ok);if(ok)lage.push({t:x.t,az:h[0],alt:h[1]});
-  if(!ok||x.t>schluss)return;
+  if(!ok||x.t<beginn||x.t>schluss)return;
   const abst=winkel(v,x.mv),mond=o.koerper?0:Math.max(0,Math.sin(x.mond[1]*RAD))**.5*N.hell**1.5*(abst<20?1.2:1);
   const w=Math.min(1,.45+h[1]/90)*(1-Math.min(.95,mond*[.12,.5,.85][o.licht]))*(beiLampe(...h)?[.92,.75,.55][o.licht]:1)*(o.koerper?1:HIMMEL[platz.himmel]?.[o.licht]??1);
   kurve.push({t:x.t,w,az:h[0],alt:h[1],mond});if(w>wert){wert=w;best={t:x.t,az:h[0],alt:h[1],v,mond,abst,lampe:beiLampe(...h)}}});

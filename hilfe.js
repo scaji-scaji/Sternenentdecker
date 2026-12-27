@@ -26,6 +26,7 @@ const FRAGEN=[
  ['Kann ich mit dem Teleskop die Sonne anschauen?','Nein. Schau nie mit Teleskop, Sucher oder Fernglas in die Sonne, auch nicht kurz. Das kann dich sofort blind machen.']],
 ['Planen',
  ['Wie mache ich mir einen Abendplan?','Tippe unter „Planen“ auf „Ziele hinzufügen“ und suche dir aus, was du sehen möchtest. „Meine Ziele“ zeigt dir für jedes Ziel die beste Nacht, beim Antippen auch weitere. Unter „Abendplan“ tippst du auf eine Nacht und bekommst eine Reihenfolge mit Uhrzeiten.'],
+ ['Wie stelle ich ein, von wann bis wann ich beobachte?','Zieh unter „Abendplan“ am Balken: links der Beginn, rechts das Ende. Der Zeitraum gilt für alle Nächte und auch für „Meine Ziele“ und die Empfehlungen, aber nicht für „Heute“.','Der Balken beginnt, wenn die ersten hellen Sterne und Planeten zu sehen sind. Steht der linke Griff ganz links, richtet sich der Beginn in jeder Nacht nach der Dämmerung.'],
  ['Wie halte ich fest, was ich gesehen habe?','Öffne das Ziel und tippe auf „Gesehen“ oder „Notiz“. Alle Einträge stehen unter „Planen“ im Tagebuch, und deine letzte Notiz erscheint beim Planen direkt am Ziel.']],
 ['Einrichten und Daten',
  ['Kann ich mehr über ein Ziel lesen?','Ja. Wähle unter „Einrichten“ bei „Objektinfos“ die Stufe „Ausführlich“. Dann stehen bei jedem Ziel weitere Tipps zum Beobachten und mehr Hintergrund. Mit „Kurz“ siehst du nur das Wichtigste.'],
