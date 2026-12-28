@@ -20,12 +20,14 @@ const melde=t=>$('ortMeldung').textContent=t;
 function entferne(p){App.loescheOrt(p.id);for(const id of Object.values(p.fotos||{}))Fotos.weg(id)}
 // Bei einem verworfenen Entwurf nur Fotos löschen, die kein gespeicherter Ort benutzt
 function fotosWeg(d){const behalten=new Set(Object.values(App.orte()).flatMap(p=>Object.values(p.fotos||{})));for(const id of Object.values(d.fotos||{}))if(!behalten.has(id))Fotos.weg(id)}
-$('ortKnopf').onclick=()=>{App.ansicht('einrichten','oben');Geraete.bereich('orte')};
 $('ortNeu').onclick=()=>beginne({id:'ort-'+Date.now().toString(36),neu:true,name:'',lat:null,lon:null,ort:'',umgebung:null,himmel:null,behalten:true,h:Array(8).fill(15),selbst:Array(8).fill(false),auge:Array(8).fill(.5),lampe:null,notiz:'',fotos:{}},0);
 
 // Schneller Weg für unterwegs: nur die Lage wählen, alles andere wird angenommen. Ein nicht nachbearbeiteter Schnell-Ort wird dabei ersetzt.
-$('ortJetzt').onclick=()=>beginne({id:Object.values(App.orte()).find(p=>p.id.startsWith('jetzt-')&&p.bis&&p.geschaetzt&&!Object.keys(p.fotos).length&&!p.notiz)?.id||'jetzt-'+Date.now().toString(36),schnell:true,neu:true,name:'',lat:null,lon:null,ort:''},0);
-function nimmJetzt(d){const erst=e.erst,p=App.lesePlatz(e.id,{name:d.kurz||'Unterwegs',lat:+d.lat,lon:+d.lon,ort:d.name,umgebung:'feld',himmel:'dorf',h:Array(8).fill(10),lampe:null,notiz:'',fotos:{},geschaetzt:true,...(erst?{}:{bis:Date.now()+3*TAG})});if(!p)return;
+const schnellOrt=()=>Object.values(App.orte()).find(p=>p.id.startsWith('jetzt-')&&p.bis&&p.geschaetzt&&!Object.keys(p.fotos).length&&!p.notiz)?.id;
+const jetztId=()=>schnellOrt()||'jetzt-'+Date.now().toString(36);
+const angenommen=(id,d,tage)=>App.lesePlatz(id,{name:d.kurz||'Unterwegs',lat:+d.lat,lon:+d.lon,ort:d.name,umgebung:'feld',himmel:'dorf',h:Array(8).fill(10),lampe:null,notiz:'',fotos:{},geschaetzt:true,...(tage?{bis:Date.now()+tage*TAG}:{})});
+$('ortJetzt').onclick=()=>beginne({id:jetztId(),schnell:true,neu:true,name:'',lat:null,lon:null,ort:''},0);
+function nimmJetzt(d){const erst=e.erst,p=angenommen(e.id,d,erst?0:3);if(!p)return;
  dlg.close();const ok=App.speichereOrt(p);App.waehleOrt(p.id);zeige();App.rolle(0);
  melde('Die App rechnet jetzt '+(erst?'':'drei Tage lang ')+'für „'+p.name+'“ und nimmt ringsum fast freie Sicht an. Häuser und Bäume trägst du über „Bearbeiten“ ein.'+(ok?'':' Das Speichern hat nicht geklappt, der Ort gilt nur, bis du die App schließt.'));if(erst)Geraete.erststart()}
 // Beim allerersten Öffnen: nur die Lage wählen, der Rest ist erst einmal angenommen
@@ -81,14 +83,43 @@ async function suche(t){const ziel=$('eTreffer');if(!ziel)return;text=t;const q=
  if($('eTreffer')===ziel)ziel.innerHTML=l.slice(0,8).map(([,x])=>`<button type="button" class="treffer" data-lat="${x[2]}" data-lon="${x[3]}" data-name="${esc(x[0]+' '+x[1])}" data-kurz="${esc(x[1])}"><b>${esc(x[1])}</b><small>${esc(x[0])}${x[4]==='DE'?'':', '+{AT:'Österreich',CH:'Schweiz',LU:'Luxemburg'}[x[4]]}</small></button>`).join('')||'<p>Nichts gefunden. Probiere die Postleitzahl oder füge Koordinaten ein.</p>'}
 
 // Standort des Geräts. Der Name kommt vom nächsten Ort im Verzeichnis, falls einer in der Nähe liegt.
-const GPSFEHLER={1:'Der Standort ist für diese Seite gesperrt. Erlaube ihn in den Einstellungen des Browsers oder suche unten nach dem Ort.',2:'Dein Gerät findet den Standort gerade nicht. Ist die Ortung eingeschaltet? Du kannst auch unten nach dem Ort suchen.',3:'Die Ortung hat zu lange gedauert. Versuche es noch einmal oder suche unten nach dem Ort.'};
-async function gps(){const d=e,melde=t=>{const x=$('eGpsStand');if(x&&e===d)x.textContent=t},knopf=$('eGps');if(!navigator.geolocation)return melde(GPSFEHLER[2]);knopf.disabled=true;melde('Standort wird gesucht …');
- try{const{coords:c}=await new Promise((ja,nein)=>navigator.geolocation.getCurrentPosition(ja,nein,{enableHighAccuracy:true,timeout:20000,maximumAge:60000})),lat=+c.latitude.toFixed(3),lon=+c.longitude.toFixed(3);
-  if(!App.imRahmen(lat,lon)){melde('Dein Standort liegt außerhalb von Europa. Dafür rechnet die App nicht zuverlässig.');return}
-  let nah=null;try{for(const x of await ladeListe()){const w=Math.hypot(x[2]-lat,(x[3]-lon)*Math.cos(lat*RAD))*111;if(!nah||w<nah.w-.01||w<nah.w+.01&&x[1].length<nah.x[1].length)nah={w,x}}}catch{}
-  if(e!==d||!dlg.open||SCHRITTE[s]!=='wo')return;const name=nah&&nah.w<15?nah.x[1]:'';nimmLage({lat,lon,name:name?'Standort bei '+name:'Mein Standort',kurz:name||'Mein Standort'})}
- catch(x){melde(GPSFEHLER[x?.code]||GPSFEHLER[2])}finally{knopf.disabled=false}}
+// Fehlernummern wie beim Browser, 4 = außerhalb des Bereichs. Der zweite Text passt nur zur Suche in der Einrichtung.
+const GPSFEHLER={1:['Der Standort ist für diese Seite gesperrt. Erlaube ihn in den Einstellungen des Browsers.','Oder suche unten nach dem Ort.'],2:['Dein Gerät findet den Standort gerade nicht. Ist die Ortung eingeschaltet?','Du kannst auch unten nach dem Ort suchen.'],3:['Die Ortung hat zu lange gedauert. Versuche es noch einmal.','Oder suche unten nach dem Ort.'],4:['Dein Standort liegt außerhalb von Europa. Dafür rechnet die App nicht zuverlässig.','']};
+const gpsFehler=x=>GPSFEHLER[x?.code]||GPSFEHLER[2];
+const kmZwischen=(a,b)=>Math.hypot(a.lat-b.lat,(a.lon-b.lon)*Math.cos(b.lat*RAD))*111;
+async function ortung(){if(!navigator.geolocation)throw{code:2};
+ const{coords:c}=await new Promise((ja,nein)=>navigator.geolocation.getCurrentPosition(ja,nein,{enableHighAccuracy:true,timeout:20000,maximumAge:60000})),hier={lat:+c.latitude.toFixed(3),lon:+c.longitude.toFixed(3)};
+ if(!App.imRahmen(hier.lat,hier.lon))throw{code:4};
+ let nah=null;try{for(const x of await ladeListe()){const w=kmZwischen({lat:x[2],lon:x[3]},hier);if(!nah||w<nah.w-.01||w<nah.w+.01&&x[1].length<nah.x[1].length)nah={w,x}}}catch{}
+ const name=nah&&nah.w<15?nah.x[1]:'';return{...hier,name:name?'Standort bei '+name:'Mein Standort',kurz:name||'Mein Standort'}}
+async function gps(){const d=e,melde=t=>{const x=$('eGpsStand');if(x&&e===d)x.textContent=t},knopf=$('eGps');knopf.disabled=true;melde('Standort wird gesucht …');
+ try{const lage=await ortung();if(e!==d||!dlg.open||SCHRITTE[s]!=='wo')return;nimmLage(lage)}
+ catch(x){melde(gpsFehler(x).join(' ').trim())}finally{knopf.disabled=false}}
 function nimmLage(d){if(e.schnell){nimmJetzt(d);return}e.lat=+d.lat;e.lon=+d.lon;e.ort=d.name;if(!e.name||e.name===e.auto){e.name=e.auto=d.kurz||''}text='';sichern();male()}
+
+// ---- Schnellauswahl oben beim Ortsnamen ----
+const wahl=$('ortswahl');let suchlauf=0;
+const SYMBOL={ort:'<path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',gps:'<circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.5"/><path d="M12 2.5V6M12 18v3.5M2.5 12H6M18 12h3.5"/>',neu:'<path d="M12 5v14M5 12h14"/>'};
+const zeile=(attr,symbol,titel,klein)=>`<button type="button" ${attr}><svg viewBox="0 0 24 24" aria-hidden="true">${SYMBOL[symbol]}</svg><span><b>${esc(titel)}</b>${klein?`<small>${esc(klein)}</small>`:''}</span></button>`;
+function maleWahl(){const l=Object.values(App.orte());
+ $('oListe').innerHTML=(l.length?`<div class="punkte" role="group" aria-label="Gespeicherte Orte">${l.map(p=>zeile(`data-ort="${esc(p.id)}" aria-pressed="${p.id===platz.id}"`,'ort',p.name,p.bis?'nur bis '+datum(p.bis):'')).join('')}</div>`:'')
+  +`<div class="punkte">${zeile('id="oGps"','gps','Aktuellen Standort nutzen',l.length?'Gilt drei Tage, mit fast freier Sicht ringsum':'Mit fast freier Sicht ringsum')}${zeile('id="oNeu"','neu','Einen neuen Ort einrichten','')}</div>`}
+$('ortKnopf').onclick=()=>{maleWahl();$('oStand').textContent='';wahl.showModal();wahl.querySelector('.rolle').scrollTop=0};
+$('oZu').onclick=()=>wahl.close();
+wahl.addEventListener('close',()=>{suchlauf++});
+wahl.onclick=x=>{if(x.target===wahl){wahl.close();return}
+ const b=x.target.closest('#oListe button');if(!b)return;
+ if(b.dataset.ort){wahl.close();App.waehleOrt(b.dataset.ort);melde('')}
+ else if(b.id==='oGps')nutzeStandort(b);
+ // Eine angefangene Einrichtung nicht überschreiben, sie steht dort zum Fortsetzen in der Liste
+ else{wahl.close();App.ansicht('einrichten','oben');Geraete.bereich('orte');if(!merken.lies('entwurfOrt'))$('ortNeu').click()}};
+// Steht man an einem gespeicherten Ort, gilt dieser, denn dort sind die Hindernisse schon eingetragen
+async function nutzeStandort(knopf){const lauf=++suchlauf;knopf.disabled=true;$('oStand').textContent='Standort wird gesucht …';
+ try{const lage=await ortung();if(lauf!==suchlauf)return;
+  const l=Object.values(App.orte()),schnell=schnellOrt(),da=l.filter(p=>p.id!==schnell&&kmZwischen(p,lage)<.3).sort((a,b)=>kmZwischen(a,lage)-kmZwischen(b,lage))[0];
+  const p=da?(da.bis?{...da,bis:Math.max(da.bis,Date.now()+3*TAG)}:da):angenommen(l.length?jetztId():'ort-'+Date.now().toString(36),lage,l.length?3:0);
+  wahl.close();if(p!==da)App.speichereOrt(p);App.waehleOrt(p.id);melde('')}
+ catch(x){if(lauf===suchlauf)$('oStand').textContent=gpsFehler(x)[0]}finally{knopf.disabled=false}}
 
 // ---- Eine Himmelsrichtung ----
 // Zwei Knöpfe, weil Chrome ab Android 14 bei der Bildauswahl keine Kamera mehr anbietet. Erst capture öffnet sie.

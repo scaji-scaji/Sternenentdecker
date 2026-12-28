@@ -837,9 +837,135 @@ test('Einrichten: Übersicht zeigt den Stand, jede Seite öffnet sich, Zurück f
   await expect.poll(() => page.evaluate(() => history.state?.tiefe)).toBe(1);
   await page.evaluate(() => history.back());
   await expect(page.locator('#vHeute')).toBeVisible();
-  // Der Ortsname oben führt direkt zu den Orten
-  await page.locator('#ortKnopf').click();
-  await expect(page.locator('#b_orte')).toBeVisible();
+});
+
+test.describe('Ortsname oben', () => {
+  const ZWEI = { orte: { [ORT.id]: ORT, 'ort-zwei': { ...ORT, id: 'ort-zwei', name: 'Zweitgarten', lat: 48.14, lon: 11.58, h: Array(8).fill(25) } }, ort: ORT.id };
+  const hier = (page, latitude, longitude) => page.context().grantPermissions(['geolocation']).then(() => page.context().setGeolocation({ latitude, longitude }));
+  const orte = async app => Object.values(await app.gespeichert('orte'));
+
+  test('Gespeicherter Ort ist mit zwei Tipps gewählt, ohne den Bereich zu verlassen', async ({ app, page }) => {
+    await app.oeffne({ daten: ZWEI });
+    for (const a of ['heute', 'himmel', 'planen', 'termine']) {
+      await app.bereich(a);
+      const ziel = await page.locator('#ortName').textContent() === 'Testgarten' ? 'Zweitgarten' : 'Testgarten';
+      await page.locator('#ortKnopf').click();
+      await expect(page.locator('#oListe [aria-pressed=true]')).toHaveCount(1);
+      await expect(page.locator('#oListe [aria-pressed=true]')).not.toContainText(ziel);
+      await page.locator('#oListe button').filter({ hasText: ziel }).click();
+      await expect(page.locator('#ortswahl')).toBeHidden();
+      await expect(page.locator('#ortName')).toHaveText(ziel);
+      expect(await page.evaluate(() => App.aktuell())).toBe(a);
+    }
+    await page.reload();
+    await expect(page.locator('#ortName')).toHaveText('Testgarten');
+  });
+
+  test('Reihenfolge: Orte, aktueller Standort, neuer Ort. Zurück und ein Tipp daneben schließen die Auswahl', async ({ app, page }) => {
+    await app.oeffne({ daten: ZWEI });
+    await page.locator('#ortKnopf').click();
+    await expect(page.locator('#oListe b')).toHaveText(['Testgarten', 'Zweitgarten', 'Aktuellen Standort nutzen', 'Einen neuen Ort einrichten']);
+    // Das Fenster ist nur so hoch wie nötig, ein Haken steht allein am gewählten Ort
+    expect(await page.locator('#ortswahl').evaluate(d => d.getBoundingClientRect().bottom - d.querySelector('#oNeu').getBoundingClientRect().bottom)).toBeLessThan(60);
+    expect(await page.locator('#oListe [data-ort]').evaluateAll(l => l.map(b => getComputedStyle(b, '::after').content !== 'none'))).toEqual([true, false]);
+    await expect.poll(() => page.evaluate(() => history.state?.tiefe)).toBe(1);
+    await page.evaluate(() => history.back());
+    await expect(page.locator('#ortswahl')).toBeHidden();
+    await page.locator('#ortKnopf').click();
+    await page.mouse.click(200, 40);
+    await expect(page.locator('#ortswahl')).toBeHidden();
+    await expect(page.locator('#vHeute')).toBeVisible();
+    await expect(page.locator('#ortName')).toHaveText('Testgarten');
+  });
+
+  test('Aktueller Standort gilt drei Tage und ersetzt den vorigen', async ({ app, page }) => {
+    await app.oeffne();
+    for (const [lat, lon] of [[52.52, 13.4], [50.94, 6.96]]) {
+      // Nachgestellt statt über setGeolocation, weil der Browser eine echte Ortung eine Minute lang wiederverwendet
+      await page.evaluate(([latitude, longitude]) => { navigator.geolocation.getCurrentPosition = ja => ja({ coords: { latitude, longitude } }); }, [lat, lon]);
+      await page.locator('#ortKnopf').click();
+      await page.locator('#oGps').click();
+      await expect(page.locator('#ortswahl')).toBeHidden();
+      await expect(page.locator('#ortName')).not.toHaveText('Testgarten');
+      const l = await orte(app);
+      expect(l.length).toBe(2);
+      expect(l[1]).toMatchObject({ lat, lon });
+      expect(l[1].bis - app.welt.jetzt).toBeGreaterThan(2.9 * 864e5);
+    }
+    await expect(page.locator('#vHeute')).toBeVisible();
+  });
+
+  test('Am gespeicherten Ort nimmt der aktuelle Standort diesen Ort mit seinen Hindernissen', async ({ app, page }) => {
+    await app.oeffne({ daten: ZWEI });
+    await hier(page, 48.141, 11.581);
+    await page.locator('#ortKnopf').click();
+    await page.locator('#oGps').click();
+    await expect(page.locator('#ortName')).toHaveText('Zweitgarten');
+    expect((await orte(app)).length).toBe(2);
+  });
+
+  test('Ohne gespeicherten Ort bleibt der aktuelle Standort dauerhaft', async ({ app, page }) => {
+    await app.oeffne({ daten: {} });
+    await page.locator('#eZu').click();
+    await hier(page, 52.52, 13.4);
+    await page.locator('#ortKnopf').click();
+    await page.locator('#oGps').click();
+    await expect(page.locator('#ortswahl')).toBeHidden();
+    const l = await orte(app);
+    expect(l.length).toBe(1);
+    expect(l[0].bis).toBeUndefined();
+  });
+
+  test('Gesperrte Ortung wird erklärt, der Ort bleibt', async ({ app, page }) => {
+    await app.oeffne();
+    await page.evaluate(() => { navigator.geolocation.getCurrentPosition = (ja, nein) => nein({ code: 1 }); });
+    await page.locator('#ortKnopf').click();
+    await page.locator('#oGps').click();
+    await expect(page.locator('#oStand')).toContainText('gesperrt');
+    await expect(page.locator('#oGps')).toBeEnabled();
+    await expect(page.locator('#ortName')).toHaveText('Testgarten');
+  });
+
+  test('Wer die Auswahl während der Ortung schließt, behält seinen Ort', async ({ app, page }) => {
+    await app.oeffne();
+    await page.evaluate(() => { navigator.geolocation.getCurrentPosition = ja => { window.gefunden = () => ja({ coords: { latitude: 52.52, longitude: 13.4 } }); }; });
+    await page.locator('#ortKnopf').click();
+    await page.locator('#oGps').click();
+    await page.locator('#oZu').click();
+    await page.evaluate(async () => { window.gefunden(); await fetch('ortsliste.json').then(r => r.json()); });
+    await page.waitForTimeout(500);
+    await expect(page.locator('#ortName')).toHaveText('Testgarten');
+    expect((await orte(app)).length).toBe(1);
+  });
+
+  test('Erst „Einen neuen Ort einrichten“ führt zu „Einrichten“, eine angefangene Einrichtung bleibt erhalten', async ({ app, page }) => {
+    await app.oeffne();
+    await page.locator('#ortKnopf').click();
+    await page.locator('#oNeu').click();
+    await expect(page.locator('#eTitel')).toHaveText('Wo beobachtest du?');
+    await page.locator('#eSuche').fill('51.5, 10.2');
+    await page.locator('#eTreffer .treffer').click();
+    await page.locator('#eZu').click();
+    await expect(page.locator('#b_orte')).toBeVisible();
+    await app.bereich('heute');
+    await page.locator('#ortKnopf').click();
+    await page.locator('#oNeu').click();
+    await expect(page.locator('[data-weiter]')).toBeVisible();
+    await expect(page.locator('#einrichtung')).toBeHidden();
+    expect((await app.gespeichert('entwurfOrt')).lat).toBe(51.5);
+  });
+
+  test('Viele Orte und lange Namen passen auf kleine Handys', async ({ app, page }) => {
+    const viele = Object.fromEntries(Array.from({ length: 12 }, (_, i) => ['ort-' + i, { ...ORT, id: 'ort-' + i, name: 'Sehr langer Name für einen Garten Nummer ' + i }]));
+    await app.oeffne({ daten: { orte: viele, ort: 'ort-3' } });
+    await page.setViewportSize({ width: 320, height: 600 });
+    await page.locator('#ortKnopf').click();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    expect(await page.locator('#ortswahl .rolle').evaluate(r => r.scrollWidth - r.clientWidth)).toBeLessThanOrEqual(0);
+    await page.locator('#oNeu').scrollIntoViewIfNeeded();
+    await expect(page.locator('#oNeu')).toBeInViewport();
+    await expect(page.locator('#oZu')).toBeInViewport();
+  });
 });
 
 test('Kaputter Speicher legt die App nicht lahm', async ({ app, page }) => {

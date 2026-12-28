@@ -1,5 +1,12 @@
 # Änderungen am Sternenentdecker
 
+## Version 1.27
+28. Dezember 2026, Ort schnell wechseln
+
+- Neu: Tippst du oben auf den Ortsnamen, wählst du gleich zwischen deinen gespeicherten Orten und deinem aktuellen Standort. Du bleibst dabei in dem Bereich, in dem du gerade bist.
+- Neu: Stehst du an einem gespeicherten Ort, nimmt „Aktuellen Standort nutzen“ diesen Ort samt deinen Hindernissen.
+- Geändert: Nach „Einrichten“ kommst du von dort nur noch über „Einen neuen Ort einrichten“. Bearbeiten und löschen kannst du Orte weiter unter „Einrichten“ bei „Orte“.
+
 ## Version 1.26.1
 28. Dezember 2026, Wolken nach Höhe
 
