@@ -132,7 +132,8 @@ body>.kopf{position:sticky;top:0;z-index:4;background:var(--bg);padding-block:8p
 .folgt #himmelFeld{position:fixed;inset:0;z-index:7}.folgt #himmelFeld #karte{height:100%}.folgt #himmelFeld .band{display:none}.folgt body{overflow:hidden}.folgt #kartenInfo [data-beste]{display:none}.folgt #kartenInfo{top:max(8px,env(safe-area-inset-top))}
 #bLeiste{position:absolute;inset:auto 0 0;padding:34px 16px max(14px,env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--boden) 34px);text-align:center}#bLeiste[hidden]{display:none}#bLeiste .wahl{margin:10px 0 0;justify-content:center;flex-wrap:nowrap}#bLeiste button{padding:0 12px;font-size:15px;flex:0 1 auto}#bWeg{color:var(--akzent);font-weight:700}#bZiel{font-size:18px}#bOrt{color:var(--leise)}
 #bewegHilfe ol{padding-left:22px;margin:14px 0}#bewegHilfe li{margin-bottom:6px}#bewegHilfe .klein{margin-top:12px}
-#bLeiste .rotk,#bLeiste #bEnde{flex:none}
+#bLeiste .rotk,#bLeiste #bEnde{flex:none}#bLeiste.offen #bZustand{color:var(--akzent);font-size:18px;font-weight:700}
+#richtungHilfe dl{grid-template-columns:150px 1fr}#richtungHilfe ol{padding-left:22px}#richtungHilfe li{margin-bottom:10px}
 /* Erster Start, Hinweise, Sicherung */
 #speicherWarnung{padding-block:10px;background:var(--feld);color:var(--mond)}.gps{margin:14px 0 0}#eGpsStand:not(:empty){margin-top:8px}#erstListe{margin-top:14px}#erstListe .treffer:last-child{border-bottom:1px solid var(--linie)}#erstListe b{white-space:nowrap}#erstSpaeter{width:100%}
 #sicherungStand:not(:empty){margin-top:10px;color:var(--mond)}#b_geraete>#geraetBeispiel:not(:empty){margin:12px 0 14px;color:var(--mond)}

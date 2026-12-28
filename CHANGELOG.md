@@ -1,5 +1,13 @@
 # Änderungen am Sternenentdecker
 
+## Version 1.28
+28. Dezember 2026, Himmelsrichtung bei „Handy folgen“
+
+- Behoben: Hältst du das iPhone beim Start aufrecht, kennt es die Himmelsrichtung noch nicht. Die Karte nannte trotzdem eine, meist die falsche. Jetzt bittet sie dich zuerst, das Handy kurz flach und ruhig zu halten.
+- Behoben: Drehst du das iPhone beim Anheben, verfälscht das die Richtung nicht mehr.
+- Neu: „Richtung prüfen“ zeigt, was der Kompass meldet, und hilft dir, die Ursache zu finden.
+- Neu: Hast du die Karte mit dem Finger verstellt, steht das jetzt da, und du kannst sie zurücksetzen.
+
 ## Version 1.27
 28. Dezember 2026, Ort schnell wechseln
 
