@@ -1,5 +1,12 @@
 # Änderungen am Sternenentdecker
 
+## Version 1.23
+28. Dezember 2026, Wolken in Farbe
+
+- Geändert: Alle Wolkenbalken haben jetzt die Farben der Wolkenkarte. Gelb ist klar, je dunkler, desto dichter sind die Wolken.
+- Geändert: Mondlicht ist in den Balken jetzt silbergrau, damit du es nicht mit klarem Himmel verwechselst.
+- Neu: Unter „Wann bist du draußen?“ zeigt eine kleine Legende, welche Farbe klar und welche bewölkt bedeutet.
+
 ## Version 1.22
 28. Dezember 2026, „Heute“ neu gedacht
 

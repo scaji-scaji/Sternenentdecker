@@ -200,6 +200,34 @@ test.describe('Behoben in Version 1.20', () => {
     });
 });
 
+test.describe('Behoben in Version 1.23', () => {
+  const farben = (page, wo) => page.locator(wo).evaluateAll(l => l.map(i => getComputedStyle(i).backgroundColor));
+  const licht = f => f.match(/\d+/g).slice(0, 3).reduce((s, x) => s + +x, 0);
+  test('Wolkenbalken: hell ist klar, dunkel ist bewölkt, überall wie auf der Wolkenkarte', async ({ app, page }) => {
+    const bild = async (gesamt, rot) => {
+      await app.oeffne({ daten: { ...MIT_ORT, rot }, wetter: { ...WETTER, gesamt } });
+      const karte = await farben(page, '#wLegende i'), f = { mini: await farben(page, '#naechte button:first-child .mini i'), oben: await farben(page, '#nlBild .hoch i') };
+      expect(karte).toHaveLength(10);
+      for (const [k, l] of Object.entries(f)) { expect(l.length, k).toBeGreaterThan(3); expect(new Set(l), k).toEqual(new Set([karte[gesamt === 5 ? 0 : 9]])); }
+      expect((await page.locator('#verlauf .spur').filter({ hasText: 'Wolken' }).locator('i').evaluateAll(l => l.map(i => getComputedStyle(i).backgroundColor)))[0]).toBe(f.oben[0]);
+      return licht(f.oben[0]);
+    };
+    for (const rot of [false, true]) expect(await bild(5, rot)).toBeGreaterThan(await bild(95, rot));
+  });
+  test('Oben am Wolkenbalken steht, welche Farbe klar und welche bewölkt bedeutet', async ({ app, page }) => {
+    await app.oeffne();
+    const legende = page.locator('#nlLegende');
+    await expect(legende).toHaveText('klarbewölkt');
+    await expect(legende).toBeVisible();
+    await page.locator('#modus [data-modus=tag]').click();
+    await expect(page.locator('#tagHeute .wolkenlegende')).toBeVisible();
+    await page.locator('#modus [data-modus=nacht]').click();
+    // Ohne Vorhersage gibt es keinen Balken und keine Legende
+    await page.locator('#naechte button').nth(20).click();
+    await expect(legende).toBeHidden();
+  });
+});
+
 test.describe('Ohne Touchscreen', () => {
   test.use({ isMobile: false, hasTouch: false });
   test('gibt es nur „Foto auswählen“, denn die Kamera lässt sich dort nicht öffnen', async ({ app, page }) => {
