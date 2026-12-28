@@ -216,7 +216,7 @@ test.describe('Behoben in Version 1.23', () => {
   });
   test('Oben am Wolkenbalken steht, welche Farbe klar und welche bewölkt bedeutet', async ({ app, page }) => {
     await app.oeffne();
-    const legende = page.locator('#nlLegende');
+    const legende = page.locator('#nlWolken');
     await expect(legende).toHaveText('klarbewölkt');
     await expect(legende).toBeVisible();
     await page.locator('#modus [data-modus=tag]').click();
@@ -225,6 +225,22 @@ test.describe('Behoben in Version 1.23', () => {
     // Ohne Vorhersage gibt es keinen Balken und keine Legende
     await page.locator('#naechte button').nth(20).click();
     await expect(legende).toBeHidden();
+    await expect(page.locator('#nlLegende')).toContainText('Mond');
+  });
+});
+
+test.describe('Ergänzt in Version 1.23.1', () => {
+  test('Die Legende zum Mondbalken nutzt dessen Farben und passt mit den Wolken in eine Zeile', async ({ app, page }) => {
+    await app.oeffne();
+    const stil = wo => page.locator(wo).evaluateAll(l => l.map(i => { const s = getComputedStyle(i); return [s.backgroundColor, (+s.opacity).toFixed(2)].join(); }));
+    const mond = await stil('#nlBild .bahn:not(.hoch) i');
+    expect(mond).toContain((await stil('#nlMond'))[0]);
+    expect(mond.map(x => x.split(',0')[0])).toContain((await stil('#nlDaemmerung'))[0].replace(/,1\.00$/, ''));
+    for (const width of [412, 360]) {
+      await page.setViewportSize({ width, height: 800 });
+      const oben = await page.locator('#nlLegende p').evaluateAll(l => l.map(p => Math.round(p.getBoundingClientRect().top)));
+      expect(new Set(oben).size, width + ' px').toBe(1);
+    }
   });
 });
 

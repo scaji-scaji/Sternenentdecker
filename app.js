@@ -79,7 +79,7 @@ function leiste(N){const st=stunden(N),t=wahlzeit(N),da=laeuft(N),jetzt=da&&z.li
  const licht=N.s.slice(0,-1).filter(x=>x.sonne>-15).map(x=>stueck(N,x.t,x.t+10*MIN,`background:var(--himmel2);opacity:${Math.max(0,Math.min(1,(x.sonne+16)/14)).toFixed(2)}`)).join('');
  const auf=N.s.slice(0,-1).filter(x=>x.mond[1]>0),teil=[];for(const x of auf){const l=teil.at(-1);if(l&&x.t===l[1])l[1]+=10*MIN;else teil.push([x.t,x.t+10*MIN])}const mond=teil.map(([a,b])=>stueck(N,a,b,`background:var(--wolke);opacity:${(.15+.8*N.hell).toFixed(2)}`)).join('');
  $('nlBild').innerHTML=`${wo?`<span>Wolken</span><div class="bahn hoch">${wo}</div>`:''}<span>Mond</span><div class="bahn">${licht}${mond}</div><span></span><div class="achse">${st.map(([q,h])=>`<span style="left:${pos(N,q)}%">${h}</span>`).join('')}</div>`;
- $('nlLegende').hidden=!wo;$('nlStrich').hidden=t==null;if(t!=null)$('nlStrich').style.left=pos(N,t)+'%';$('nlJetzt').hidden=!da||t!=null;if(da)$('nlJetzt').style.left=pos(N,Date.now())+'%';
+ $('nlWolken').hidden=!wo;$('nlMond').style.opacity=(.15+.8*N.hell).toFixed(2);$('nlStrich').hidden=t==null;if(t!=null)$('nlStrich').style.left=pos(N,t)+'%';$('nlJetzt').hidden=!da||t!=null;if(da)$('nlJetzt').style.left=pos(N,Date.now())+'%';
  const r=$('nlZeit');r.min=0;r.max=(N.bis-N.von)/MIN;r.value=((t??Math.max(N.von,Math.min(N.bis,da?Date.now():N.mt+9*STD)))-N.von)/MIN;r.setAttribute('aria-valuetext',t==null?'Ganze Nacht':uhr(t)+' Uhr');
  const kz=klareZeit(N),nurKlar=t==null&&kz&&!z.ganz;$('nlText').textContent=t!=null?(jetzt?'Jetzt, ':'')+uhr(t)+' Uhr':'';
  $('nlKlar').hidden=!kz;$('nlKlar').setAttribute('aria-pressed',!!nurKlar);
