@@ -229,18 +229,18 @@ test.describe('Behoben in Version 1.23', () => {
 });
 
 test.describe('Ergänzt in Version 1.23.1', () => {
-  test('Vor den Reihen stehen „Wolken“ und „Mond“, auf gleicher Höhe, und die Legende beginnt unter den Spalten', async ({ app, page }) => {
+  test('Vor den Reihen stehen „Wolken“ und „Licht“, auf gleicher Höhe, und die Legende beginnt unter den Spalten', async ({ app, page }) => {
     await app.oeffne();
     for (const width of [1280, 412, 360]) {
       await page.setViewportSize({ width, height: 800 });
       const m = await page.evaluate(() => {
         const r = s => document.querySelector(s).getBoundingClientRect(), mitte = b => b.top + b.height / 2;
-        const [wolken, mond] = document.querySelectorAll('#nlNamen span');
-        return { namen: [wolken.textContent, mond.textContent],
-          schief: [mitte(wolken.getBoundingClientRect()) - mitte(r('#nlBild i')), mitte(mond.getBoundingClientRect()) - mitte(r('#nlBild em'))].map(Math.abs),
+        const [wolken, licht] = document.querySelectorAll('#nlNamen span');
+        return { namen: [wolken.textContent, licht.textContent],
+          schief: [mitte(wolken.getBoundingClientRect()) - mitte(r('#nlBild i')), mitte(licht.getBoundingClientRect()) - mitte(r('#nlBild em'))].map(Math.abs),
           legende: Math.abs(r('#nlWolken').left - r('#nlBild').left), ueberstand: document.documentElement.scrollWidth - innerWidth };
       });
-      expect(m.namen).toEqual(['Wolken', 'Mond']);
+      expect(m.namen).toEqual(['Wolken', 'Licht']);
       for (const s of m.schief) expect(s, width + ' px').toBeLessThan(2);
       expect(m.legende, width + ' px').toBeLessThan(2);
       expect(m.ueberstand, width + ' px').toBeLessThanOrEqual(0);

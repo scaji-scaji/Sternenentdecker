@@ -1,5 +1,10 @@
 # Änderungen am Sternenentdecker
 
+## Version 1.25.1
+28. Dezember 2026, Zeile „Licht“
+
+- Geändert: Unter „Wann bist du draußen?“ heißt die Zeile „Mond“ jetzt „Licht“, denn sie zeigt Mond und Dämmerung. Je dunkler das Feld, desto besser für schwache Ziele.
+
 ## Version 1.25
 28. Dezember 2026, Mehr zu dieser Nacht
 
