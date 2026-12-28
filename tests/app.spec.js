@@ -71,7 +71,11 @@ test.describe('Heute', () => {
   });
 
   const eintraege = page => page.locator('#liste .eintrag').evaluateAll(l => l.map(b => b.dataset.id));
-  const waehle = (page, stunde) => page.evaluate(h => { const r = document.getElementById('nlZeit'), N = nacht(App.nachtNr()); r.value = (N.mt + (h - 12) * STD - N.von) / MIN; r.dispatchEvent(new Event('input')); }, stunde);
+  // Tippt auf die Spalte einer vollen Stunde, 24 bis 32 steht für die Stunden nach Mitternacht
+  const waehle = async (page, stunde) => {
+    const i = await page.evaluate(h => { const N = nacht(App.nachtNr()); return Math.round((N.mt + (h - 12) * STD - Math.ceil(N.von / STD) * STD) / STD); }, stunde);
+    await page.locator('#nlBild span').nth(i).click();
+  };
   // 28. Dezember, 20 bis 24 Uhr klar, sonst bedeckt. Stunde 0 der Vorhersage ist der 27. um 0 Uhr UTC
   const LUECKE = { ...WETTER, tief: 95, gesamt: i => i >= 43 && i <= 46 ? 5 : 95 };
 
@@ -132,7 +136,7 @@ test.describe('Heute', () => {
     expect(await pruefen()).toEqual({ falsch: [], fehlt: [] });
     await page.reload();
     await expect(page.locator('#nlText')).toHaveText('21:00 Uhr');
-    await waehle(page, 16.8);
+    await waehle(page, 17);
     await expect(page.locator('#liste')).toContainText('zu hell');
   });
 
@@ -155,12 +159,31 @@ test.describe('Heute', () => {
     await expect(page.locator('#nlText')).toHaveText(/^20:5\d Uhr$/);
   });
 
-  test('Die Nachtleiste reagiert auf den Finger', async ({ app, page }) => {
+  test('Die Stunden reagieren auf Tippen, Wischen und Tastatur, senkrechtes Wischen wählt nichts', async ({ app, page }) => {
     await app.oeffne();
-    const b = await page.locator('#nlSpur').boundingBox();
-    await page.touchscreen.tap(b.x + b.width / 2, b.y + 10);
-    // Die Mitte der Nacht liegt in Kassel Ende Dezember gegen halb eins
-    await expect(page.locator('#nlText')).toHaveText(/^00:[1-4]\d Uhr$/);
+    const feld = page.locator('#nlFeld'), text = page.locator('#nlText');
+    await feld.scrollIntoViewIfNeeded();
+    const b = await feld.boundingBox(), n = await page.locator('#nlBild span').count(), x = i => b.x + b.width * (i + .5) / n, y = b.y + b.height / 2;
+    // Sonnenuntergang in Kassel gegen 16:20 Uhr, die erste Spalte ist 17 Uhr
+    await expect(page.locator('#nlBild b').first()).toHaveText('17');
+    const cdp = await page.context().newCDPSession(page), finger = (type, ...p) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p.map(([x, y]) => ({ x, y })) });
+    await finger('touchStart', [x(3), y]);
+    for (let k = 1; k <= 6; k++) await finger('touchMove', [x(3), y - 15 * k]);
+    await finger('touchEnd');
+    await expect(text).toBeEmpty();
+    // Erst ausrollen lassen, sonst hält das Tippen nur die Seite an
+    await page.waitForTimeout(700);
+    await feld.scrollIntoViewIfNeeded();
+    const c = await feld.boundingBox(), y2 = c.y + c.height / 2;
+    await page.touchscreen.tap(x(4), y2);
+    await expect(text).toHaveText('21:00 Uhr');
+    await finger('touchStart', [x(4), y2]);
+    for (let k = 5; k <= 7; k++) await finger('touchMove', [x(k), y2]);
+    await finger('touchEnd');
+    await expect(text).toHaveText('00:00 Uhr');
+    await expect(page.locator('#nlBild .an b')).toHaveText('0');
+    await page.locator('#nlZeit').press('ArrowRight');
+    await expect(text).toHaveText('01:00 Uhr');
   });
 
   test('„So entstehen die Highlights“ erklärt die Auswahl, und die genannten Regeln stimmen mit der Bewertung überein', async ({ app, page }) => {
