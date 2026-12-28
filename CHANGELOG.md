@@ -1,5 +1,12 @@
 # Änderungen am Sternenentdecker
 
+## Version 1.20
+28. Dezember 2026, Highlights oder nach Uhrzeit
+
+- Neu: Unter „Heute“ wählst du „Highlights“, dann steht das Lohnendste oben, oder „Nach Uhrzeit“, dann siehst du alle Ziele vom Abend bis zum Morgen. Die Auswahl „Bis 1 Uhr“ oder „Ganze Nacht“ entfällt.
+- Geändert: Wolken und Mond unter „Heute“ gelten jetzt immer für die ganze Nacht.
+- Behoben: Bei „Ganze Nacht“ konnten gute Ziele vom frühen Abend aus der kurzen Liste fallen. Jetzt stehen bei „Highlights“ die besten Ziele des Abends und der späteren Nacht gemeinsam darin.
+
 ## Version 1.19.1
 27. Dezember 2026, Darstellung nach einem Update
 

@@ -58,7 +58,6 @@ test.describe('Behoben in Version 1.15.1', () => {
   test('Der Überblick nennt die dunklen Stunden nach dem Monduntergang', async ({ app, page }) => {
     // Mond zu rund 38 % beleuchtet, Untergang in Kassel laut PyEphem um 0:16 Uhr
     await app.oeffne({ jetzt: '2027-01-14T17:30Z' });
-    await page.locator('#fenster').selectOption('ganz');
     await expect(page.locator('#lage')).toContainText(/stört bis 00:[1-3]0/);
   });
 
@@ -173,6 +172,27 @@ test.describe('Behoben in Version 1.19.1', () => {
     await tippenUndZeichnen();
     await expect(ziel).not.toHaveAttribute('open', '');
   });
+});
+
+test.describe('Behoben in Version 1.20', () => {
+  for (const [wann, filter] of [['Ohne Filter', null], ['Mit Filter', { arten: ['planeten', 'haufen', 'galaxien'], mag: null, ri: [], hoehe: 20 }]])
+    test(`${wann} verdrängen späte Ziele bei „Highlights“ keine guten vom Abend`, async ({ app, page }) => {
+      await app.oeffne({ jetzt: '2026-12-27T17:30Z', daten: { ...MIT_ORT, ...(filter && { filter }) } });
+      let spaet = 0;
+      for (let n = 0; n < 30; n++) {
+        await page.locator('#naechte button').nth(n).click();
+        const liste = await page.locator('#liste .eintrag').evaluateAll(l => l.map(b => b.dataset.id));
+        // Erwartet: die sechs besten bis 1 Uhr und die sechs besten der ganzen Nacht, das lohnendste zuerst
+        const soll = await page.evaluate(() => {
+          const N = nacht(App.nachtNr()), rechne = f => Filter.wende(ALLE.map(o => pruefe(o, N, f)).filter(Boolean).sort((a, b) => b.punkte - a.punkte)), ganz = rechne('ganz');
+          const ids = new Set([...rechne('abend').slice(0, 6), ...ganz.slice(0, 6)].map(r => r.o.id)), l = ganz.filter(r => ids.has(r.o.id));
+          return { ids: l.map(r => r.o.id), spaet: l.filter(r => r.best.t > ende(N, 'abend')).length };
+        });
+        expect(liste, `Nacht ${n}`).toEqual(soll.ids);
+        spaet += soll.spaet;
+      }
+      expect(spaet).toBeGreaterThan(0);
+    });
 });
 
 test.describe('Ohne Touchscreen', () => {

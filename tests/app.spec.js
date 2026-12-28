@@ -70,6 +70,35 @@ test.describe('Heute', () => {
     await expect(page.locator('#datum')).toHaveText('Montag, 28. Dezember');
   });
 
+  test('Sortierung: „Highlights“ zuerst, „Nach Uhrzeit“ zeigt alle Ziele, auch mit Filter und nach dem Neuladen', async ({ app, page }) => {
+    await app.oeffne();
+    const ids = () => page.locator('#liste .eintrag').evaluateAll(l => l.map(b => b.dataset.id)), wahl = page.locator('#sortierung');
+    const zeiten = async () => { const l = await ids(); return page.evaluate(l => { const N = nacht(App.nachtNr()); return l.map(id => pruefe(ALLE.find(o => o.id === id), N, 'ganz').best.t); }, l); };
+    const alle = () => page.evaluate(() => Filter.wende(ALLE.map(o => pruefe(o, nacht(App.nachtNr()), 'ganz')).filter(Boolean)).length);
+    const nachUhrzeit = async () => {
+      const t = await zeiten();
+      expect(t).toEqual([...t].sort((a, b) => a - b));
+      expect(t.length).toBe(await alle());
+      await expect(page.locator('#mehr')).toBeHidden();
+    };
+    await expect(wahl).toHaveValue('beste');
+    const highlights = await ids();
+    expect(highlights.length).toBeLessThanOrEqual(12);
+    await expect(page.locator('#mehr')).toHaveText(`Alle ${await alle()} anzeigen`);
+    await wahl.selectOption('zeit');
+    await nachUhrzeit();
+    await page.locator('#filterAuf').click();
+    await page.locator('#xArten [data-k=haufen]').click();
+    await page.locator('#xZeigen').click();
+    await nachUhrzeit();
+    await page.reload();
+    await expect(wahl).toHaveValue('zeit');
+    await nachUhrzeit();
+    await page.locator('[data-filterweg]').click();
+    await wahl.selectOption('beste');
+    expect(await ids()).toEqual(highlights);
+  });
+
   test('Filter schränkt ein, bleibt gespeichert und lässt sich aufheben', async ({ app, page }) => {
     await app.oeffne();
     await page.locator('#mehr').click();

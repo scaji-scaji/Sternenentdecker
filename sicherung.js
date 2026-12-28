@@ -1,6 +1,6 @@
 // Sicherung: alles Eingetragene als Datei speichern und wieder einlesen. Fotos bleiben außen vor. Dazu die Begrüßung beim ersten Öffnen.
 {
-const $=i=>document.getElementById(i),{merken}=App,stand=t=>$('sicherungStand').textContent=t,FELDER=['orte','ort','ausruestung','plan','tagebuch','fenster','neues','filter','infos'];
+const $=i=>document.getElementById(i),{merken}=App,stand=t=>$('sicherungStand').textContent=t,FELDER=['orte','ort','ausruestung','plan','tagebuch','fenster','sortierung','neues','filter','infos'];
 $('sichern').onclick=()=>{const d={app:'sternenentdecker',version:1,erstellt:new Date().toISOString()};for(const k of FELDER){const v=merken.lies(k);if(v!=null)d[k]=v}
  for(const[id,p]of Object.entries(d.orte||{}))d.orte[id]={...p,fotos:{}};
  const a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(d,null,1)],{type:'application/json'}));a.href=u;a.download='sternenentdecker-'+d.erstellt.slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),60000);stand('Die Sicherung liegt bei deinen Downloads. Sie enthält deine Orte und Notizen, aber keine Fotos.')};
