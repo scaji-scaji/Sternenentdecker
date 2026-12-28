@@ -137,7 +137,7 @@ test.describe('Behoben in Version 1.18', () => {
     const heute = [];
     for (let n = 0; n < 7; n++) {
       await page.locator('#naechte button').nth(n).click();
-      heute.push((await page.locator('#verlauf .fakten').textContent()).match(/\d+ %/)?.[0]);
+      heute.push(await page.evaluate(n => { const w = App.wolkenNacht(nacht(n)); return w ? Math.round(w.m) + ' %' : undefined; }, n));
     }
     await page.locator('#zuHeute').click();
     expect(heute.filter(Boolean).length).toBeGreaterThan(5);
@@ -209,7 +209,6 @@ test.describe('Behoben in Version 1.23', () => {
       const karte = await farben(page, '#wLegende i'), f = { mini: await farben(page, '#naechte button:first-child .mini i'), oben: await farben(page, '#nlBild i') };
       expect(karte).toHaveLength(10);
       for (const [k, l] of Object.entries(f)) { expect(l.length, k).toBeGreaterThan(3); expect(new Set(l), k).toEqual(new Set([karte[gesamt === 5 ? 0 : 9]])); }
-      expect((await page.locator('#verlauf .spur').filter({ hasText: 'Wolken' }).locator('i').evaluateAll(l => l.map(i => getComputedStyle(i).backgroundColor)))[0]).toBe(f.oben[0]);
       return licht(f.oben[0]);
     };
     for (const rot of [false, true]) expect(await bild(5, rot)).toBeGreaterThan(await bild(95, rot));

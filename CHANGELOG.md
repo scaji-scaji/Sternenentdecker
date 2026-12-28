@@ -1,8 +1,10 @@
 # Änderungen am Sternenentdecker
 
-## Version 1.24.1
-28. Dezember 2026, Bezeichnungen vor den Spalten
+## Version 1.25
+28. Dezember 2026, Mehr zu dieser Nacht
 
+- Geändert: Aus „Licht und Wolken in dieser Nacht“ wird „Mehr zu dieser Nacht“. Was oben schon steht, fällt unten weg. Es bleiben die Zeiten von Sonne und Mond, die Wolken nach Höhe zum Aufklappen und die Wolkenkarte.
+- Geändert: Hinweise auf Tau und Wind stehen jetzt ganz oben unter der Überschrift.
 - Vor den Spalten unter „Wann bist du draußen?“ stehen wieder die Bezeichnungen „Wolken“ und „Mond“. Die Legende beginnt jetzt direkt unter den Spalten.
 
 ## Version 1.24

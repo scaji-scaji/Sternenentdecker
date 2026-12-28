@@ -256,14 +256,16 @@ test.describe('Heute', () => {
 test.describe('Wolken', () => {
   test('Vorhersage von Open-Meteo erscheint, die Lage geht nur gerundet hinaus', async ({ app, page }) => {
     await app.oeffne({ daten: { ...MIT_ORT, orte: { [ORT.id]: { ...ORT, lat: 51.3234, lon: 9.5432 } } } });
-    await expect(page.locator('#verlauf')).toContainText('Wolken im Schnitt 30 %');
+    await expect(page.locator('#titel')).toHaveText('Klar bis zum Morgen');
+    expect(await page.evaluate(() => Math.round(App.wolkenNacht(nacht(0)).m))).toBe(30);
     await expect(page.locator('#wetterinfo')).toContainText('Open-Meteo');
     for (const url of app.welt.abfragen) expect(url).not.toMatch(/51\.32|9\.54/);
   });
   test('Fällt Open-Meteo aus, springt Bright Sky ein', async ({ app, page }) => {
     await app.oeffne({ dienste: 'ersatz' });
     await expect(page.locator('#wetterinfo')).toContainText('Bright Sky');
-    await expect(page.locator('#verlauf')).toContainText('Wolken im Schnitt 30 %');
+    await expect(page.locator('#titel')).toHaveText('Klar bis zum Morgen');
+    expect(await page.evaluate(() => Math.round(App.wolkenNacht(nacht(0)).m))).toBe(30);
   });
   test('Ohne Vorhersage bleibt die App benutzbar', async ({ app, page }) => {
     await app.oeffne({ dienste: 'weg' });
@@ -276,9 +278,33 @@ test.describe('Wolken', () => {
     await expect(page.locator('#titel')).toContainText('zu viele Wolken');
     await app.oeffne({ wetter: { ...WETTER, gesamt: 80, tief: 0, mittel: 5, hoch: 80, tau: 7 } });
     await expect(page.locator('#titel')).toHaveText('Meist nur dünne, hohe Wolken');
-    await expect(page.locator('#verlauf .hinweis')).toContainText('Tau');
+    await expect(page.locator('#tau')).toContainText('Tau');
     await app.oeffne({ wetter: { ...WETTER, boe: 45 } });
-    await expect(page.locator('#verlauf .hinweis')).toContainText('45 km/h');
+    await expect(page.locator('#tau')).toContainText('45 km/h');
+  });
+  test('„Mehr zu dieser Nacht“ zeigt nur, was oben noch nicht steht', async ({ app, page }) => {
+    await app.oeffne({ wetter: { ...WETTER, gesamt: 95, hoch: 5, mittel: 50, tief: 95 } });
+    await expect(page.locator('#lichtTitel')).toHaveText('Mehr zu dieser Nacht');
+    const zeilen = page.locator('#verlauf p');
+    await expect(zeilen).toHaveCount(2);
+    await expect(zeilen.nth(0)).toHaveText(/^SonneUntergang 16:\d\d, Aufgang 08:\d\d$/);
+    await expect(zeilen.nth(1)).toHaveText(/^Mond\S.*(Auf|Unter)gang \d\d:\d\d/);
+    await expect(page.locator('#tau')).toBeHidden();
+    const schichten = page.locator('#schichten'), bild = page.locator('#schichtBild');
+    await expect(bild).toBeHidden();
+    await schichten.locator('summary').click();
+    await expect(bild).toBeVisible();
+    await expect(bild.locator('.spur > span')).toHaveText(['hoch', 'mittel', 'tief', 'Uhrzeit']);
+    const farbe = await bild.locator('.bahn').evaluateAll(l => l.map(b => getComputedStyle(b.querySelector('i')).backgroundColor));
+    expect(farbe).toEqual(await page.evaluate(() => [5, 50, 95].map(w => { const i = document.body.appendChild(document.createElement('i')); i.style.background = App.wolkenfarbe(w); const f = getComputedStyle(i).backgroundColor; i.remove(); return f; })));
+    // Bleibt beim Wechsel der Nacht offen
+    await page.locator('#naechte button').nth(1).click();
+    await expect(bild).toBeVisible();
+  });
+  test('Ohne Vorhersage gibt es weder Wolken nach Höhe noch die Wolkenkarte', async ({ app, page }) => {
+    await app.oeffne({ dienste: 'weg' });
+    await expect(page.locator('#verlauf p')).toHaveCount(2);
+    for (const id of ['#schichten', '#wolkenAuf', '#tau']) await expect(page.locator(id)).toBeHidden();
   });
   for (const [name, fein, quelle] of [['mit den feinen Bildern', true, 'Deutscher Wetterdienst'], ['mit dem Ersatz von Open-Meteo', false, 'Vereinfachte Karte']])
     test(`Wolkenkarte ${name}`, async ({ app, page }) => {
