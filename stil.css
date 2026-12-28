@@ -2,8 +2,9 @@
 @font-face{font-family:"Nunito Sans";font-weight:400;font-display:swap;src:url(schrift/nunito-sans-400.woff2) format("woff2")}
 @font-face{font-family:"Nunito Sans";font-weight:600;font-display:swap;src:url(schrift/nunito-sans-600.woff2) format("woff2")}
 @font-face{font-family:"Nunito Sans";font-weight:700;font-display:swap;src:url(schrift/nunito-sans-700.woff2) format("woff2")}
-:root{color-scheme:dark;--bg:#0d2a33;--tief:#081c23;--feld:#15404b;--linie:#2c5b66;--ink:#f4efdf;--leise:#a9c3c4;--akzent:#ff9f8a;--mond:#f6e7b8;--himmel1:#06161d;--himmel2:#1b5260;--boden:#040d11;--wolke:#c3d2d3;--karte:#163a45}
-:root.rot{--bg:#120000;--tief:#0a0000;--feld:#2a0300;--linie:#5a0c04;--ink:#ff5a45;--leise:#c93a28;--akzent:#ff3b22;--mond:#ff6a50;--himmel1:#050000;--himmel2:#240300;--boden:#000;--wolke:#8a2417;--karte:#1c0201}
+/* --w0 bis --w9: Wolken in Zehnteln, von klar bis bedeckt, für Balken und Wolkenkarte */
+:root{--w0:#ffe135;--w1:#f0cf33;--w2:#dcbb33;--w3:#c5a635;--w4:#ab9037;--w5:#8f7b39;--w6:#73663a;--w7:#585239;--w8:#3f4037;--w9:#2a2e33;color-scheme:dark;--bg:#0d2a33;--tief:#081c23;--feld:#15404b;--linie:#2c5b66;--ink:#f4efdf;--leise:#a9c3c4;--akzent:#ff9f8a;--mond:#f6e7b8;--himmel1:#06161d;--himmel2:#1b5260;--boden:#040d11;--wolke:#c3d2d3;--karte:#163a45}
+:root.rot{--w0:#ff4a2e;--w1:#e63f26;--w2:#cb351f;--w3:#b02c19;--w4:#952313;--w5:#7a1b0e;--w6:#61140a;--w7:#480d06;--w8:#300703;--w9:#1a0301;--bg:#120000;--tief:#0a0000;--feld:#2a0300;--linie:#5a0c04;--ink:#ff5a45;--leise:#c93a28;--akzent:#ff3b22;--mond:#ff6a50;--himmel1:#050000;--himmel2:#240300;--boden:#000;--wolke:#8a2417;--karte:#1c0201}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Josefin Sans","Nunito Sans",sans-serif;font-weight:600;line-height:1.1;margin:0;text-wrap:balance}
@@ -225,7 +226,7 @@ body>.kopf{position:sticky;top:0;z-index:4;background:var(--bg);padding-block:8p
 #highlightAuf{display:inline-flex;align-items:center;gap:7px;min-height:44px;margin:-6px 0 2px;font-size:15px;color:var(--leise)}#highlightAuf[hidden]{display:none}#highlightAuf svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 #highlightInfo{height:fit-content}#highlightInfo dl{display:block;margin:16px 0}#highlightInfo dt{font-weight:700;margin-top:12px}#highlightInfo dd{margin:2px 0 0}#highlightInfo .klein{margin-top:14px}
 /* Heute: Nächte, Nachtleiste, Zielarten */
-#vHeute #naechte{padding-top:12px;padding-bottom:12px}#naechte button{gap:5px;width:78px}#naechte .mini{display:flex;width:56px;height:6px;border-radius:3px;overflow:hidden;background:var(--tief)}#naechte .mini i{flex:1;background:var(--wolke)}
+#vHeute #naechte{padding-top:12px;padding-bottom:12px}#naechte button{gap:5px;width:78px}#naechte .mini{display:flex;width:56px;height:6px;border-radius:3px;overflow:hidden;background:var(--tief)}#naechte .mini i{flex:1}#naechte button[aria-pressed=true] .mini{box-shadow:0 0 0 1.5px var(--tief)}
 #vHeute #lage{margin-top:4px}
 #nachtleiste{margin-top:12px}#nlFeld{position:relative}#nlBild{display:grid;grid-template-columns:56px 1fr;gap:5px 12px;align-items:center;font-size:13px;color:var(--leise)}#nlBild .bahn{height:9px}#nlBild .hoch{height:22px}#nlBild .achse{height:18px;line-height:18px}
 #nlSpur{position:absolute;left:68px;right:0;top:0;bottom:0}#nlSpur i{position:absolute;top:-4px;bottom:16px;width:3px;margin-left:-1.5px;border-radius:2px;background:var(--akzent);pointer-events:none}#nlStrich::before{content:"";position:absolute;left:-6px;top:-7px;width:15px;height:15px;border-radius:50%;background:var(--akzent)}#nlSpur #nlJetzt{background:var(--leise);width:2px;opacity:.7}
@@ -236,3 +237,5 @@ body>.kopf{position:sticky;top:0;z-index:4;background:var(--bg);padding-block:8p
 .weitere{grid-column:1/-1;width:100%;background:none;border:0;border-top:1px solid var(--linie);border-radius:0;color:var(--akzent);font-weight:700;padding-left:68px;text-align:left}.nichts{margin:20px 0 12px}#highlightAuf{margin:14px 0}
 .nlZeile{gap:0;background:var(--tief);border-radius:24px;padding:3px;margin-top:6px;max-width:520px}.nlZeile button{flex:1 1 auto;border:0;background:none;border-radius:21px;padding:0 8px}
 .nlZeile button[aria-pressed=true]{background:var(--ink)}
+.wolkenlegende{display:flex;align-items:center;gap:8px;padding-left:68px;margin:2px 0 10px;font-size:13px;line-height:1.3;color:var(--leise)}.wolkenlegende i{width:72px;height:9px;border-radius:5px;background:linear-gradient(90deg,var(--w0),var(--w1),var(--w2),var(--w3),var(--w4),var(--w5),var(--w6),var(--w7),var(--w8),var(--w9))}
+#tagHeute .wolkenlegende{padding-left:86px}

@@ -34,8 +34,8 @@ function misst(f){const[w,su,o,no]=k.q.grenzen,x=Math.floor((k.lon-w)/(o-w)*f.b)
 
 // ---- Farbstufen ----
 // Zehn Stufen von klar (hell) bis bewölkt (dunkel), im Rotlicht nur Rottöne
-const FARBEN={tag:['#ffe135','#f0cf33','#dcbb33','#c5a635','#ab9037','#8f7b39','#73663a','#585239','#3f4037','#2a2e33'],rot:['#ff4a2e','#e63f26','#cb351f','#b02c19','#952313','#7a1b0e','#61140a','#480d06','#300703','#1a0301']};
-const farben=()=>FARBEN[document.documentElement.classList.contains('rot')?'rot':'tag'],stufe=v=>Math.min(9,Math.floor(v/25.5));
+// Die Farben stehen in stil.css, damit Karte und Wolkenbalken immer gleich aussehen
+const rotAn=()=>document.documentElement.classList.contains('rot'),farben=()=>{const s=getComputedStyle(document.documentElement);return Array.from({length:10},(_,i)=>s.getPropertyValue('--w'+i).trim())},stufe=v=>Math.min(9,Math.floor(v/25.5));
 function legende(){$('wLegende').innerHTML=farben().map(f=>`<i style="background:${f}"></i>`).join('')}
 // Weicher Übergang zwischen den Rasterpunkten (kubischer Spline), erst waagerecht, dann senkrecht. a und b sind zwei Stunden, r ihr Anteil.
 function feld(a,b,r,B,H,x0,dx,y0,dy){const n=a.b,h=a.h,achse=(L,von,schritt,max)=>{const i=new Int32Array(L*4),g=new Float32Array(L*4);for(let p=0;p<L;p++){const u=von+(p+.5)*schritt-.5,o=Math.floor(u),t=u-o,q=[(1-t)**3/6,(3*t**3-6*t*t+4)/6,(-3*t**3+3*t*t+3*t+1)/6,t**3/6];for(let j=0;j<4;j++){i[p*4+j]=Math.max(0,Math.min(max-1,o+j-1));g[p*4+j]=q[j]}}return[i,g]};
@@ -46,7 +46,7 @@ function feld(a,b,r,B,H,x0,dx,y0,dy){const n=a.b,h=a.h,achse=(L,von,schritt,max)
  return aus}
 // Malt die Stufen auf die Zwischenfläche, auf Wunsch mit feinen Linien an den Übergängen
 function stufenbild(c,a,b,r,x0,dx,y0,dy,linien){const B=c.width,H=c.height,v=feld(a,b,r,B,H,x0,dx,y0,dy),x=c.getContext('2d'),bild=x.createImageData(B,H),p=new Uint32Array(bild.data.buffer),st=new Uint8Array(B*H);
- const zahl=(f,hell)=>{const q=[1,3,5].map(i=>Math.round(parseInt(f.slice(i,i+2),16)*(1-hell)+hell*(i===1?235:rot?90:225)));return(255<<24|q[2]<<16|q[1]<<8|q[0])>>>0},rot=farben()===FARBEN.rot,voll=farben().map(f=>zahl(f,0)),linie=farben().map(f=>zahl(f,.32));
+ const zahl=(f,hell)=>{const q=[1,3,5].map(i=>Math.round(parseInt(f.slice(i,i+2),16)*(1-hell)+hell*(i===1?235:rot?90:225)));return(255<<24|q[2]<<16|q[1]<<8|q[0])>>>0},rot=rotAn(),fl=farben(),voll=fl.map(f=>zahl(f,0)),linie=fl.map(f=>zahl(f,.32));
  for(let i=0;i<v.length;i++)st[i]=stufe(v[i]);
  for(let y=0,i=0;y<H;y++)for(let q=0;q<B;q++,i++){const e=st[i];p[i]=linien&&(q+1<B&&st[i+1]!==e||y+1<H&&st[i+B]!==e)?linie[e]:voll[e]}
  x.putImageData(bild,0,0)}

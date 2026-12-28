@@ -12,6 +12,8 @@ let wetter=null,wetterZustand='laedt',liste=[],treffer=0;const beiAenderung=[];
 
 // ---- Wolken ----
 const wolke=ms=>{if(!wetter)return null;const i=Math.round((ms-wetter.start)/STD);const w=wetter.gesamt[i];return w==null?null:w};
+// Farbe für Wolken in Prozent, dieselbe wie auf der Wolkenkarte: hell ist klar, dunkel ist bedeckt
+const wolkenfarbe=w=>`var(--w${Math.max(0,Math.min(9,Math.floor(w/10)))})`;
 const wolkenwort=w=>w<20?'klar':w<45?'meist klar':w<75?'wechselnd bewölkt':'bewölkt';
 // Open-Meteo, ersatzweise Bright Sky, direkt vom Gerät abgefragt. Die Lage geht nur auf 0,1 Grad (rund 10 km) gerundet hinaus.
 const wetterOrt=p=>p.lat.toFixed(1)+'/'+p.lon.toFixed(1);let wetterNr=0;
@@ -48,7 +50,7 @@ function mondSvg(p,hell){const r=11,k=Math.cos(p*RAD)*r,re=p<180,x=Math.abs(k).t
  const d=re?`M13 2A${r} ${r} 0 0 1 13 24A${x} ${r} 0 0 ${k>0?0:1} 13 2Z`:`M13 2A${r} ${r} 0 0 0 13 24A${x} ${r} 0 0 ${k>0?1:0} 13 2Z`;
  return`<svg viewBox="0 0 26 26" role="img" aria-label="Mond zu ${Math.round(hell*100)} Prozent beleuchtet"><circle cx="13" cy="13" r="11" fill="var(--linie)"/><path d="${d}" fill="var(--mond)"/></svg>`}
 function naechte(){const a=$('naechte'),s=a.scrollLeft;a.innerHTML=Array.from({length:30},(_,n)=>{const N=nacht(n),k=klarZeit(N),h=nachtstunden(N).filter(t=>wolke(t)!=null);
- return`<button${k&&!k.truebe&&!k.schleier?' class="klar"':''} data-n="${n}" aria-pressed="${n===z.n}"><span>${n?teile(N.mt,{weekday:'short',day:'numeric'}):'Heute'}</span>${mondSvg(N.phase,N.hell)}${k?`<span class="mini" aria-hidden="true">${h.map(t=>`<i style="opacity:${(wolke(t)/100).toFixed(2)}"></i>`).join('')}</span>`:''}<span>${k?k.kurz:teile(N.mt,{month:'short'})}</span></button>`}).join('');a.scrollLeft=s}
+ return`<button${k&&!k.truebe&&!k.schleier?' class="klar"':''} data-n="${n}" aria-pressed="${n===z.n}"><span>${n?teile(N.mt,{weekday:'short',day:'numeric'}):'Heute'}</span>${mondSvg(N.phase,N.hell)}${k?`<span class="mini" aria-hidden="true">${h.map(t=>`<i style="background:${wolkenfarbe(wolke(t))}"></i>`).join('')}</span>`:''}<span>${k?k.kurz:teile(N.mt,{month:'short'})}</span></button>`}).join('');a.scrollLeft=s}
 
 // ---- Kopf und Überblick ----
 // Ist es trotz Mond mindestens zwei Stunden am Stück dunkel und mondlos? Dann lohnt sich der Hinweis, ab wann oder bis wann er stört.
@@ -72,11 +74,12 @@ const laeuft=N=>z.n===0&&Date.now()>N.von&&Date.now()<N.bis;
 // Bei „Jetzt“ läuft die Uhrzeit mit.
 const wahlzeit=N=>{if(z.live&&laeuft(N))z.um=Math.round((Date.now()-N.mt)/MIN);return z.um==null?null:Math.max(N.von,Math.min(N.bis,N.mt+z.um*MIN))};
 function leiste(N){const st=stunden(N),t=wahlzeit(N),da=laeuft(N),jetzt=da&&z.live;
- const mal=(f,farbe)=>{let b='';for(let q=Math.floor(N.von/STD)*STD;q<N.bis+STD;q+=STD){const w=f(q);if(w!=null&&w>0){const l=Math.max(N.von,q-STD/2),r=Math.min(N.bis,q+STD/2);if(r>l)b+=stueck(N,l,r,`background:var(--${farbe});opacity:${w.toFixed(2)}`)}}return b};
+ // Die Stücke überlappen etwas, sonst blitzt zwischen den Stunden der Hintergrund durch
+ let wo='';for(let q=Math.floor(N.von/STD)*STD;q<N.bis+STD;q+=STD){const w=wolke(q),l=Math.max(N.von,q-STD/2),r=Math.min(N.bis,q+STD/2+2*MIN);if(w!=null&&r>l)wo+=stueck(N,l,r,`background:${wolkenfarbe(w)}`)}
  const licht=N.s.slice(0,-1).filter(x=>x.sonne>-15).map(x=>stueck(N,x.t,x.t+10*MIN,`background:var(--himmel2);opacity:${Math.max(0,Math.min(1,(x.sonne+16)/14)).toFixed(2)}`)).join('');
- const auf=N.s.slice(0,-1).filter(x=>x.mond[1]>0),teil=[];for(const x of auf){const l=teil.at(-1);if(l&&x.t===l[1])l[1]+=10*MIN;else teil.push([x.t,x.t+10*MIN])}const mond=teil.map(([a,b])=>stueck(N,a,b,`background:var(--mond);opacity:${(.15+.8*N.hell).toFixed(2)}`)).join(''),wo=mal(q=>wetterwert('gesamt',q)/100,'wolke');
- $('nlBild').innerHTML=`${wo?`<span>Wolken</span><div class="bahn hoch">${licht}${wo}</div>`:''}<span>Mond</span><div class="bahn">${licht}${mond}</div><span></span><div class="achse">${st.map(([q,h])=>`<span style="left:${pos(N,q)}%">${h}</span>`).join('')}</div>`;
- $('nlStrich').hidden=t==null;if(t!=null)$('nlStrich').style.left=pos(N,t)+'%';$('nlJetzt').hidden=!da||t!=null;if(da)$('nlJetzt').style.left=pos(N,Date.now())+'%';
+ const auf=N.s.slice(0,-1).filter(x=>x.mond[1]>0),teil=[];for(const x of auf){const l=teil.at(-1);if(l&&x.t===l[1])l[1]+=10*MIN;else teil.push([x.t,x.t+10*MIN])}const mond=teil.map(([a,b])=>stueck(N,a,b,`background:var(--wolke);opacity:${(.15+.8*N.hell).toFixed(2)}`)).join('');
+ $('nlBild').innerHTML=`${wo?`<span>Wolken</span><div class="bahn hoch">${wo}</div>`:''}<span>Mond</span><div class="bahn">${licht}${mond}</div><span></span><div class="achse">${st.map(([q,h])=>`<span style="left:${pos(N,q)}%">${h}</span>`).join('')}</div>`;
+ $('nlLegende').hidden=!wo;$('nlStrich').hidden=t==null;if(t!=null)$('nlStrich').style.left=pos(N,t)+'%';$('nlJetzt').hidden=!da||t!=null;if(da)$('nlJetzt').style.left=pos(N,Date.now())+'%';
  const r=$('nlZeit');r.min=0;r.max=(N.bis-N.von)/MIN;r.value=((t??Math.max(N.von,Math.min(N.bis,da?Date.now():N.mt+9*STD)))-N.von)/MIN;r.setAttribute('aria-valuetext',t==null?'Ganze Nacht':uhr(t)+' Uhr');
  const kz=klareZeit(N),nurKlar=t==null&&kz&&!z.ganz;$('nlText').textContent=t!=null?(jetzt?'Jetzt, ':'')+uhr(t)+' Uhr':'';
  $('nlKlar').hidden=!kz;$('nlKlar').setAttribute('aria-pressed',!!nurKlar);
@@ -92,8 +95,8 @@ function stunden(N){const l=[];for(let t=N.mt;t<N.bis;t+=STD)if(t>N.von+STD/2&&t
 function verlauf(N){
  const st=stunden(N).map(([t,h])=>`<span style="left:${pos(N,t)}%">${h}</span>`);
  const licht=N.s.slice(0,-1).map(x=>stueck(N,x.t,x.t+10*MIN,`background:var(--mond);opacity:${Math.max(0,Math.min(1,(x.sonne+16)/16)).toFixed(2)}`)).join('');
- const mond=N.s.slice(0,-1).filter(x=>x.mond[1]>0).map(x=>stueck(N,x.t,x.t+10*MIN,`background:var(--mond);opacity:${(.15+.8*N.hell).toFixed(2)}`)).join('');
- const balken=f=>{let b='';for(let t=Math.floor(N.von/STD)*STD;t<N.bis;t+=STD){const w=wetterwert(f,t);if(w!=null)b+=stueck(N,Math.max(N.von,t-STD/2),Math.min(N.bis,t+STD/2),`background:var(--wolke);opacity:${(w/100).toFixed(2)}`)}return b};
+ const mond=N.s.slice(0,-1).filter(x=>x.mond[1]>0).map(x=>stueck(N,x.t,x.t+10*MIN,`background:var(--wolke);opacity:${(.15+.8*N.hell).toFixed(2)}`)).join('');
+ const balken=f=>{let b='';for(let t=Math.floor(N.von/STD)*STD;t<N.bis;t+=STD){const w=wetterwert(f,t);if(w!=null)b+=stueck(N,Math.max(N.von,t-STD/2),Math.min(N.bis,t+STD/2+2*MIN),`background:${wolkenfarbe(w)}`)}return b};
  const wo=balken('gesamt'),hoehen=wo?[['hoch','hoch'],['mittel','mittel'],['tief','tief']].map(([f,n])=>[n,balken(f)]).filter(x=>x[1]):[],tw=tauUndWind(N);
  const wn=wolkenNacht(N),f=[wn&&['Wolken im Schnitt',Math.round(wn.m)+' %'],['Sonnenuntergang',uhr(N.su)],['Richtig dunkel',N.dunkelVon?uhr(N.dunkelVon)+' bis '+uhr(N.dunkelBis):'wird es heute nicht'],['Mond',phasenname(N.phase)+', '+Math.round(N.hell*100)+' %'],N.mondAuf&&['Mondaufgang',uhr(N.mondAuf)],N.mondUnter&&['Monduntergang',uhr(N.mondUnter)],['Sonnenaufgang',uhr(N.sa)]].filter(Boolean);
  $('verlauf').innerHTML=`<div class="fakten">${f.map(x=>`<span>${x[0]} <b>${x[1]}</b></span>`).join('')}</div>
@@ -102,7 +105,7 @@ function verlauf(N){
  $('wolkenAuf').hidden=!wo;
  const link=` <a href="https://clearoutside.com/forecast/${platz.lat.toFixed(2)}/${platz.lon.toFixed(2)}">Wolken bei Clear Outside prüfen</a>`;
  const alt=wetter&&Date.now()-wetter.stand>18*STD;
- $('wetterinfo').innerHTML=!wetter?(platz===START_ORT?'Die Wolkenvorhersage kommt, sobald du einen Ort gewählt hast.':{laedt:'Die Wolkenvorhersage wird geladen.',fehler:'Die Wolkenvorhersage ist gerade nicht erreichbar.'}[wetterZustand]+link):(wo?'Je heller der Balken, desto dichter die Wolken. '+(hoehen.length?'Hohe Wolken sind oft dünn und stören bei Mond und Planeten weniger als tiefe. ':''):'Für diese Nacht gibt es noch keine Wolkenvorhersage. ')+'Stand: '+datum(wetter.stand)+', '+uhr(wetter.stand)+' Uhr'+(QUELLEN[wetter.quelle]?', Daten: '+QUELLEN[wetter.quelle]:'')+'.'+(alt?' Die Vorhersage ist älter als 18 Stunden.':'')+(z.n>3&&wo?' So weit im Voraus ist sie nur eine Tendenz.':'')+link}
+ $('wetterinfo').innerHTML=!wetter?(platz===START_ORT?'Die Wolkenvorhersage kommt, sobald du einen Ort gewählt hast.':{laedt:'Die Wolkenvorhersage wird geladen.',fehler:'Die Wolkenvorhersage ist gerade nicht erreichbar.'}[wetterZustand]+link):(wo?'Hell heißt klar: Je dunkler der Balken, desto dichter die Wolken. '+(hoehen.length?'Hohe Wolken sind oft dünn und stören bei Mond und Planeten weniger als tiefe. ':''):'Für diese Nacht gibt es noch keine Wolkenvorhersage. ')+'Stand: '+datum(wetter.stand)+', '+uhr(wetter.stand)+' Uhr'+(QUELLEN[wetter.quelle]?', Daten: '+QUELLEN[wetter.quelle]:'')+'.'+(alt?' Die Vorhersage ist älter als 18 Stunden.':'')+(z.n>3&&wo?' So weit im Voraus ist sie nur eine Tendenz.':'')+link}
 
 // ---- Liste ----
 const bewerte=(N,fenster)=>ALLE.map(o=>pruefe(o,N,fenster)).filter(Boolean).sort((a,b)=>b.punkte-a.punkte);
@@ -341,7 +344,7 @@ window.App={gewaehlt:()=>ALLE.find(o=>o.id===z.wahl),blicke(b){z.blick=b;z.az=(M
  uhrStellen(){z.t=Date.now();male()},folgeAn(){const v={t:z.t,n:z.n,zoom:z.zoom};if(z.n)setzeNacht(0);z.zoom=1.5;z.t=Date.now();return v},folgeAus(v){z.blick=null;z.zoom=v.zoom;z.hoehe=Math.max(passend(z.az),Math.min(80,z.hoehe));setzeNacht(v.n,v.t);male()},stand:()=>({ansicht:jetztAnsicht,modus:z.modus,d:z.d,mt:nacht(z.n).mt,t:Math.abs(z.t-Date.now())<15*MIN?null:z.t,um:z.um,live:z.live,ganz:z.ganz,az:z.az,hoehe:z.hoehe,wahl:z.wahl,roll:document.documentElement.scrollTop||document.body.scrollTop}),
  setzeStand(s){if(istTag()){if(s.modus==='tag')setzeTag(+s.d||0,Number.isFinite(s.t)?s.t:undefined);ansicht(s.ansicht,'oben');rolle(+s.roll||0);return}let n=0;while(n<29&&nacht(n).mt<s.mt)n++;z.live=s.live===true;z.um=Number.isFinite(s.um)?s.um:null;z.ganz=s.ganz===true;z.wahl=ALLE.some(o=>o.id===s.wahl)?s.wahl:null;setzeNacht(n,Number.isFinite(s.t)?s.t:undefined);if(Number.isFinite(s.az)&&Number.isFinite(s.hoehe)){z.az=s.az;z.hoehe=s.hoehe}ansicht(s.ansicht,'oben');rolle(+s.roll||0)},listeNeu(){if(z.t!=null)zeigeListe()},trefferZahl:()=>treffer,orte:()=>orte,waehleOrt,lesePlatz,imRahmen,speichereOrt(p){orte={...orte,[p.id]:p};const ok=merken.setz('orte',orte);if(p.id===platz.id)wende();return ok},loescheOrt(id){const{[id]:_,...rest}=orte;orte=rest;merken.setz('orte',orte);if(platz.id===id)waehleOrt(null)},jupitermonde,modus:()=>z.modus,setzeModus,setzeTag,tagNr:()=>z.d,TAGE,nachtNr:()=>istTag()?ersterSonnentag()+z.d:jetztAnsicht==='heute'||jetztAnsicht==='himmel'?z.n:0,fenster:()=>jetztAnsicht==='planen'?Plan.fenster:'ganz',
  // Unter „Heute“ gewählte Zeit der Nacht n: [Beginn, Ende, Name für die Infobox] oder null
- heuteZeit(n){if(jetztAnsicht!=='heute'||istTag()||n!==z.n)return null;const N=nacht(n),t=wahlzeit(N),f=zeitraum();return t!=null?[t-5*MIN,t+5*MIN,z.live&&laeuft(N)?'Jetzt':'Gewählte Zeit']:f?[...f,'Beste klare Zeit']:null},auffrischen(){zeigeInfo();beiAnsicht[jetztAnsicht]?.();beiAnsicht.immer?.()},esc,merken,wolke,wolkenNacht,wolkenwort,holeJson,wetterOrt,mondSvg,KAT,suche,beiAenderung,beiAnsicht,ansicht,rolle,aktuell:()=>jetztAnsicht,
+ heuteZeit(n){if(jetztAnsicht!=='heute'||istTag()||n!==z.n)return null;const N=nacht(n),t=wahlzeit(N),f=zeitraum();return t!=null?[t-5*MIN,t+5*MIN,z.live&&laeuft(N)?'Jetzt':'Gewählte Zeit']:f?[...f,'Beste klare Zeit']:null},auffrischen(){zeigeInfo();beiAnsicht[jetztAnsicht]?.();beiAnsicht.immer?.()},esc,merken,wolke,wolkenNacht,wolkenwort,wolkenfarbe,holeJson,wetterOrt,mondSvg,KAT,suche,beiAenderung,beiAnsicht,ansicht,rolle,aktuell:()=>jetztAnsicht,
  zeige(n,t,id,az){z.wahl=ALLE.some(o=>o.id===id)?id:null;setzeNacht(n,t);if(z.wahl)dreheZu(id);else if(az!=null){z.az=az;z.hoehe=passend(az)}zumHimmel()}};
 start();
 }
