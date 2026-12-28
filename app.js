@@ -73,14 +73,14 @@ const laeuft=N=>z.n===0&&Date.now()>N.von&&Date.now()<N.bis;
 // z.um zählt Minuten ab 12 Uhr mittags. So bleibt beim Wechsel der Nacht dieselbe Uhrzeit gewählt.
 // Bei „Jetzt“ läuft die Uhrzeit mit.
 const wahlzeit=N=>{if(z.live&&laeuft(N))z.um=Math.round((Date.now()-N.mt)/MIN);return z.um==null?null:Math.max(N.von,Math.min(N.bis,N.mt+z.um*MIN))};
-function leiste(N){const st=stunden(N),t=wahlzeit(N),da=laeuft(N),jetzt=da&&z.live;
- // Die Stücke überlappen etwas, sonst blitzt zwischen den Stunden der Hintergrund durch
- let wo='';for(let q=Math.floor(N.von/STD)*STD;q<N.bis+STD;q+=STD){const w=wolke(q),l=Math.max(N.von,q-STD/2),r=Math.min(N.bis,q+STD/2+2*MIN);if(w!=null&&r>l)wo+=stueck(N,l,r,`background:${wolkenfarbe(w)}`)}
- const licht=N.s.slice(0,-1).filter(x=>x.sonne>-15).map(x=>stueck(N,x.t,x.t+10*MIN,`background:var(--himmel2);opacity:${Math.max(0,Math.min(1,(x.sonne+16)/14)).toFixed(2)}`)).join('');
- const auf=N.s.slice(0,-1).filter(x=>x.mond[1]>0),teil=[];for(const x of auf){const l=teil.at(-1);if(l&&x.t===l[1])l[1]+=10*MIN;else teil.push([x.t,x.t+10*MIN])}const mond=teil.map(([a,b])=>stueck(N,a,b,`background:var(--wolke);opacity:${(.15+.8*N.hell).toFixed(2)}`)).join('');
- $('nlBild').innerHTML=`${wo?`<span>Wolken</span><div class="bahn hoch">${wo}</div>`:''}<span>Mond</span><div class="bahn">${licht}${mond}</div><span></span><div class="achse">${st.map(([q,h])=>`<span style="left:${pos(N,q)}%">${h}</span>`).join('')}</div>`;
- $('nlWolken').hidden=!wo;$('nlMond').style.opacity=(.15+.8*N.hell).toFixed(2);$('nlStrich').hidden=t==null;if(t!=null)$('nlStrich').style.left=pos(N,t)+'%';$('nlJetzt').hidden=!da||t!=null;if(da)$('nlJetzt').style.left=pos(N,Date.now())+'%';
- const r=$('nlZeit');r.min=0;r.max=(N.bis-N.von)/MIN;r.value=((t??Math.max(N.von,Math.min(N.bis,da?Date.now():N.mt+9*STD)))-N.von)/MIN;r.setAttribute('aria-valuetext',t==null?'Ganze Nacht':uhr(t)+' Uhr');
+// Eine Spalte je volle Stunde: Uhrzeit, Wolken, darunter Mond und Dämmerung
+const volleStunden=N=>{const l=[];for(let t=Math.ceil(N.von/STD)*STD;t<=N.bis;t+=STD)l.push(t);return l};
+function leiste(N){const st=volleStunden(N),t=wahlzeit(N),da=laeuft(N),jetzt=da&&z.live,wo=st.some(q=>wolke(q)!=null),mond=(.35+.65*N.hell).toFixed(2);
+ const spalte=ms=>Math.max(0,Math.min(st.length-1,Math.floor((ms-st[0])/STD))),an=t==null?-1:spalte(t),nun=da?spalte(Date.now()):-1;
+ $('nlBild').innerHTML=st.map((q,i)=>{const s=N.s.reduce((a,b)=>Math.abs(b.t-q)<Math.abs(a.t-q)?b:a),w=wolke(q),licht=Math.max(0,Math.min(1,(s.sonne+16)/14));
+  return`<span class="${i===an?'an':i===nun?'nun':''}"><b>${+teile(q,{hour:'2-digit'}).slice(0,2)}</b>${wo?`<i${w==null?'':` style="background:${wolkenfarbe(w)}"`}></i>`:''}<em><u style="opacity:${licht.toFixed(2)}"></u>${s.mond[1]>0?`<s style="opacity:${mond}"></s>`:''}</em></span>`}).join('');
+ $('nlWolken').hidden=!wo;$('nlMond').style.opacity=mond;
+ const r=$('nlZeit');r.min=0;r.max=st.length-1;r.value=spalte(t??(da?Date.now():N.mt+9*STD));r.setAttribute('aria-valuetext',t==null?'Ganze Nacht':uhr(t)+' Uhr');
  const kz=klareZeit(N),nurKlar=t==null&&kz&&!z.ganz;$('nlText').textContent=t!=null?(jetzt?'Jetzt, ':'')+uhr(t)+' Uhr':'';
  $('nlKlar').hidden=!kz;$('nlKlar').setAttribute('aria-pressed',!!nurKlar);
  $('nlGanz').setAttribute('aria-pressed',t==null&&!nurKlar);$('nlJetztAn').hidden=!da;document.querySelector('.nlZeile').hidden=!da&&!kz&&t==null;$('nlJetztAn').setAttribute('aria-pressed',jetzt)}
@@ -282,7 +282,12 @@ function getroffen(x,y){const name=ziele.find(([,,b])=>b&&x>=b[0]-3&&x<=b[2]+3&&
 const los=e=>{finger.delete(e.pointerId);abstand=finger.size===2?spreize():0};cv.onpointercancel=los;
 cv.onpointerup=e=>{const tipp=finger.has(e.pointerId)&&finger.size===1&&weg<12;los(e);if(!tipp)return;const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;if(istTag()){if(getroffen(x,y)==='Sun')window.Infobox.oeffne('Sun');return}z.wahl=getroffen(x,y);male();zeigeInfo()};
 cv.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();z.zoom=Math.max(.7,Math.min(4,z.zoom*Math.exp(-e.deltaY/300)));male()},{passive:false});
-$('nlZeit').oninput=e=>setzeUm(nacht(z.n).von+e.target.value*MIN);$('nlZeit').onclick=e=>setzeUm(nacht(z.n).von+e.target.value*MIN);
+const waehleSpalte=i=>{const N=nacht(z.n),l=volleStunden(N),t=l[Math.max(0,Math.min(l.length-1,i))];if(z.live||wahlzeit(N)!==t)setzeUm(t)};
+$('nlZeit').oninput=e=>waehleSpalte(+e.target.value);
+// Antippen oder seitlich wischen. Senkrechtes Wischen rollt weiter die Seite und wählt nichts.
+{const feld=$('nlFeld'),bei=e=>{const r=feld.getBoundingClientRect();return Math.floor((e.clientX-r.left)/r.width*$('nlBild').children.length)};let x=null;
+ feld.onpointerdown=e=>{x=e.clientX};feld.onpointermove=e=>{if(x==null||Math.abs(e.clientX-x)<8)return;try{feld.setPointerCapture(e.pointerId)}catch{}x=-1e4;waehleSpalte(bei(e))};
+ feld.onpointerup=feld.onpointercancel=()=>{x=null};feld.onclick=e=>waehleSpalte(bei(e))}
 $('nlGanz').onclick=()=>setzeUm(null,true);$('nlKlar').onclick=()=>setzeUm(null);$('nlJetztAn').onclick=()=>setzeUm(Date.now(),false,true);
 $('highlightAuf').onclick=()=>{$('highlightInfo').showModal();$('highlightInfo').querySelector('.rolle').scrollTop=0};$('hiZu').onclick=()=>$('highlightInfo').close();
 $('liste').addEventListener('click',e=>{const k=e.target.closest('[data-mehr]')?.dataset.mehr;if(k==null)return;if(k==='alle')z.alles=true;else z.auf[k]=true;zeigeListe()});

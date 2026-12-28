@@ -1,5 +1,10 @@
 # Änderungen am Sternenentdecker
 
+## Version 1.24
+28. Dezember 2026, Eine Spalte je Stunde
+
+- Geändert: Unter „Wann bist du draußen?“ hat jetzt jede Stunde eine eigene Spalte. Oben steht die Uhrzeit, darunter die Wolken und der Mond. Tippe auf eine Stunde oder wische seitlich über die Spalten.
+
 ## Version 1.23.1
 28. Dezember 2026, Legende zum Mond
 

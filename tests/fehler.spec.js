@@ -206,7 +206,7 @@ test.describe('Behoben in Version 1.23', () => {
   test('Wolkenbalken: hell ist klar, dunkel ist bewölkt, überall wie auf der Wolkenkarte', async ({ app, page }) => {
     const bild = async (gesamt, rot) => {
       await app.oeffne({ daten: { ...MIT_ORT, rot }, wetter: { ...WETTER, gesamt } });
-      const karte = await farben(page, '#wLegende i'), f = { mini: await farben(page, '#naechte button:first-child .mini i'), oben: await farben(page, '#nlBild .hoch i') };
+      const karte = await farben(page, '#wLegende i'), f = { mini: await farben(page, '#naechte button:first-child .mini i'), oben: await farben(page, '#nlBild i') };
       expect(karte).toHaveLength(10);
       for (const [k, l] of Object.entries(f)) { expect(l.length, k).toBeGreaterThan(3); expect(new Set(l), k).toEqual(new Set([karte[gesamt === 5 ? 0 : 9]])); }
       expect((await page.locator('#verlauf .spur').filter({ hasText: 'Wolken' }).locator('i').evaluateAll(l => l.map(i => getComputedStyle(i).backgroundColor)))[0]).toBe(f.oben[0]);
@@ -230,16 +230,17 @@ test.describe('Behoben in Version 1.23', () => {
 });
 
 test.describe('Ergänzt in Version 1.23.1', () => {
-  test('Die Legende zum Mondbalken nutzt dessen Farben und passt mit den Wolken in eine Zeile', async ({ app, page }) => {
+  test('Die Legende zum Mond nutzt dieselben Farben und passt mit den Wolken in eine Zeile', async ({ app, page }) => {
     await app.oeffne();
-    const stil = wo => page.locator(wo).evaluateAll(l => l.map(i => { const s = getComputedStyle(i); return [s.backgroundColor, (+s.opacity).toFixed(2)].join(); }));
-    const mond = await stil('#nlBild .bahn:not(.hoch) i');
-    expect(mond).toContain((await stil('#nlMond'))[0]);
-    expect(mond.map(x => x.split(',0')[0])).toContain((await stil('#nlDaemmerung'))[0].replace(/,1\.00$/, ''));
+    const stil = (wo, was) => page.locator(wo).first().evaluate((i, was) => getComputedStyle(i)[was], was);
+    for (const was of ['backgroundColor', 'opacity']) expect(await stil('#nlMond', was)).toBe(await stil('#nlBild s', was));
+    expect(await stil('#nlDaemmerung', 'backgroundColor')).toBe(await stil('#nlBild u', 'backgroundColor'));
     for (const width of [412, 360]) {
       await page.setViewportSize({ width, height: 800 });
       const oben = await page.locator('#nlLegende p').evaluateAll(l => l.map(p => Math.round(p.getBoundingClientRect().top)));
       expect(new Set(oben).size, width + ' px').toBe(1);
+      // Keine Uhrzeit ragt aus ihrer Spalte, auch nicht in den langen Winternächten
+      expect(await page.locator('#nlBild b').evaluateAll(l => l.filter(b => b.scrollWidth > b.clientWidth).length), width + ' px').toBe(0);
     }
   });
 });
