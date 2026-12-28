@@ -79,7 +79,7 @@ function leiste(N){const st=volleStunden(N),t=wahlzeit(N),da=laeuft(N),jetzt=da&
  const spalte=ms=>Math.max(0,Math.min(st.length-1,Math.floor((ms-st[0])/STD))),an=t==null?-1:spalte(t),nun=da?spalte(Date.now()):-1;
  $('nlBild').innerHTML=st.map((q,i)=>{const s=N.s.reduce((a,b)=>Math.abs(b.t-q)<Math.abs(a.t-q)?b:a),w=wolke(q),licht=Math.max(0,Math.min(1,(s.sonne+16)/14));
   return`<span class="${i===an?'an':i===nun?'nun':''}"><b>${+teile(q,{hour:'2-digit'}).slice(0,2)}</b>${wo?`<i${w==null?'':` style="background:${wolkenfarbe(w)}"`}></i>`:''}<em><u style="opacity:${licht.toFixed(2)}"></u>${s.mond[1]>0?`<s style="opacity:${mond}"></s>`:''}</em></span>`}).join('');
- $('nlWolken').hidden=!wo;$('nlMond').style.opacity=mond;
+ $('nlWolken').hidden=$('nlNameWolken').hidden=!wo;$('nlMond').style.opacity=mond;
  const r=$('nlZeit');r.min=0;r.max=st.length-1;r.value=spalte(t??(da?Date.now():N.mt+9*STD));r.setAttribute('aria-valuetext',t==null?'Ganze Nacht':uhr(t)+' Uhr');
  const kz=klareZeit(N),nurKlar=t==null&&kz&&!z.ganz;$('nlText').textContent=t!=null?(jetzt?'Jetzt, ':'')+uhr(t)+' Uhr':'';
  $('nlKlar').hidden=!kz;$('nlKlar').setAttribute('aria-pressed',!!nurKlar);
@@ -94,18 +94,15 @@ const stueck=(N,a,b,stil)=>`<i style="left:${pos(N,a)}%;width:${(pos(N,b)-pos(N,
 function stunden(N){const l=[];for(let t=N.mt;t<N.bis;t+=STD)if(t>N.von+STD/2&&t<N.bis-STD/2){const h=+teile(t,{hour:'2-digit'}).slice(0,2);if(h%3===0)l.push([t,h])}return l}
 function verlauf(N){
  const st=stunden(N).map(([t,h])=>`<span style="left:${pos(N,t)}%">${h}</span>`);
- const licht=N.s.slice(0,-1).map(x=>stueck(N,x.t,x.t+10*MIN,`background:var(--mond);opacity:${Math.max(0,Math.min(1,(x.sonne+16)/16)).toFixed(2)}`)).join('');
- const mond=N.s.slice(0,-1).filter(x=>x.mond[1]>0).map(x=>stueck(N,x.t,x.t+10*MIN,`background:var(--wolke);opacity:${(.15+.8*N.hell).toFixed(2)}`)).join('');
  const balken=f=>{let b='';for(let t=Math.floor(N.von/STD)*STD;t<N.bis;t+=STD){const w=wetterwert(f,t);if(w!=null)b+=stueck(N,Math.max(N.von,t-STD/2),Math.min(N.bis,t+STD/2+2*MIN),`background:${wolkenfarbe(w)}`)}return b};
  const wo=balken('gesamt'),hoehen=wo?[['hoch','hoch'],['mittel','mittel'],['tief','tief']].map(([f,n])=>[n,balken(f)]).filter(x=>x[1]):[],tw=tauUndWind(N);
- const wn=wolkenNacht(N),f=[wn&&['Wolken im Schnitt',Math.round(wn.m)+' %'],['Sonnenuntergang',uhr(N.su)],['Richtig dunkel',N.dunkelVon?uhr(N.dunkelVon)+' bis '+uhr(N.dunkelBis):'wird es heute nicht'],['Mond',phasenname(N.phase)+', '+Math.round(N.hell*100)+' %'],N.mondAuf&&['Mondaufgang',uhr(N.mondAuf)],N.mondUnter&&['Monduntergang',uhr(N.mondUnter)],['Sonnenaufgang',uhr(N.sa)]].filter(Boolean);
- $('verlauf').innerHTML=`<div class="fakten">${f.map(x=>`<span>${x[0]} <b>${x[1]}</b></span>`).join('')}</div>
- <div class="spur"><span>Restlicht</span><div class="bahn">${licht}</div></div><div class="spur"><span>Mondlicht</span><div class="bahn">${mond}</div></div>
- ${wo?`<div class="spur"><span>Wolken</span><div class="bahn">${wo}</div></div>`:''}${hoehen.map(([n,b])=>`<div class="spur schicht"><span>${n}</span><div class="bahn">${b}</div></div>`).join('')}<div class="spur"><span>Uhrzeit</span><div class="achse">${st.join('')}</div></div>${tw?`<p class="hinweis">${tw}</p>`:''}`;
+ $('tau').textContent=tw||'';$('tau').hidden=!tw;
+ $('verlauf').innerHTML=[['Sonne',`Untergang <b>${uhr(N.su)}</b>, Aufgang <b>${uhr(N.sa)}</b>`],['Mond',[phasenname(N.phase).replace(/er Mond$/,''),N.mondAuf&&`Aufgang <b>${uhr(N.mondAuf)}</b>`,N.mondUnter&&`Untergang <b>${uhr(N.mondUnter)}</b>`].filter(Boolean).join(', ')]].map(([a,b])=>`<p><span>${a}</span><span>${b}</span></p>`).join('');
+ $('schichten').hidden=!hoehen.length;$('schichtBild').innerHTML=hoehen.map(([n,b])=>`<div class="spur"><span>${n}</span><div class="bahn">${b}</div></div>`).join('')+`<div class="spur"><span>Uhrzeit</span><div class="achse">${st.join('')}</div></div>`;
  $('wolkenAuf').hidden=!wo;
  const link=` <a href="https://clearoutside.com/forecast/${platz.lat.toFixed(2)}/${platz.lon.toFixed(2)}">Wolken bei Clear Outside prüfen</a>`;
  const alt=wetter&&Date.now()-wetter.stand>18*STD;
- $('wetterinfo').innerHTML=!wetter?(platz===START_ORT?'Die Wolkenvorhersage kommt, sobald du einen Ort gewählt hast.':{laedt:'Die Wolkenvorhersage wird geladen.',fehler:'Die Wolkenvorhersage ist gerade nicht erreichbar.'}[wetterZustand]+link):(wo?'Hell heißt klar: Je dunkler der Balken, desto dichter die Wolken. '+(hoehen.length?'Hohe Wolken sind oft dünn und stören bei Mond und Planeten weniger als tiefe. ':''):'Für diese Nacht gibt es noch keine Wolkenvorhersage. ')+'Stand: '+datum(wetter.stand)+', '+uhr(wetter.stand)+' Uhr'+(QUELLEN[wetter.quelle]?', Daten: '+QUELLEN[wetter.quelle]:'')+'.'+(alt?' Die Vorhersage ist älter als 18 Stunden.':'')+(z.n>3&&wo?' So weit im Voraus ist sie nur eine Tendenz.':'')+link}
+ $('wetterinfo').innerHTML=!wetter?(platz===START_ORT?'Die Wolkenvorhersage kommt, sobald du einen Ort gewählt hast.':{laedt:'Die Wolkenvorhersage wird geladen.',fehler:'Die Wolkenvorhersage ist gerade nicht erreichbar.'}[wetterZustand]+link):(wo?'':'Für diese Nacht gibt es noch keine Wolkenvorhersage. ')+'Wolken: Stand '+datum(wetter.stand)+', '+uhr(wetter.stand)+' Uhr'+(QUELLEN[wetter.quelle]?', Daten: '+QUELLEN[wetter.quelle]:'')+'.'+(alt?' Die Vorhersage ist älter als 18 Stunden.':'')+(z.n>3&&wo?' So weit im Voraus ist sie nur eine Tendenz.':'')+link}
 
 // ---- Liste ----
 const bewerte=(N,fenster)=>ALLE.map(o=>pruefe(o,N,fenster)).filter(Boolean).sort((a,b)=>b.punkte-a.punkte);
@@ -285,7 +282,7 @@ cv.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();z.zoom=M
 const waehleSpalte=i=>{const N=nacht(z.n),l=volleStunden(N),t=l[Math.max(0,Math.min(l.length-1,i))];if(z.live||wahlzeit(N)!==t)setzeUm(t)};
 $('nlZeit').oninput=e=>waehleSpalte(+e.target.value);
 // Antippen oder seitlich wischen. Senkrechtes Wischen rollt weiter die Seite und wählt nichts.
-{const feld=$('nlFeld'),bei=e=>{const r=feld.getBoundingClientRect();return Math.floor((e.clientX-r.left)/r.width*$('nlBild').children.length)};let x=null;
+{const feld=$('nlBild'),bei=e=>{const r=feld.getBoundingClientRect();return Math.floor((e.clientX-r.left)/r.width*$('nlBild').children.length)};let x=null;
  feld.onpointerdown=e=>{x=e.clientX};feld.onpointermove=e=>{if(x==null||Math.abs(e.clientX-x)<8)return;try{feld.setPointerCapture(e.pointerId)}catch{}x=-1e4;waehleSpalte(bei(e))};
  feld.onpointerup=feld.onpointercancel=()=>{x=null};feld.onclick=e=>waehleSpalte(bei(e))}
 $('nlGanz').onclick=()=>setzeUm(null,true);$('nlKlar').onclick=()=>setzeUm(null);$('nlJetztAn').onclick=()=>setzeUm(Date.now(),false,true);

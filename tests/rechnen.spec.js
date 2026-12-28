@@ -71,6 +71,6 @@ test.describe('Handy in einer anderen Zeitzone', () => {
   test('Die Zeiten bleiben deutsche Zeit', async ({ app, page }) => {
     await app.oeffne({ jetzt: '2026-12-28T11:00Z' });
     await expect(page.locator('#datum')).toHaveText('Montag, 28. Dezember');
-    await expect(page.locator('.fakten span').filter({ hasText: 'Sonnenuntergang' })).toHaveText(/16:(19|2[012])/);
+    await expect(page.locator('#verlauf p').filter({ hasText: 'Sonne' })).toHaveText(/16:(19|2[012])/);
   });
 });
