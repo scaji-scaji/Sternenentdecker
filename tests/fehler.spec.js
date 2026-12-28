@@ -176,25 +176,20 @@ test.describe('Behoben in Version 1.19.1', () => {
 
 test.describe('Behoben in Version 1.20', () => {
   for (const [wann, filter] of [['Ohne Filter', null], ['Mit Filter', { arten: ['planeten', 'haufen', 'galaxien'], mag: null, ri: [], hoehe: 20 }]])
-    test(`${wann} verdrängen späte Ziele keine guten vom Abend, und die Liste ist nach Uhrzeit sortiert`, async ({ app, page }) => {
+    test(`${wann} verdrängen späte Ziele bei „Highlights“ keine guten vom Abend`, async ({ app, page }) => {
       await app.oeffne({ jetzt: '2026-12-27T17:30Z', daten: { ...MIT_ORT, ...(filter && { filter }) } });
-      const lies = () => page.locator('#liste .eintrag').evaluateAll(l => l.map(b => b.dataset.id));
       let spaet = 0;
-      // „Alle anzeigen“ bleibt beim Wechsel der Nacht an, deshalb zuerst alle kurzen Listen
-      for (const lang of [false, true]) for (let n = 0; n < 30; n++) {
+      for (let n = 0; n < 30; n++) {
         await page.locator('#naechte button').nth(n).click();
-        if (lang && !n) await page.locator('#mehr').click();
-        const liste = await lies();
-        // Erwartet: die sechs besten bis 1 Uhr und die sechs besten der ganzen Nacht, dazu die beste Zeit jedes Ziels
+        const liste = await page.locator('#liste .eintrag').evaluateAll(l => l.map(b => b.dataset.id));
+        // Erwartet: die sechs besten bis 1 Uhr und die sechs besten der ganzen Nacht, das lohnendste zuerst
         const soll = await page.evaluate(() => {
           const N = nacht(App.nachtNr()), rechne = f => Filter.wende(ALLE.map(o => pruefe(o, N, f)).filter(Boolean).sort((a, b) => b.punkte - a.punkte)), ganz = rechne('ganz');
-          const ids = l => l.map(r => r.o.id);
-          return { abend: ids(rechne('abend').slice(0, 6)), nacht: ids(ganz.slice(0, 6)), zeit: Object.fromEntries(ganz.map(r => [r.o.id, r.best.t])), einUhr: ende(N, 'abend') };
+          const ids = new Set([...rechne('abend').slice(0, 6), ...ganz.slice(0, 6)].map(r => r.o.id)), l = ganz.filter(r => ids.has(r.o.id));
+          return { ids: l.map(r => r.o.id), spaet: l.filter(r => r.best.t > ende(N, 'abend')).length };
         });
-        const sortiert = l => l.map(id => soll.zeit[id]).every((t, i, a) => !i || a[i - 1] <= t);
-        expect(sortiert(liste), `Nacht ${n}, ${lang ? 'alle Ziele' : 'kurze Liste'}`).toBe(true);
-        expect([...liste].sort(), `Nacht ${n}`).toEqual((lang ? Object.keys(soll.zeit) : [...new Set([...soll.abend, ...soll.nacht])]).sort());
-        spaet += liste.filter(id => soll.zeit[id] > soll.einUhr).length;
+        expect(liste, `Nacht ${n}`).toEqual(soll.ids);
+        spaet += soll.spaet;
       }
       expect(spaet).toBeGreaterThan(0);
     });

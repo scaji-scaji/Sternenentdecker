@@ -3,7 +3,7 @@ const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#
 // Alles, was man einträgt, bleibt im Speicher dieses Browsers
 const VOR='sternenentdecker.',merken={lies(k){try{return JSON.parse(localStorage.getItem(VOR+k))}catch{return null}},setz(k,v){try{localStorage.setItem(VOR+k,JSON.stringify(v));$('speicherWarnung').hidden=true;return true}catch{$('speicherWarnung').hidden=false;return false}}};
 const KAT=[['alle','Alle'],['planeten','Mond & Planeten'],['bilder','Sternbilder'],['galaxien','Galaxien'],['nebel','Nebel'],['haufen','Haufen & Doppelsterne']];
-const z={n:0,t:null,az:180,hoehe:36,wahl:null,alles:false,zoom:1,modus:'nacht',d:0};
+const z={n:0,t:null,az:180,hoehe:36,wahl:null,sortierung:'beste',alles:false,zoom:1,modus:'nacht',d:0};
 // Am Tag geht es nur um die Sonne. z.d zählt die Tage ab dem ersten, an dem sie noch frei steht.
 const istTag=()=>z.modus==='tag',tagS=(d=z.d)=>sonnentag(ersterSonnentag()+d),TAGE=10;
 // Beginn und Ende des Zeitreglers unter „Himmel“
@@ -89,18 +89,19 @@ function verlauf(N){
 // ---- Liste ----
 const bewerte=(N,fenster)=>ALLE.map(o=>pruefe(o,N,fenster)).filter(Boolean).sort((a,b)=>b.punkte-a.punkte);
 function rechne(){const N=nacht(z.n);liste=bewerte(N,'ganz');amAbend=bewerte(N,'abend')}
-// Die kurze Liste: die sechs besten Ziele der ganzen Nacht und die sechs besten bis 1 Uhr. So verdrängen späte Ziele wie der Mond keine guten vom frühen Abend.
+// Die kurze Liste der Highlights: die sechs besten Ziele der ganzen Nacht und die sechs besten bis 1 Uhr. So verdrängen späte Ziele wie der Mond keine guten vom frühen Abend.
 function beste(l,an){const ids=new Set([...l.slice(0,6),...(an?Filter.wende(amAbend):amAbend).slice(0,6)].map(r=>r.o.id));return l.filter(r=>ids.has(r.o.id))}
 function jupitermonde(t){const j=A.GeoVector('Jupiter',A.MakeTime(new Date(t)),true),J=norm([j.x,j.y,j.z]),W=norm([-J[1],J[0],0]),m=A.JupiterMoons(A.MakeTime(new Date(t-A.Vector.prototype.Length.call(j)*499005)));
  // Projektion nach Osten (W zeigt zu wachsender Rektaszension), im Newton und mit Zenitspiegel steht Osten rechts
  const p=[['Io',m.io],['Europa',m.europa],['Ganymed',m.ganymede],['Kallisto',m.callisto]].map(([n,s])=>[n,(s.x*W[0]+s.y*W[1]+s.z*W[2])/0.000477895]).sort((a,b)=>a[1]-b[1]);
  let u=0;return`<p>Jupitermonde um ${uhr(t)} Uhr, wie im Teleskop zu sehen (Osten rechts):</p><svg viewBox="0 0 340 74" style="width:100%;max-width:520px" role="img" aria-label="Stellung der Jupitermonde"><circle cx="170" cy="36" r="6" fill="var(--mond)"/>${p.map(q=>{const x=170+q[1]*5.6;const oben=u++%2;return`<circle cx="${x.toFixed(1)}" cy="36" r="2.4" fill="var(--ink)"/><text x="${Math.max(24,Math.min(316,x)).toFixed(1)}" y="${oben?18:62}" text-anchor="middle" font-size="13" fill="var(--leise)">${q[0]}</text>`}).join('')}</svg>`}
-function zeigeListe(){const N=nacht(z.n),st=stunden(N),an=window.Filter?.anzahl(),l=an?Filter.wende(liste):liste,s=[...(z.alles?l:beste(l,an))].sort((a,b)=>a.best.t-b.best.t);
+function zeigeListe(){const N=nacht(z.n),st=stunden(N),an=window.Filter?.anzahl(),l=an?Filter.wende(liste):liste,s=z.sortierung==='zeit'?[...l].sort((a,b)=>a.best.t-b.best.t):z.alles?l:beste(l,an);
  const achse=`<div class="skala" aria-hidden="true"><span>Beste Zeit</span><span class="achse">${st.map(([t,h])=>`<span style="left:${pos(N,t)}%">${h} Uhr</span>`).join('')}</span></div>`;
  $('liste').innerHTML=(s.length?achse+achse:'')+s.map(r=>`<button type="button" class="eintrag" data-id="${r.o.id}" data-info="${r.o.id}"><strong>${uhr(r.best.t)}</strong><b>${esc(r.o.name)}</b><span class="art">${esc(r.o.art)}, ${richtung(r.best.az)}, ${Math.round(r.best.alt)}° hoch${window.Tagebuch?.gesehen(r.o.id)?', <span class="ok">✓ gesehen</span>':''}</span><span class="${an&&Filter.lage()?'dann':'nurTon'}">Sichtbar ${r.zeiten.map(q=>uhr(q[0])+' bis '+uhr(q[1])).join(' und ')}</span><span class="bahn" aria-hidden="true">${r.zeiten.map(q=>`<i class="s" style="left:${pos(N,q[0])}%;width:${(pos(N,q[1])-pos(N,q[0])).toFixed(2)}%"></i>`).join('')}<i class="p" style="left:${pos(N,r.best.t)}%"></i></span></button>`).join('')||(an&&liste.length?'<p>Dazu passt in dieser Nacht nichts. Lockere den Filter oder wähle eine andere Nacht.</p>':'<p>In dieser Nacht ist hier nichts über deinem Horizont. Wähle eine andere Nacht.</p>');
  treffer=l.length;$('mehr').hidden=s.length===l.length;$('mehr').textContent='Alle '+l.length+' anzeigen';
  $('filterAuf').setAttribute('aria-pressed',!!an);$('filterAuf').textContent=an?'Filter ('+an+')':'Filter';
- $('filter').hidden=!an;$('filter').innerHTML=an?`<span>${esc(Filter.text())}${Filter.lage()?'<small>Uhrzeiten nur für diesen Himmelsteil</small>':''}</span><button type="button" class="link" data-filterweg>Aufheben</button>`:''}
+ $('filter').hidden=!an;$('filter').innerHTML=an?`<span>${esc(Filter.text())}${Filter.lage()?'<small>Uhrzeiten nur für diesen Himmelsteil</small>':''}</span><button type="button" class="link" data-filterweg>Aufheben</button>`:'';
+ $('sortierung').value=z.sortierung}
 
 // ---- Himmelsansicht (stereografische Projektion) ----
 const cv=$('karte'),cx=cv.getContext('2d');let ziele=[],figuren=[];
@@ -253,6 +254,7 @@ function getroffen(x,y){const name=ziele.find(([,,b])=>b&&x>=b[0]-3&&x<=b[2]+3&&
 const los=e=>{finger.delete(e.pointerId);abstand=finger.size===2?spreize():0};cv.onpointercancel=los;
 cv.onpointerup=e=>{const tipp=finger.has(e.pointerId)&&finger.size===1&&weg<12;los(e);if(!tipp)return;const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;if(istTag()){if(getroffen(x,y)==='Sun')window.Infobox.oeffne('Sun');return}z.wahl=getroffen(x,y);male();zeigeInfo()};
 cv.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();z.zoom=Math.max(.7,Math.min(4,z.zoom*Math.exp(-e.deltaY/300)));male()},{passive:false});
+$('sortierung').onchange=e=>{z.sortierung=e.target.value;z.alles=false;merken.setz('sortierung',z.sortierung);zeigeListe()};
 $('mehr').onclick=()=>{z.alles=true;zeigeListe()};
 const zeigeRot=()=>document.querySelectorAll('[data-rot]').forEach(b=>b.setAttribute('aria-pressed',document.documentElement.classList.contains('rot')));
 document.addEventListener('click',e=>{if(!e.target.closest('[data-rot]'))return;if(istTag())return;merken.setz('rot',document.documentElement.classList.toggle('rot'));zeigeRot();male();window.Suchen?.neuMalen();window.Wolkenkarte?.neuMalen()});
@@ -298,7 +300,7 @@ function wende(){const p=orte[gewuenscht]||Object.values(orte)[0]||START_ORT,neu
  if(!entwurf)regler();if(neu){const m=z.t;z.wahl=null;setzeNacht(z.n,m)}else if(z.t!=null)alles();if(z.t!=null)setTimeout(zeigeHighlights,30);window.Orte?.zeige();ladeWetter()}
 function waehleOrt(id){gewuenscht=orte[id]?id:null;merken.setz('ort',gewuenscht);wende()}
 
-function start(){for(const[id,d]of Object.entries(merken.lies('orte')||{})){const p=lesePlatz(id,d);if(p)orte[id]=p}gewuenscht=merken.lies('ort');z.modus=merken.lies('modus')==='tag'?'tag':'nacht';modusKlassen();
+function start(){for(const[id,d]of Object.entries(merken.lies('orte')||{})){const p=lesePlatz(id,d);if(p)orte[id]=p}gewuenscht=merken.lies('ort');z.sortierung=merken.lies('sortierung')==='zeit'?'zeit':'beste';z.modus=merken.lies('modus')==='tag'?'tag':'nacht';modusKlassen();
  wende();setzeNacht(0);
  if(!istTag()){const m=matrix(z.t),p=liste.filter(r=>r.o.koerper).map(r=>hor(m,koerper(r.o.koerper,z.t))).find(h=>h[1]>horizont(h[0]));if(p)z.az=p[0];z.hoehe=passend(z.az)}
  ansicht('heute','oben');
