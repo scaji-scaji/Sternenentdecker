@@ -109,6 +109,54 @@ test.describe('Heute', () => {
     await expect(page.locator('#nlKlar')).toBeHidden();
   });
 
+  // Klar von 19 bis 21 und von 1 bis 5 Uhr, dazwischen nur kurz um 23 Uhr
+  const ZWEI = { ...WETTER, gesamt: i => [42, 43, 46, 48, 49, 50, 51].includes(i) ? 49 : 50 };
+  const rahmen = page => page.locator('#nlBild span').evaluateAll(l => l.filter(s => s.classList.contains('klar')).map(s => s.querySelector('b').textContent + (s.classList.contains('erste') ? '[' : '') + (s.classList.contains('letzte') ? ']' : '')));
+  test('Mehrere klare Phasen: Überschrift, Nachtkarte, Rahmen, Liste und Infobox zählen alle', async ({ app, page }) => {
+    await app.oeffne({ jetzt: '2026-12-28T15:00Z', wetter: ZWEI });
+    await expect(page.locator('#titel')).toHaveText('Klar von etwa 19 bis 21 und 1 bis 5 Uhr');
+    await expect(page.locator('#kurzKlar')).toHaveText('Außerdem kurz klar gegen 23 Uhr.');
+    await expect(page.locator('#naechte button').first()).toContainText('2× klar');
+    expect(await rahmen(page)).toEqual(['19[', '20]', '1[', '2', '3', '4]']);
+    // Genau die übrigen Stunden sind abgedunkelt
+    expect(await page.locator('#nlBild span.matt').count()).toBe(await page.locator('#nlBild span').count() - 6);
+    for (const k of await page.locator('#liste [data-mehr]').count() ? [0, 1, 2] : []) { const m = page.locator(`#liste [data-mehr="${k}"]`); if (await m.count()) await m.click(); }
+    const zeiten = await page.locator('#liste .eintrag strong').allTextContents(), abend = zeiten.filter(t => /^(19:|20:|21:00)/.test(t)), morgen = zeiten.filter(t => /^(0[1-4]:|05:00)/.test(t));
+    expect(abend.length).toBeGreaterThan(3);
+    expect(morgen.length).toBeGreaterThan(3);
+    expect(abend.length + morgen.length).toBe(zeiten.length);
+    // Die Infobox nennt dieselbe Zeit wie die Liste
+    for (const eintrag of [page.locator('#liste .eintrag').first(), page.locator('#liste .eintrag').last()]) {
+      const zeit = await eintrag.locator('strong').textContent();
+      await eintrag.click();
+      await expect(page.locator('#infobox')).toContainText(zeit + ' Uhr');
+      await page.locator('#infoZu').click();
+    }
+    await page.locator('#nlGanz').click();
+    expect(await rahmen(page)).toEqual([]);
+    await expect(page.locator('#nlBild span.matt')).toHaveCount(0);
+    await page.locator('#nlKlar').click();
+    expect(await rahmen(page)).toHaveLength(6);
+    await waehle(page, 20);
+    expect(await rahmen(page)).toEqual([]);
+  });
+  test('Mehrere klare Phasen in der laufenden Nacht: Eine Phase zählt, bis sie vorbei ist', async ({ app, page }) => {
+    // 20:50 Uhr: Die erste Phase läuft noch bis 21 Uhr
+    await app.oeffne({ jetzt: '2026-12-28T19:50Z', wetter: ZWEI });
+    await expect(page.locator('#titel')).toHaveText('Klar bis etwa 21 und von 1 bis 5 Uhr');
+    await app.oeffne({ jetzt: '2026-12-28T20:10Z', wetter: ZWEI });
+    await expect(page.locator('#titel')).toHaveText('Klar von etwa 1 bis 5 Uhr');
+    await app.oeffne({ jetzt: '2026-12-28T23:10Z', wetter: ZWEI });
+    await expect(page.locator('#kurzKlar')).toBeHidden();
+  });
+  test('Nur einzelne klare Stunden: trüb mit Hinweis, ohne Rahmen und ohne „Wenn es klar ist“', async ({ app, page }) => {
+    await app.oeffne({ jetzt: '2026-12-28T15:00Z', wetter: { ...WETTER, tief: 95, gesamt: i => [43, 47].includes(i) ? 5 : 95 } });
+    await expect(page.locator('#titel')).toContainText('zu viele Wolken');
+    await expect(page.locator('#kurzKlar')).toHaveText('Kurz klar gegen 20 und 0 Uhr.');
+    await expect(page.locator('#nlKlar')).toBeHidden();
+    expect(await rahmen(page)).toEqual([]);
+  });
+
   test('In der laufenden Nacht zählt nur die klare Zeit, die noch kommt', async ({ app, page }) => {
     // Es ist 23:30 Uhr, klar war es am frühen Abend und wird es wieder von 3 bis 6 Uhr
     await app.oeffne({ jetzt: '2026-12-28T22:30Z', wetter: { ...WETTER, gesamt: i => (i >= 40 && i <= 45) || (i >= 50 && i <= 52) ? 5 : 95 } });

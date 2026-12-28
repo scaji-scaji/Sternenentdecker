@@ -1,5 +1,13 @@
 # Änderungen am Sternenentdecker
 
+## Version 1.26
+28. Dezember 2026, Alle klaren Phasen
+
+- Neu: Ist es in einer Nacht mehrmals klar, zählen jetzt alle Phasen ab zwei Stunden, nicht nur die längste. Überschrift und Ziele passen dazu, auf der Nachtkarte steht zum Beispiel „2× klar“.
+- Neu: Bei „Wenn es klar ist“ sind die klaren Stunden eingerahmt, die übrigen etwas dunkler.
+- Neu: Auf einzelne klare Stunden weist eine Zeile unter der Überschrift hin.
+- Geändert: Als klar gilt eine Stunde jetzt mit weniger als 50 % Wolken, vorher 45 %. So passen Farbe und Rahmen immer zusammen.
+
 ## Version 1.25.1
 28. Dezember 2026, Zeile „Licht“
 
