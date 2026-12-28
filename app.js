@@ -79,7 +79,7 @@ function leiste(N){const st=volleStunden(N),t=wahlzeit(N),da=laeuft(N),jetzt=da&
  const spalte=ms=>Math.max(0,Math.min(st.length-1,Math.floor((ms-st[0])/STD))),an=t==null?-1:spalte(t),nun=da?spalte(Date.now()):-1;
  $('nlBild').innerHTML=st.map((q,i)=>{const s=N.s.reduce((a,b)=>Math.abs(b.t-q)<Math.abs(a.t-q)?b:a),w=wolke(q),licht=Math.max(0,Math.min(1,(s.sonne+16)/14));
   return`<span class="${i===an?'an':i===nun?'nun':''}"><b>${+teile(q,{hour:'2-digit'}).slice(0,2)}</b>${wo?`<i${w==null?'':` style="background:${wolkenfarbe(w)}"`}></i>`:''}<em><u style="opacity:${licht.toFixed(2)}"></u>${s.mond[1]>0?`<s style="opacity:${mond}"></s>`:''}</em></span>`}).join('');
- $('nlWolken').hidden=!wo;$('nlMond').style.opacity=mond;
+ $('nlWolken').hidden=$('nlNameWolken').hidden=!wo;$('nlMond').style.opacity=mond;
  const r=$('nlZeit');r.min=0;r.max=st.length-1;r.value=spalte(t??(da?Date.now():N.mt+9*STD));r.setAttribute('aria-valuetext',t==null?'Ganze Nacht':uhr(t)+' Uhr');
  const kz=klareZeit(N),nurKlar=t==null&&kz&&!z.ganz;$('nlText').textContent=t!=null?(jetzt?'Jetzt, ':'')+uhr(t)+' Uhr':'';
  $('nlKlar').hidden=!kz;$('nlKlar').setAttribute('aria-pressed',!!nurKlar);
@@ -285,7 +285,7 @@ cv.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();z.zoom=M
 const waehleSpalte=i=>{const N=nacht(z.n),l=volleStunden(N),t=l[Math.max(0,Math.min(l.length-1,i))];if(z.live||wahlzeit(N)!==t)setzeUm(t)};
 $('nlZeit').oninput=e=>waehleSpalte(+e.target.value);
 // Antippen oder seitlich wischen. Senkrechtes Wischen rollt weiter die Seite und wählt nichts.
-{const feld=$('nlFeld'),bei=e=>{const r=feld.getBoundingClientRect();return Math.floor((e.clientX-r.left)/r.width*$('nlBild').children.length)};let x=null;
+{const feld=$('nlBild'),bei=e=>{const r=feld.getBoundingClientRect();return Math.floor((e.clientX-r.left)/r.width*$('nlBild').children.length)};let x=null;
  feld.onpointerdown=e=>{x=e.clientX};feld.onpointermove=e=>{if(x==null||Math.abs(e.clientX-x)<8)return;try{feld.setPointerCapture(e.pointerId)}catch{}x=-1e4;waehleSpalte(bei(e))};
  feld.onpointerup=feld.onpointercancel=()=>{x=null};feld.onclick=e=>waehleSpalte(bei(e))}
 $('nlGanz').onclick=()=>setzeUm(null,true);$('nlKlar').onclick=()=>setzeUm(null);$('nlJetztAn').onclick=()=>setzeUm(Date.now(),false,true);

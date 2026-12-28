@@ -161,7 +161,7 @@ test.describe('Heute', () => {
 
   test('Die Stunden reagieren auf Tippen, Wischen und Tastatur, senkrechtes Wischen wählt nichts', async ({ app, page }) => {
     await app.oeffne();
-    const feld = page.locator('#nlFeld'), text = page.locator('#nlText');
+    const feld = page.locator('#nlBild'), text = page.locator('#nlText');
     await feld.scrollIntoViewIfNeeded();
     const b = await feld.boundingBox(), n = await page.locator('#nlBild span').count(), x = i => b.x + b.width * (i + .5) / n, y = b.y + b.height / 2;
     // Sonnenuntergang in Kassel gegen 16:20 Uhr, die erste Spalte ist 17 Uhr
