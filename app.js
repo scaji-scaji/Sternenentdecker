@@ -101,7 +101,7 @@ function zeigeListe(){const N=nacht(z.n),st=stunden(N),an=window.Filter?.anzahl(
  treffer=l.length;$('mehr').hidden=s.length===l.length;$('mehr').textContent='Alle '+l.length+' anzeigen';
  $('filterAuf').setAttribute('aria-pressed',!!an);$('filterAuf').textContent=an?'Filter ('+an+')':'Filter';
  $('filter').hidden=!an;$('filter').innerHTML=an?`<span>${esc(Filter.text())}${Filter.lage()?'<small>Uhrzeiten nur für diesen Himmelsteil</small>':''}</span><button type="button" class="link" data-filterweg>Aufheben</button>`:'';
- $('sortierung').value=z.sortierung}
+ $('sortierung').value=z.sortierung;$('highlightAuf').hidden=z.sortierung==='zeit'}
 
 // ---- Himmelsansicht (stereografische Projektion) ----
 const cv=$('karte'),cx=cv.getContext('2d');let ziele=[],figuren=[];
@@ -255,6 +255,7 @@ const los=e=>{finger.delete(e.pointerId);abstand=finger.size===2?spreize():0};cv
 cv.onpointerup=e=>{const tipp=finger.has(e.pointerId)&&finger.size===1&&weg<12;los(e);if(!tipp)return;const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;if(istTag()){if(getroffen(x,y)==='Sun')window.Infobox.oeffne('Sun');return}z.wahl=getroffen(x,y);male();zeigeInfo()};
 cv.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();z.zoom=Math.max(.7,Math.min(4,z.zoom*Math.exp(-e.deltaY/300)));male()},{passive:false});
 $('sortierung').onchange=e=>{z.sortierung=e.target.value;z.alles=false;merken.setz('sortierung',z.sortierung);zeigeListe()};
+$('highlightAuf').onclick=()=>{$('highlightInfo').showModal();$('highlightInfo').querySelector('.rolle').scrollTop=0};$('hiZu').onclick=()=>$('highlightInfo').close();
 $('mehr').onclick=()=>{z.alles=true;zeigeListe()};
 const zeigeRot=()=>document.querySelectorAll('[data-rot]').forEach(b=>b.setAttribute('aria-pressed',document.documentElement.classList.contains('rot')));
 document.addEventListener('click',e=>{if(!e.target.closest('[data-rot]'))return;if(istTag())return;merken.setz('rot',document.documentElement.classList.toggle('rot'));zeigeRot();male();window.Suchen?.neuMalen();window.Wolkenkarte?.neuMalen()});

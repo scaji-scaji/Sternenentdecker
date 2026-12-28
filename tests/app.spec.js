@@ -99,6 +99,29 @@ test.describe('Heute', () => {
     expect(await ids()).toEqual(highlights);
   });
 
+  test('„So entstehen die Highlights“ erklärt die Auswahl, und die genannten Regeln stimmen mit der Bewertung überein', async ({ app, page }) => {
+    await app.oeffne();
+    await page.locator('#highlightAuf').click();
+    const info = page.locator('#highlightInfo');
+    await expect(info).toBeVisible();
+    await heil(info);
+    await page.locator('#hiZu').click();
+    await expect(info).toBeHidden();
+    await page.locator('#highlightAuf').click();
+    await page.goBack();
+    await expect(info).toBeHidden();
+    await page.locator('#sortierung').selectOption('zeit');
+    await expect(page.locator('#highlightAuf')).toBeHidden();
+    // Ändert sich die Bewertung, müssen Overlay und Hilfe mit angepasst werden
+    const regeln = await page.evaluate(() => {
+      const note = id => ALLE.find(o => o.id === id).reiz, ort = platz.himmel;
+      const punkte = himmel => { platz.himmel = himmel; const r = pruefe(ALLE.find(o => o.id === 'M33'), nacht(10), 'ganz').punkte; platz.himmel = ort; return r; };
+      const hoch = ALLE.filter(o => o.koerper).map(o => pruefe(o, nacht(0), 'ganz')).filter(Boolean).flatMap(r => r.kurve).filter(k => k.alt >= 50 && !beiLampe(k.az, k.alt));
+      return { noten: ['Jupiter', 'Saturn', 'M42', 'M31'].map(note), max: Math.max(...ALLE.map(o => o.reiz)), hell: punkte('hell') < punkte('dorf'), dunkel: punkte('dunkel') > punkte('dorf'), hoch: hoch.length > 0 && hoch.every(k => k.w === 1) };
+    });
+    expect(regeln).toEqual({ noten: [10, 10, 10, 9], max: 10, hell: true, dunkel: true, hoch: true });
+  });
+
   test('Filter schränkt ein, bleibt gespeichert und lässt sich aufheben', async ({ app, page }) => {
     await app.oeffne();
     await page.locator('#mehr').click();

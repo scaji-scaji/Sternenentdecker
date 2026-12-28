@@ -1,5 +1,10 @@
 # Änderungen am Sternenentdecker
 
+## Version 1.21
+28. Dezember 2026, Highlights erklärt
+
+- Neu: Unter „Heute“ erklärt dir „So entstehen die Highlights“, wie die App die Ziele bewertet und auswählt. Ausführlicher steht es in der Hilfe.
+
 ## Version 1.20
 28. Dezember 2026, Highlights oder nach Uhrzeit
 
