@@ -58,7 +58,6 @@ test.describe('Behoben in Version 1.15.1', () => {
   test('Der Überblick nennt die dunklen Stunden nach dem Monduntergang', async ({ app, page }) => {
     // Mond zu rund 38 % beleuchtet, Untergang in Kassel laut PyEphem um 0:16 Uhr
     await app.oeffne({ jetzt: '2027-01-14T17:30Z' });
-    await page.locator('#fenster').selectOption('ganz');
     await expect(page.locator('#lage')).toContainText(/stört bis 00:[1-3]0/);
   });
 
@@ -175,29 +174,29 @@ test.describe('Behoben in Version 1.19.1', () => {
   });
 });
 
-test.describe('Behoben in Version 1.19.2', () => {
-  const namen = page => page.locator('#liste .eintrag > b').allTextContents();
-  for (const [wann, filter] of [['ohne Filter', null], ['mit Filter', { arten: ['planeten', 'haufen', 'galaxien'], mag: null, ri: [], hoehe: 20 }]])
-    test(`„Ganze Nacht“ behält ${wann} die besten Ziele von „Bis 1 Uhr“ und zeigt spätere zusätzlich`, async ({ app, page }) => {
+test.describe('Behoben in Version 1.20', () => {
+  for (const [wann, filter] of [['Ohne Filter', null], ['Mit Filter', { arten: ['planeten', 'haufen', 'galaxien'], mag: null, ri: [], hoehe: 20 }]])
+    test(`${wann} verdrängen späte Ziele keine guten vom Abend, und die Liste ist nach Uhrzeit sortiert`, async ({ app, page }) => {
       await app.oeffne({ jetzt: '2026-12-27T17:30Z', daten: { ...MIT_ORT, ...(filter && { filter }) } });
-      let dazu = 0;
-      for (let n = 0; n < 30; n++) {
+      const lies = () => page.locator('#liste .eintrag').evaluateAll(l => l.map(b => b.dataset.id));
+      let spaet = 0;
+      // „Alle anzeigen“ bleibt beim Wechsel der Nacht an, deshalb zuerst alle kurzen Listen
+      for (const lang of [false, true]) for (let n = 0; n < 30; n++) {
         await page.locator('#naechte button').nth(n).click();
-        await page.locator('#fenster').selectOption('abend');
-        const abend = await namen(page);
-        expect(abend.length, `Nacht ${n}`).toBeLessThanOrEqual(6);
-        await page.locator('#fenster').selectOption('ganz');
-        const ganz = await namen(page), spaeter = ganz.filter(x => !abend.includes(x));
-        expect(ganz, `Nacht ${n}`).toEqual(expect.arrayContaining(abend));
-        // Was dazukommt, hat seine beste Zeit wirklich erst nach 1 Uhr
-        const zeiten = await page.evaluate(l => l.map(name => { const N = nacht(App.nachtNr()); return pruefe(ALLE.find(o => o.name === name), N, 'ganz').best.t > ende(N, 'abend'); }), spaeter);
-        if (!filter) expect(zeiten, `Nacht ${n}: ${spaeter}`).not.toContain(false);
-        dazu += spaeter.length;
-        // Der Knopf darunter zeigt weiterhin alle Ziele
-        const alle = +(await page.locator('#mehr').textContent()).match(/\d+/)[0];
-        await expect(page.locator('#mehr')).toBeVisible({ visible: alle > ganz.length });
+        if (lang && !n) await page.locator('#mehr').click();
+        const liste = await lies();
+        // Erwartet: die sechs besten bis 1 Uhr und die sechs besten der ganzen Nacht, dazu die beste Zeit jedes Ziels
+        const soll = await page.evaluate(() => {
+          const N = nacht(App.nachtNr()), rechne = f => Filter.wende(ALLE.map(o => pruefe(o, N, f)).filter(Boolean).sort((a, b) => b.punkte - a.punkte)), ganz = rechne('ganz');
+          const ids = l => l.map(r => r.o.id);
+          return { abend: ids(rechne('abend').slice(0, 6)), nacht: ids(ganz.slice(0, 6)), zeit: Object.fromEntries(ganz.map(r => [r.o.id, r.best.t])), einUhr: ende(N, 'abend') };
+        });
+        const sortiert = l => l.map(id => soll.zeit[id]).every((t, i, a) => !i || a[i - 1] <= t);
+        expect(sortiert(liste), `Nacht ${n}, ${lang ? 'alle Ziele' : 'kurze Liste'}`).toBe(true);
+        expect([...liste].sort(), `Nacht ${n}`).toEqual((lang ? Object.keys(soll.zeit) : [...new Set([...soll.abend, ...soll.nacht])]).sort());
+        spaet += liste.filter(id => soll.zeit[id] > soll.einUhr).length;
       }
-      expect(dazu).toBeGreaterThan(0);
+      expect(spaet).toBeGreaterThan(0);
     });
 });
 
