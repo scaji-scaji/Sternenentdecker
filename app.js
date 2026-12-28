@@ -3,7 +3,7 @@ const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#
 // Alles, was man einträgt, bleibt im Speicher dieses Browsers
 const VOR='sternenentdecker.',merken={lies(k){try{return JSON.parse(localStorage.getItem(VOR+k))}catch{return null}},setz(k,v){try{localStorage.setItem(VOR+k,JSON.stringify(v));$('speicherWarnung').hidden=true;return true}catch{$('speicherWarnung').hidden=false;return false}}};
 const KAT=[['alle','Alle'],['planeten','Mond & Planeten'],['bilder','Sternbilder'],['galaxien','Galaxien'],['nebel','Nebel'],['haufen','Haufen & Doppelsterne']];
-const z={n:0,t:null,az:180,hoehe:36,wahl:null,um:null,ganz:false,auf:{},alles:false,zoom:1,modus:'nacht',d:0};
+const z={n:0,t:null,az:180,hoehe:36,wahl:null,um:null,live:false,ganz:false,auf:{},alles:false,zoom:1,modus:'nacht',d:0};
 // Am Tag geht es nur um die Sonne. z.d zählt die Tage ab dem ersten, an dem sie noch frei steht.
 const istTag=()=>z.modus==='tag',tagS=(d=z.d)=>sonnentag(ersterSonnentag()+d),TAGE=10;
 // Beginn und Ende des Zeitreglers unter „Himmel“
@@ -48,30 +48,30 @@ function mondSvg(p,hell){const r=11,k=Math.cos(p*RAD)*r,re=p<180,x=Math.abs(k).t
  const d=re?`M13 2A${r} ${r} 0 0 1 13 24A${x} ${r} 0 0 ${k>0?0:1} 13 2Z`:`M13 2A${r} ${r} 0 0 0 13 24A${x} ${r} 0 0 ${k>0?1:0} 13 2Z`;
  return`<svg viewBox="0 0 26 26" role="img" aria-label="Mond zu ${Math.round(hell*100)} Prozent beleuchtet"><circle cx="13" cy="13" r="11" fill="var(--linie)"/><path d="${d}" fill="var(--mond)"/></svg>`}
 function naechte(){const a=$('naechte'),s=a.scrollLeft;a.innerHTML=Array.from({length:30},(_,n)=>{const N=nacht(n),k=klarZeit(N),h=nachtstunden(N).filter(t=>wolke(t)!=null);
- return`<button${k&&!k.truebe?' class="klar"':''} data-n="${n}" aria-pressed="${n===z.n}"><span>${n?teile(N.mt,{weekday:'short',day:'numeric'}):'Heute'}</span>${mondSvg(N.phase,N.hell)}${k?`<span class="mini" aria-hidden="true">${h.map(t=>`<i style="opacity:${(wolke(t)/100).toFixed(2)}"></i>`).join('')}</span>`:''}<span>${k?k.kurz:teile(N.mt,{month:'short'})}</span></button>`}).join('');a.scrollLeft=s}
+ return`<button${k&&!k.truebe&&!k.schleier?' class="klar"':''} data-n="${n}" aria-pressed="${n===z.n}"><span>${n?teile(N.mt,{weekday:'short',day:'numeric'}):'Heute'}</span>${mondSvg(N.phase,N.hell)}${k?`<span class="mini" aria-hidden="true">${h.map(t=>`<i style="opacity:${(wolke(t)/100).toFixed(2)}"></i>`).join('')}</span>`:''}<span>${k?k.kurz:teile(N.mt,{month:'short'})}</span></button>`}).join('');a.scrollLeft=s}
 
 // ---- Kopf und Überblick ----
 // Ist es trotz Mond mindestens zwei Stunden am Stück dunkel und mondlos? Dann lohnt sich der Hinweis, ab wann oder bis wann er stört.
 function mondStoert(N){const d=N.s.filter(x=>x.sonne<-15),auf=d.findIndex(x=>x.mond[1]>-.8),letzte=d.findLastIndex(x=>x.mond[1]>-.8);if(auf<0)return'';
  return auf>=12?'stört ab '+uhr(d[auf].t):d.length-1-letzte>=12?'stört bis '+uhr(d[letzte+1].t):''}
-// Die klarste der nächsten zehn Nächte, wenn sie spürbar besser ist als die gewählte
-function klarste(N){const w=wolkenNacht(N);let b=null;for(let n=0;n<10;n++){const q=wolkenNacht(nacht(n));if(q&&(!b||q.m<b.m))b={n,m:q.m}}return w&&b&&b.n!==z.n&&w.m-b.m>=10?b:null}
-// Die längste klare Zeit einer Nacht: mindestens zwei Stunden am Stück unter 45 % Wolken
-function klarZeit(N){const h=nachtstunden(N),l=h.map(t=>[t,wolke(t)]).filter(x=>x[1]!=null),w=wolkenNacht(N);if(!w||l.length<h.length-2)return null;
+// Die längste klare Zeit einer Nacht: mindestens zwei Stunden am Stück unter 45 % Wolken. In der laufenden Nacht zählt nur, was noch kommt.
+function klarZeit(N){const h=nachtstunden(N),alle=h.map(t=>[t,wolke(t)]).filter(x=>x[1]!=null),w=wolkenNacht(N);if(!w||alle.length<h.length-2)return null;
+ const da=Date.now(),rest=alle.filter(x=>x[0]>=da-STD/2),spaet=rest.length>1&&rest.length<alle.length,l=spaet?rest:alle,start=spaet?da:N.von;
  let b=null,r=null;for(const[t,q]of l){if(q<45){r=r?[r[0],t]:[t,t];if(!b||r[1]-r[0]>b[1]-b[0])b=r}else r=null}
  const std=t=>+teile(t,{hour:'2-digit'}).slice(0,2);
  if(!b||b[1]-b[0]<STD)return w.schleier?{schleier:true,kurz:'Schleier',lang:'Meist nur dünne, hohe Wolken'}:{truebe:true,kurz:'trüb',lang:'Voraussichtlich zu viele Wolken'};
  const vorn=b[0]===l[0][0],hinten=b[1]===l.at(-1)[0],e=b[1]+STD;
- const von=b[0],bis=e;return vorn&&hinten?{kurz:'klar',lang:'Klar die ganze Nacht'}:vorn?{von:N.von,bis,kurz:'bis '+std(e),lang:'Klar bis etwa '+std(e)+' Uhr'}:hinten?{von,bis:N.bis,kurz:'ab '+std(b[0]),lang:'Klar ab etwa '+std(b[0])+' Uhr'}:{von,bis,kurz:std(b[0])+' bis '+std(e),lang:'Klar von etwa '+std(b[0])+' bis '+std(e)+' Uhr'}}
+ const von=b[0],bis=e;return vorn&&hinten?spaet?{von:start,bis:N.bis,kurz:'klar',lang:'Klar bis zum Morgen'}:{kurz:'klar',lang:'Klar die ganze Nacht'}:vorn?{von:start,bis,kurz:'bis '+std(e),lang:'Klar bis etwa '+std(e)+' Uhr'}:hinten?{von,bis:N.bis,kurz:'ab '+std(b[0]),lang:'Klar ab etwa '+std(b[0])+' Uhr'}:{von,bis,kurz:std(b[0])+' bis '+std(e),lang:'Klar von etwa '+std(b[0])+' bis '+std(e)+' Uhr'}}
 function kopf(N){if(istTag())return;$('datum').textContent=datumLang(N.mt);const k=klarZeit(N);
- $('titel').textContent=k?k.lang:!wetter&&platz!==START_ORT&&wetterZustand==='laedt'?'Wolken werden geladen':z.n>6?'Noch keine Wolkenvorhersage':'Sternenhimmel';
+ $('titel').textContent=k?k.lang:!wetter&&platz!==START_ORT&&wetterZustand==='laedt'?'Wolken werden geladen':!wetter&&platz!==START_ORT?'Wolkenvorhersage nicht erreichbar':wetter?'Noch keine Wolkenvorhersage':'Sternenhimmel';
  const mondH=N.s.filter(x=>x.mond[1]>5&&x.sonne<-10).length/6,mond=N.hell<.25||mondH<1?'stört kaum':mondStoert(N)||(N.hell>.6?'stört stark':'stört etwas');
  $('lage').textContent=(N.dunkelVon?'Dunkel '+uhr(N.dunkelVon)+' bis '+uhr(N.dunkelBis):'Es wird nicht ganz dunkel')+' · Mond '+Math.round(N.hell*100)+' %, '+mond}
 // ---- Nachtleiste: eine Uhrzeit wählen, zu der man draußen ist ----
 const laeuft=N=>z.n===0&&Date.now()>N.von&&Date.now()<N.bis;
 // z.um zählt Minuten ab 12 Uhr mittags. So bleibt beim Wechsel der Nacht dieselbe Uhrzeit gewählt.
-const wahlzeit=N=>z.um==null?null:Math.max(N.von,Math.min(N.bis,N.mt+z.um*MIN));
-function leiste(N){const st=stunden(N),t=wahlzeit(N),da=laeuft(N),jetzt=t!=null&&da&&Math.abs(t-Date.now())<=10*MIN;
+// Bei „Jetzt“ läuft die Uhrzeit mit.
+const wahlzeit=N=>{if(z.live&&laeuft(N))z.um=Math.round((Date.now()-N.mt)/MIN);return z.um==null?null:Math.max(N.von,Math.min(N.bis,N.mt+z.um*MIN))};
+function leiste(N){const st=stunden(N),t=wahlzeit(N),da=laeuft(N),jetzt=da&&z.live;
  const mal=(f,farbe)=>{let b='';for(let q=Math.floor(N.von/STD)*STD;q<N.bis+STD;q+=STD){const w=f(q);if(w!=null&&w>0){const l=Math.max(N.von,q-STD/2),r=Math.min(N.bis,q+STD/2);if(r>l)b+=stueck(N,l,r,`background:var(--${farbe});opacity:${w.toFixed(2)}`)}}return b};
  const licht=N.s.slice(0,-1).filter(x=>x.sonne>-15).map(x=>stueck(N,x.t,x.t+10*MIN,`background:var(--himmel2);opacity:${Math.max(0,Math.min(1,(x.sonne+16)/14)).toFixed(2)}`)).join('');
  const auf=N.s.slice(0,-1).filter(x=>x.mond[1]>0),teil=[];for(const x of auf){const l=teil.at(-1);if(l&&x.t===l[1])l[1]+=10*MIN;else teil.push([x.t,x.t+10*MIN])}const mond=teil.map(([a,b])=>stueck(N,a,b,`background:var(--mond);opacity:${(.15+.8*N.hell).toFixed(2)}`)).join(''),wo=mal(q=>wetterwert('gesamt',q)/100,'wolke');
@@ -83,7 +83,8 @@ function leiste(N){const st=stunden(N),t=wahlzeit(N),da=laeuft(N),jetzt=t!=null&
  $('nlGanz').setAttribute('aria-pressed',t==null&&!nurKlar);$('nlJetztAn').hidden=!da;document.querySelector('.nlZeile').hidden=!da&&!kz&&t==null;$('nlJetztAn').setAttribute('aria-pressed',jetzt)}
 // Ist nur ein Teil der Nacht klar, zählen zunächst nur Ziele und Zeiten aus diesem Teil
 const klareZeit=N=>{const k=klarZeit(N);return k?.von?[k.von,k.bis]:null},zeitraum=()=>z.um==null&&!z.ganz&&klareZeit(nacht(z.n))||null;
-function setzeUm(ms,ganz=false){z.ganz=ganz;const N=nacht(z.n);z.um=ms==null?null:Math.round((ms-N.mt)/MIN);z.alles=false;rechne();leiste(N);zeigeListe()}
+const koerperHoehe=t=>hor(matrix(t),koerper('Sun',t))[1];
+function setzeUm(ms,ganz=false,live=false){z.ganz=ganz;z.live=live;const N=nacht(z.n);z.um=ms==null?null:Math.round((ms-N.mt)/MIN);z.alles=false;leiste(N);zeigeListe()}
 const pos=(N,t)=>((t-N.von)/(N.bis-N.von)*100).toFixed(2);
 const stueck=(N,a,b,stil)=>`<i style="left:${pos(N,a)}%;width:${(pos(N,b)-pos(N,a)).toFixed(2)}%;${stil}"></i>`;
 // Volle Stunden für die Uhrzeitskala, alle drei Stunden
@@ -94,7 +95,7 @@ function verlauf(N){
  const mond=N.s.slice(0,-1).filter(x=>x.mond[1]>0).map(x=>stueck(N,x.t,x.t+10*MIN,`background:var(--mond);opacity:${(.15+.8*N.hell).toFixed(2)}`)).join('');
  const balken=f=>{let b='';for(let t=Math.floor(N.von/STD)*STD;t<N.bis;t+=STD){const w=wetterwert(f,t);if(w!=null)b+=stueck(N,Math.max(N.von,t-STD/2),Math.min(N.bis,t+STD/2),`background:var(--wolke);opacity:${(w/100).toFixed(2)}`)}return b};
  const wo=balken('gesamt'),hoehen=wo?[['hoch','hoch'],['mittel','mittel'],['tief','tief']].map(([f,n])=>[n,balken(f)]).filter(x=>x[1]):[],tw=tauUndWind(N);
- const f=[['Sonnenuntergang',uhr(N.su)],['Richtig dunkel',N.dunkelVon?uhr(N.dunkelVon)+' bis '+uhr(N.dunkelBis):'wird es heute nicht'],['Mond',phasenname(N.phase)+', '+Math.round(N.hell*100)+' %'],N.mondAuf&&['Mondaufgang',uhr(N.mondAuf)],N.mondUnter&&['Monduntergang',uhr(N.mondUnter)],['Sonnenaufgang',uhr(N.sa)]].filter(Boolean);
+ const wn=wolkenNacht(N),f=[wn&&['Wolken im Schnitt',Math.round(wn.m)+' %'],['Sonnenuntergang',uhr(N.su)],['Richtig dunkel',N.dunkelVon?uhr(N.dunkelVon)+' bis '+uhr(N.dunkelBis):'wird es heute nicht'],['Mond',phasenname(N.phase)+', '+Math.round(N.hell*100)+' %'],N.mondAuf&&['Mondaufgang',uhr(N.mondAuf)],N.mondUnter&&['Monduntergang',uhr(N.mondUnter)],['Sonnenaufgang',uhr(N.sa)]].filter(Boolean);
  $('verlauf').innerHTML=`<div class="fakten">${f.map(x=>`<span>${x[0]} <b>${x[1]}</b></span>`).join('')}</div>
  <div class="spur"><span>Restlicht</span><div class="bahn">${licht}</div></div><div class="spur"><span>Mondlicht</span><div class="bahn">${mond}</div></div>
  ${wo?`<div class="spur"><span>Wolken</span><div class="bahn">${wo}</div></div>`:''}${hoehen.map(([n,b])=>`<div class="spur schicht"><span>${n}</span><div class="bahn">${b}</div></div>`).join('')}<div class="spur"><span>Uhrzeit</span><div class="achse">${st.join('')}</div></div>${tw?`<p class="hinweis">${tw}</p>`:''}`;
@@ -105,17 +106,17 @@ function verlauf(N){
 
 // ---- Liste ----
 const bewerte=(N,fenster)=>ALLE.map(o=>pruefe(o,N,fenster)).filter(Boolean).sort((a,b)=>b.punkte-a.punkte);
-function rechne(){const f=zeitraum();liste=bewerte(nacht(z.n),f?()=>f:'ganz')}
+function rechne(){liste=bewerte(nacht(z.n),'ganz')}
 function jupitermonde(t){const j=A.GeoVector('Jupiter',A.MakeTime(new Date(t)),true),J=norm([j.x,j.y,j.z]),W=norm([-J[1],J[0],0]),m=A.JupiterMoons(A.MakeTime(new Date(t-A.Vector.prototype.Length.call(j)*499005)));
  // Projektion nach Osten (W zeigt zu wachsender Rektaszension), im Newton und mit Zenitspiegel steht Osten rechts
  const p=[['Io',m.io],['Europa',m.europa],['Ganymed',m.ganymede],['Kallisto',m.callisto]].map(([n,s])=>[n,(s.x*W[0]+s.y*W[1]+s.z*W[2])/0.000477895]).sort((a,b)=>a[1]-b[1]);
  let u=0;return`<p>Jupitermonde um ${uhr(t)} Uhr, wie im Teleskop zu sehen (Osten rechts):</p><svg viewBox="0 0 340 74" style="width:100%;max-width:520px" role="img" aria-label="Stellung der Jupitermonde"><circle cx="170" cy="36" r="6" fill="var(--mond)"/>${p.map(q=>{const x=170+q[1]*5.6;const oben=u++%2;return`<circle cx="${x.toFixed(1)}" cy="36" r="2.4" fill="var(--ink)"/><text x="${Math.max(24,Math.min(316,x)).toFixed(1)}" y="${oben?18:62}" text-anchor="middle" font-size="13" fill="var(--leise)">${q[0]}</text>`}).join('')}</svg>`}
 // Die Nacht in drei Abschnitten, nach der besten Zeit eines Ziels: [Name, Ende in Stunden nach 12 Uhr mittags]
 const ABSCHNITTE=[['Am Abend',10,'bis 22 Uhr'],['Mitten in der Nacht',14,'22 bis 2 Uhr'],['Gegen Morgen',99,'ab 2 Uhr']],KURZ=4;
-function zeigeListe(){const N=nacht(z.n),t=wahlzeit(N),an=window.Filter?.anzahl(),sterne=new Set(liste.slice(0,3).map(r=>r.o.id));
+function zeigeListe(){const N=nacht(z.n),t=wahlzeit(N),f=zeitraum(),ziele=f?bewerte(N,()=>f):liste,an=window.Filter?.anzahl(),sterne=new Set(ziele.slice(0,3).map(r=>r.o.id));
  const zeile=(r,links,text,dazu='')=>`<button type="button" class="eintrag" data-id="${r.o.id}" data-info="${r.o.id}"><strong>${links}</strong><b>${esc(r.o.name)}${sterne.has(r.o.id)?' <em>Highlight</em>':''}</b><span class="art">${text}${window.Tagebuch?.gesehen(r.o.id)?', <span class="ok">✓ gesehen</span>':''}</span>${dazu}<span class="bahn" aria-hidden="true">${r.zeiten.map(q=>`<i class="s" style="left:${pos(N,q[0])}%;width:${(pos(N,q[1])-pos(N,q[0])).toFixed(2)}%"></i>`).join('')}<i class="p" style="left:${pos(N,t??r.best.t)}%"></i></span></button>`;
  const mehr=(k,n)=>`<button type="button" class="weitere" data-mehr="${k}">${n} weitere anzeigen</button>`;let html='',basis;
- if(t==null){basis=liste;const l=an?Filter.wende(liste):liste;treffer=l.length;let von=-99;
+ if(t==null){basis=ziele;const l=an?Filter.wende(ziele):ziele;treffer=l.length;let von=-99;
   ABSCHNITTE.forEach(([name,bis,wann],k)=>{const g=l.filter(r=>{const h=(r.best.t-N.mt)/STD;return h>=von&&h<bis});von=bis;if(!g.length)return;const s=(z.auf[k]?g:g.slice(0,KURZ)).slice().sort((a,b)=>a.best.t-b.best.t);
    html+=`<h3 class="abschnitt">${name} <small>${wann}</small></h3>${s.map(r=>zeile(r,uhr(r.best.t),`${esc(r.o.art)}, ${richtung(r.best.az)}, ${Math.round(r.best.alt)}° hoch`,`<span class="nurTon">Sichtbar ${r.zeiten.map(q=>uhr(q[0])+' bis '+uhr(q[1])).join(' und ')}</span>`)).join('')}${g.length>s.length?mehr(k,g.length-s.length):''}`})}
  else{const punkt=r=>r.kurve.find(x=>Math.abs(x.t-t)<=5*MIN),l0=liste.map(r=>{const p=punkt(r);return p&&{...r,best:{...r.best,...p},punkte:r.o.reiz*p.w,ende:r.zeiten.find(q=>t>=q[0]-5*MIN&&t<=q[1]+5*MIN)?.[1]}}).filter(x=>x?.ende>=t+15*MIN).sort((a,b)=>b.punkte-a.punkte);
@@ -123,8 +124,8 @@ function zeigeListe(){const N=nacht(z.n),t=wahlzeit(N),an=window.Filter?.anzahl(
   // Was in der nächsten Stunde hinter den Dächern verschwindet, kommt zuerst. Gegen Morgen verblasst alles, da hilft der Hinweis nicht.
   const bald=l.filter(r=>r.ende-t<=60*MIN&&r.ende<(N.dunkelBis??N.bis)-30*MIN&&r.punkte>=l[0].punkte/2).slice(0,3),rest=l.filter(r=>!bald.includes(r)),s=z.alles?rest:rest.slice(0,8);
   const eine=r=>zeile(r,RICHTUNGEN[Math.round(r.best.az/45)%8],`${esc(r.o.art)}, ${Math.round(r.best.alt)}° hoch, noch bis ${uhr(r.ende)}`);
-  html=(bald.length?`<h3 class="abschnitt">Zuerst ansehen <small>verschwindet bald</small></h3>${bald.map(eine).join('')}`:'')+(s.length?`<h3 class="abschnitt">Steht jetzt gut <small>Lohnendstes zuerst</small></h3>${s.map(eine).join('')}`.replace('jetzt gut',Math.abs(t-Date.now())<=10*MIN?'jetzt gut':'dann gut'):'')+(rest.length>s.length?mehr('alle',rest.length-s.length):'')}
- $('liste').innerHTML=html||(an&&basis.length?'<p class="nichts">Dazu passt '+(t==null?'in dieser Nacht':'um diese Uhrzeit')+' nichts.</p><button type="button" data-filterweg>Auswahl aufheben</button>':`<p class="nichts">${t==null?'In dieser Nacht ist hier nichts über deinem Horizont. Wähle eine andere Nacht.':'Um diese Uhrzeit ist es noch oder schon zu hell. Wähle eine andere Uhrzeit.'}</p>`);
+  html=(bald.length?`<h3 class="abschnitt">Zuerst ansehen <small>verschwindet bald</small></h3>${bald.map(eine).join('')}`:'')+(s.length?`<h3 class="abschnitt">Steht jetzt gut <small>Lohnendstes zuerst</small></h3>${s.map(eine).join('')}`.replace('jetzt gut',z.live&&laeuft(N)?'jetzt gut':'dann gut'):'')+(rest.length>s.length?mehr('alle',rest.length-s.length):'')}
+ $('liste').innerHTML=html||(an&&basis.length?'<p class="nichts">Dazu passt '+(t==null?'in dieser Nacht':'um diese Uhrzeit')+' nichts.</p><button type="button" data-filterweg>Auswahl aufheben</button>':`<p class="nichts">${t==null?f?'In der klaren Zeit ist hier nichts zu sehen. Wähle „Ganze Nacht“ oder eine andere Nacht.':'In dieser Nacht ist hier nichts über deinem Horizont. Wähle eine andere Nacht.':(koerperHoehe(t)>-10?'Um diese Uhrzeit ist es zu hell.':'Um diese Uhrzeit steht hier nichts über deinem Horizont.')+' Wähle eine andere Uhrzeit.'}</p>`);
  window.Filter?.leiste(basis)}
 
 // ---- Himmelsansicht (stereografische Projektion) ----
@@ -256,7 +257,7 @@ document.addEventListener('click',e=>{const m=e.target.closest('button[data-modu
 function setzeNacht(n,t){z.n=n;if(istTag())return setzeTag(z.d,t);const N=nacht(n),r=$('zeit');r.min=0;r.max=(N.bis-N.von)/MIN;
  const jetzt=Date.now();z.t=t??(n===0&&jetzt>N.von&&jetzt<N.bis?jetzt:Math.max(N.mt+8*STD,N.su+1.5*STD));z.t=Math.max(N.von,Math.min(N.bis,z.t));r.value=(z.t-N.von)/MIN;$('jetzt').hidden=n!==0||jetzt<N.von||jetzt>N.bis;alles()}
 function alles(){const N=nacht(z.n);rechne();kopf(N);naechte();leiste(N);verlauf(N);zeigeListe();if(istTag()){$('hDatum').textContent=datumLang(tagS().mt);$('vorher').disabled=!z.d;$('nachher').disabled=z.d>=TAGE-1}else{$('hDatum').textContent=z.n?datumLang(N.mt):'Heute, '+teile(N.mt,{day:'numeric',month:'long'});$('vorher').disabled=!z.n;$('nachher').disabled=z.n>=29}$('zuHeute').hidden=!z.n;zeigeInfo();male();beiAenderung.forEach(f=>f())}
-$('naechte').onclick=e=>{const b=e.target.closest('button');if(b){z.wahl=null;setzeNacht(+b.dataset.n)}};
+$('naechte').onclick=e=>{const b=e.target.closest('button');if(b){z.wahl=null;z.auf={};z.alles=false;setzeNacht(+b.dataset.n)}};
 $('zeit').oninput=e=>{z.t=spanne()[0]+e.target.value*MIN;male()};
 $('durch').onclick=()=>{z.durch=!z.durch;$('durch').setAttribute('aria-pressed',!z.durch);male()};
 $('jetzt').onclick=()=>istTag()?setzeTag(0,Date.now()):setzeNacht(0,Date.now());
@@ -279,7 +280,7 @@ const los=e=>{finger.delete(e.pointerId);abstand=finger.size===2?spreize():0};cv
 cv.onpointerup=e=>{const tipp=finger.has(e.pointerId)&&finger.size===1&&weg<12;los(e);if(!tipp)return;const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;if(istTag()){if(getroffen(x,y)==='Sun')window.Infobox.oeffne('Sun');return}z.wahl=getroffen(x,y);male();zeigeInfo()};
 cv.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();z.zoom=Math.max(.7,Math.min(4,z.zoom*Math.exp(-e.deltaY/300)));male()},{passive:false});
 $('nlZeit').oninput=e=>setzeUm(nacht(z.n).von+e.target.value*MIN);$('nlZeit').onclick=e=>setzeUm(nacht(z.n).von+e.target.value*MIN);
-$('nlGanz').onclick=()=>setzeUm(null,true);$('nlKlar').onclick=()=>setzeUm(null);$('nlJetztAn').onclick=()=>setzeUm(Date.now());
+$('nlGanz').onclick=()=>setzeUm(null,true);$('nlKlar').onclick=()=>setzeUm(null);$('nlJetztAn').onclick=()=>setzeUm(Date.now(),false,true);
 $('highlightAuf').onclick=()=>{$('highlightInfo').showModal();$('highlightInfo').querySelector('.rolle').scrollTop=0};$('hiZu').onclick=()=>$('highlightInfo').close();
 $('liste').addEventListener('click',e=>{const k=e.target.closest('[data-mehr]')?.dataset.mehr;if(k==null)return;if(k==='alle')z.alles=true;else z.auf[k]=true;zeigeListe()});
 const zeigeRot=()=>document.querySelectorAll('[data-rot]').forEach(b=>b.setAttribute('aria-pressed',document.documentElement.classList.contains('rot')));
@@ -331,13 +332,16 @@ function start(){for(const[id,d]of Object.entries(merken.lies('orte')||{})){cons
  if(!istTag()){const m=matrix(z.t),p=liste.filter(r=>r.o.koerper).map(r=>hor(m,koerper(r.o.koerper,z.t))).find(h=>h[1]>horizont(h[0]));if(p)z.az=p[0];z.hoehe=passend(z.az)}
  ansicht('heute','oben');
  const ro=new ResizeObserver(male);ro.observe(cv);document.fonts?.ready.then(male);setTimeout(zeigeHighlights,50);
- let tagAlt=mittag(0);setInterval(()=>{if(mittag(0)!==tagAlt){tagAlt=mittag(0);setzeNacht(0);zeigeHighlights()}},5*MIN);
+ let tagAlt=mittag(0);setInterval(()=>{if(mittag(0)!==tagAlt){tagAlt=mittag(0);z.um=null;z.live=false;setzeNacht(0);zeigeHighlights()}else mitlaufen()},5*MIN);
+ const mitlaufen=()=>{if(z.live&&!istTag()&&jetztAnsicht==='heute'&&laeuft(nacht(z.n))){leiste(nacht(z.n));zeigeListe()}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)mitlaufen()});
  // Wolken auffrischen, wenn man zurückkommt oder wieder Netz hat
  for(const n of['visibilitychange','online'])(n==='online'?window:document).addEventListener(n,()=>{if(!document.hidden)ladeWetter()});setInterval(ladeWetter,20*MIN)}
 // Schnittstelle für die anderen Dateien
 window.App={gewaehlt:()=>ALLE.find(o=>o.id===z.wahl),blicke(b){z.blick=b;z.az=(Math.atan2(b.c[0],b.c[1])/RAD+360)%360;z.hoehe=Math.asin(Math.max(-1,Math.min(1,b.c[2])))/RAD;male()},
- uhrStellen(){z.t=Date.now();male()},folgeAn(){const v={t:z.t,n:z.n,zoom:z.zoom};if(z.n)setzeNacht(0);z.zoom=1.5;z.t=Date.now();return v},folgeAus(v){z.blick=null;z.zoom=v.zoom;z.hoehe=Math.max(passend(z.az),Math.min(80,z.hoehe));setzeNacht(v.n,v.t);male()},stand:()=>({ansicht:jetztAnsicht,modus:z.modus,d:z.d,mt:nacht(z.n).mt,t:Math.abs(z.t-Date.now())<15*MIN?null:z.t,az:z.az,hoehe:z.hoehe,wahl:z.wahl,roll:document.documentElement.scrollTop||document.body.scrollTop}),
- setzeStand(s){if(istTag()){if(s.modus==='tag')setzeTag(+s.d||0,Number.isFinite(s.t)?s.t:undefined);ansicht(s.ansicht,'oben');rolle(+s.roll||0);return}let n=0;while(n<29&&nacht(n).mt<s.mt)n++;z.wahl=ALLE.some(o=>o.id===s.wahl)?s.wahl:null;setzeNacht(n,Number.isFinite(s.t)?s.t:undefined);if(Number.isFinite(s.az)&&Number.isFinite(s.hoehe)){z.az=s.az;z.hoehe=s.hoehe}ansicht(s.ansicht,'oben');rolle(+s.roll||0)},listeNeu(){if(z.t!=null)zeigeListe()},trefferZahl:()=>treffer,orte:()=>orte,waehleOrt,lesePlatz,imRahmen,speichereOrt(p){orte={...orte,[p.id]:p};const ok=merken.setz('orte',orte);if(p.id===platz.id)wende();return ok},loescheOrt(id){const{[id]:_,...rest}=orte;orte=rest;merken.setz('orte',orte);if(platz.id===id)waehleOrt(null)},jupitermonde,modus:()=>z.modus,setzeModus,setzeTag,tagNr:()=>z.d,TAGE,nachtNr:()=>istTag()?ersterSonnentag()+z.d:jetztAnsicht==='heute'||jetztAnsicht==='himmel'?z.n:0,fenster:()=>{if(jetztAnsicht==='planen')return Plan.fenster;const f=jetztAnsicht==='heute'&&zeitraum();return f?()=>f:'ganz'},auffrischen(){zeigeInfo();beiAnsicht[jetztAnsicht]?.();beiAnsicht.immer?.()},esc,merken,wolke,wolkenNacht,wolkenwort,holeJson,wetterOrt,mondSvg,KAT,suche,beiAenderung,beiAnsicht,ansicht,rolle,aktuell:()=>jetztAnsicht,
+ uhrStellen(){z.t=Date.now();male()},folgeAn(){const v={t:z.t,n:z.n,zoom:z.zoom};if(z.n)setzeNacht(0);z.zoom=1.5;z.t=Date.now();return v},folgeAus(v){z.blick=null;z.zoom=v.zoom;z.hoehe=Math.max(passend(z.az),Math.min(80,z.hoehe));setzeNacht(v.n,v.t);male()},stand:()=>({ansicht:jetztAnsicht,modus:z.modus,d:z.d,mt:nacht(z.n).mt,t:Math.abs(z.t-Date.now())<15*MIN?null:z.t,um:z.um,live:z.live,ganz:z.ganz,az:z.az,hoehe:z.hoehe,wahl:z.wahl,roll:document.documentElement.scrollTop||document.body.scrollTop}),
+ setzeStand(s){if(istTag()){if(s.modus==='tag')setzeTag(+s.d||0,Number.isFinite(s.t)?s.t:undefined);ansicht(s.ansicht,'oben');rolle(+s.roll||0);return}let n=0;while(n<29&&nacht(n).mt<s.mt)n++;z.live=s.live===true;z.um=Number.isFinite(s.um)?s.um:null;z.ganz=s.ganz===true;z.wahl=ALLE.some(o=>o.id===s.wahl)?s.wahl:null;setzeNacht(n,Number.isFinite(s.t)?s.t:undefined);if(Number.isFinite(s.az)&&Number.isFinite(s.hoehe)){z.az=s.az;z.hoehe=s.hoehe}ansicht(s.ansicht,'oben');rolle(+s.roll||0)},listeNeu(){if(z.t!=null)zeigeListe()},trefferZahl:()=>treffer,orte:()=>orte,waehleOrt,lesePlatz,imRahmen,speichereOrt(p){orte={...orte,[p.id]:p};const ok=merken.setz('orte',orte);if(p.id===platz.id)wende();return ok},loescheOrt(id){const{[id]:_,...rest}=orte;orte=rest;merken.setz('orte',orte);if(platz.id===id)waehleOrt(null)},jupitermonde,modus:()=>z.modus,setzeModus,setzeTag,tagNr:()=>z.d,TAGE,nachtNr:()=>istTag()?ersterSonnentag()+z.d:jetztAnsicht==='heute'||jetztAnsicht==='himmel'?z.n:0,fenster:()=>jetztAnsicht==='planen'?Plan.fenster:'ganz',
+ // Unter „Heute“ gewählte Zeit der Nacht n: [Beginn, Ende, Name für die Infobox] oder null
+ heuteZeit(n){if(jetztAnsicht!=='heute'||istTag()||n!==z.n)return null;const N=nacht(n),t=wahlzeit(N),f=zeitraum();return t!=null?[t-5*MIN,t+5*MIN,z.live&&laeuft(N)?'Jetzt':'Gewählte Zeit']:f?[...f,'Beste klare Zeit']:null},auffrischen(){zeigeInfo();beiAnsicht[jetztAnsicht]?.();beiAnsicht.immer?.()},esc,merken,wolke,wolkenNacht,wolkenwort,holeJson,wetterOrt,mondSvg,KAT,suche,beiAenderung,beiAnsicht,ansicht,rolle,aktuell:()=>jetztAnsicht,
  zeige(n,t,id,az){z.wahl=ALLE.some(o=>o.id===id)?id:null;setzeNacht(n,t);if(z.wahl)dreheZu(id);else if(az!=null){z.az=az;z.hoehe=passend(az)}zumHimmel()}};
 start();
 }
