@@ -175,6 +175,32 @@ test.describe('Behoben in Version 1.19.1', () => {
   });
 });
 
+test.describe('Behoben in Version 1.19.2', () => {
+  const namen = page => page.locator('#liste .eintrag > b').allTextContents();
+  for (const [wann, filter] of [['ohne Filter', null], ['mit Filter', { arten: ['planeten', 'haufen', 'galaxien'], mag: null, ri: [], hoehe: 20 }]])
+    test(`„Ganze Nacht“ behält ${wann} die besten Ziele von „Bis 1 Uhr“ und zeigt spätere zusätzlich`, async ({ app, page }) => {
+      await app.oeffne({ jetzt: '2026-12-27T17:30Z', daten: { ...MIT_ORT, ...(filter && { filter }) } });
+      let dazu = 0;
+      for (let n = 0; n < 30; n++) {
+        await page.locator('#naechte button').nth(n).click();
+        await page.locator('#fenster').selectOption('abend');
+        const abend = await namen(page);
+        expect(abend.length, `Nacht ${n}`).toBeLessThanOrEqual(6);
+        await page.locator('#fenster').selectOption('ganz');
+        const ganz = await namen(page), spaeter = ganz.filter(x => !abend.includes(x));
+        expect(ganz, `Nacht ${n}`).toEqual(expect.arrayContaining(abend));
+        // Was dazukommt, hat seine beste Zeit wirklich erst nach 1 Uhr
+        const zeiten = await page.evaluate(l => l.map(name => { const N = nacht(App.nachtNr()); return pruefe(ALLE.find(o => o.name === name), N, 'ganz').best.t > ende(N, 'abend'); }), spaeter);
+        if (!filter) expect(zeiten, `Nacht ${n}: ${spaeter}`).not.toContain(false);
+        dazu += spaeter.length;
+        // Der Knopf darunter zeigt weiterhin alle Ziele
+        const alle = +(await page.locator('#mehr').textContent()).match(/\d+/)[0];
+        await expect(page.locator('#mehr')).toBeVisible({ visible: alle > ganz.length });
+      }
+      expect(dazu).toBeGreaterThan(0);
+    });
+});
+
 test.describe('Ohne Touchscreen', () => {
   test.use({ isMobile: false, hasTouch: false });
   test('gibt es nur „Foto auswählen“, denn die Kamera lässt sich dort nicht öffnen', async ({ app, page }) => {

@@ -1,5 +1,10 @@
 # Änderungen am Sternenentdecker
 
+## Version 1.19.2
+28. Dezember 2026, Zielliste bei „Ganze Nacht“
+
+- Behoben: Unter „Heute“ konnten bei „Ganze Nacht“ gute Ziele vom frühen Abend aus der kurzen Liste fallen. Jetzt bleiben die besten Ziele von „Bis 1 Uhr“ immer stehen, spätere wie der Mond kommen dazu.
+
 ## Version 1.19.1
 27. Dezember 2026, Darstellung nach einem Update
 
