@@ -1,5 +1,10 @@
 # Änderungen am Sternenentdecker
 
+## Version 1.23.1
+28. Dezember 2026, Legende zum Mond
+
+- Neu: Neben der Wolkenlegende unter „Wann bist du draußen?“ steht jetzt auch, was der Mondbalken zeigt: Silbergrau ist Mondlicht, Blaugrün am Rand ist Dämmerung.
+
 ## Version 1.23
 28. Dezember 2026, Wolken in Farbe
 
