@@ -1,5 +1,10 @@
 # Änderungen am Sternenentdecker
 
+## Version 1.26.1
+28. Dezember 2026, Wolken nach Höhe
+
+- Geändert: „Wolken nach Höhe“ unter „Mehr zu dieser Nacht“ sieht jetzt aus wie die Übersicht oben, mit einer Spalte je Stunde. Auch die klaren Phasen und die gewählte Uhrzeit sind dort markiert.
+
 ## Version 1.26
 28. Dezember 2026, Alle klaren Phasen
 
