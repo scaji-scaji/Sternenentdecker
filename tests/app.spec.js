@@ -70,52 +70,156 @@ test.describe('Heute', () => {
     await expect(page.locator('#datum')).toHaveText('Montag, 28. Dezember');
   });
 
-  test('Sortierung: „Highlights“ zuerst, „Nach Uhrzeit“ zeigt alle Ziele, auch mit Filter und nach dem Neuladen', async ({ app, page }) => {
+  const eintraege = page => page.locator('#liste .eintrag').evaluateAll(l => l.map(b => b.dataset.id));
+  const waehle = (page, stunde) => page.evaluate(h => { const r = document.getElementById('nlZeit'), N = nacht(App.nachtNr()); r.value = (N.mt + (h - 12) * STD - N.von) / MIN; r.dispatchEvent(new Event('input')); }, stunde);
+  // 28. Dezember, 20 bis 24 Uhr klar, sonst bedeckt. Stunde 0 der Vorhersage ist der 27. um 0 Uhr UTC
+  const LUECKE = { ...WETTER, tief: 95, gesamt: i => i >= 43 && i <= 46 ? 5 : 95 };
+
+  test('Die Liste läuft vom Abend zum Morgen und zeigt aufgeklappt alle Ziele', async ({ app, page }) => {
+    await app.oeffne({ jetzt: '2026-12-28T12:00Z' });
+    await expect(page.locator('#liste .abschnitt')).toHaveText([/Am Abend/, /Mitten in der Nacht/, /Gegen Morgen/]);
+    while (await page.locator('#liste .weitere').count()) await page.locator('#liste .weitere').first().click();
+    const [ids, soll] = [await eintraege(page), await page.evaluate(() => ALLE.map(o => pruefe(o, nacht(0), 'ganz')).filter(Boolean).sort((a, b) => b.punkte - a.punkte).map(r => [r.o.id, r.best.t]))];
+    expect([...ids].sort()).toEqual(soll.map(x => x[0]).sort());
+    const zeit = ids.map(id => soll.find(x => x[0] === id)[1]);
+    expect(zeit).toEqual([...zeit].sort((a, b) => a - b));
+    expect(new Set(await page.locator('#liste .eintrag:has(em)').evaluateAll(l => l.map(b => b.dataset.id)))).toEqual(new Set(soll.slice(0, 3).map(x => x[0])));
+  });
+
+  test('Klare Zeit: Nacht, Überschrift, Liste und Infobox passen zusammen', async ({ app, page }) => {
+    await app.oeffne({ wetter: LUECKE });
+    await expect(page.locator('#titel')).toHaveText('Klar von etwa 20 bis 0 Uhr');
+    await expect(page.locator('#naechte button').first()).toContainText('20 bis 0');
+    await expect(page.locator('#naechte button').nth(1)).toContainText('trüb');
+    await expect(page.locator('#nlKlar')).toHaveAttribute('aria-pressed', 'true');
+    for (const t of await page.locator('#liste .eintrag strong').allTextContents()) expect(t).toMatch(/^2[0-3]:|^00:00/);
+    // Die Plejaden sind schon vorher zu sehen
+    await page.locator('#liste [data-id=M45]').click();
+    await expect(page.locator('#infobox')).toContainText('Beste Zeit');
+    await page.locator('#infoZu').click();
+    const klar = await eintraege(page);
+    await page.locator('#nlGanz').click();
+    expect(await eintraege(page)).not.toEqual(klar);
+    await page.locator('#naechte button').nth(1).click();
+    await expect(page.locator('#titel')).toContainText('zu viele Wolken');
+    await expect(page.locator('#nlKlar')).toBeHidden();
+  });
+
+  test('In der laufenden Nacht zählt nur die klare Zeit, die noch kommt', async ({ app, page }) => {
+    // Es ist 23:30 Uhr, klar war es am frühen Abend und wird es wieder von 3 bis 6 Uhr
+    await app.oeffne({ jetzt: '2026-12-28T22:30Z', wetter: { ...WETTER, gesamt: i => (i >= 40 && i <= 45) || (i >= 50 && i <= 52) ? 5 : 95 } });
+    await expect(page.locator('#titel')).toHaveText('Klar von etwa 3 bis 6 Uhr');
+  });
+
+  test('Uhrzeit wählen: nur was dann zu sehen ist, mit Richtung, und die Wahl bleibt', async ({ app, page }) => {
     await app.oeffne();
-    const ids = () => page.locator('#liste .eintrag').evaluateAll(l => l.map(b => b.dataset.id)), wahl = page.locator('#sortierung');
-    const zeiten = async () => { const l = await ids(); return page.evaluate(l => { const N = nacht(App.nachtNr()); return l.map(id => pruefe(ALLE.find(o => o.id === id), N, 'ganz').best.t); }, l); };
-    const alle = () => page.evaluate(() => Filter.wende(ALLE.map(o => pruefe(o, nacht(App.nachtNr()), 'ganz')).filter(Boolean)).length);
-    const nachUhrzeit = async () => {
-      const t = await zeiten();
-      expect(t).toEqual([...t].sort((a, b) => a - b));
-      expect(t.length).toBe(await alle());
-      await expect(page.locator('#mehr')).toBeHidden();
-    };
-    await expect(wahl).toHaveValue('beste');
-    const highlights = await ids();
-    expect(highlights.length).toBeLessThanOrEqual(12);
-    await expect(page.locator('#mehr')).toHaveText(`Alle ${await alle()} anzeigen`);
-    await wahl.selectOption('zeit');
-    await nachUhrzeit();
-    await page.locator('#filterAuf').click();
-    await page.locator('#xArten [data-k=haufen]').click();
-    await page.locator('#xZeigen').click();
-    await nachUhrzeit();
+    await waehle(page, 21);
+    await expect(page.locator('#nlText')).toHaveText('21:00 Uhr');
+    if (await page.locator('.weitere').count()) await page.locator('.weitere').click();
+    const pruefen = () => page.evaluate(() => {
+      const N = nacht(App.nachtNr()), t = N.mt + 9 * STD, da = o => pruefe(o, N, () => [t, t]), l = [...document.querySelectorAll('#liste .eintrag')];
+      const bis = r => r.zeiten.find(q => t >= q[0] && t <= q[1])[1];
+      return { falsch: l.filter(b => { const r = da(objekt(b.dataset.id)); return !r || RICHTUNGEN[Math.round(r.best.az / 45) % 8] !== b.querySelector('strong').textContent || !b.textContent.includes('noch bis ' + uhr(bis(r))); }).map(b => b.dataset.id),
+        fehlt: ALLE.filter(o => { const r = da(o); return r && bis(r) >= t + 15 * MIN && !l.some(b => b.dataset.id === o.id); }).map(o => o.id) };
+    });
+    expect(await pruefen()).toEqual({ falsch: [], fehlt: [] });
+    await page.locator('#liste .eintrag').last().click();
+    await expect(page.locator('#infobox')).toContainText('Gewählte Zeit');
+    await page.locator('#infoZu').click();
+    await page.locator('#naechte button').nth(5).click();
+    await expect(page.locator('#nlText')).toHaveText('21:00 Uhr');
+    if (await page.locator('.weitere').count()) await page.locator('.weitere').click();
+    expect(await pruefen()).toEqual({ falsch: [], fehlt: [] });
     await page.reload();
-    await expect(wahl).toHaveValue('zeit');
-    await nachUhrzeit();
-    await page.locator('[data-filterweg]').click();
-    await wahl.selectOption('beste');
-    expect(await ids()).toEqual(highlights);
+    await expect(page.locator('#nlText')).toHaveText('21:00 Uhr');
+    await waehle(page, 16.8);
+    await expect(page.locator('#liste')).toContainText('zu hell');
+  });
+
+  test('Ein Ziel, das zur gewählten Uhrzeit nicht zu sehen ist, behält in der Infobox seine beste Zeit', async ({ app, page }) => {
+    await app.oeffne();
+    await waehle(page, 19);
+    await app.infobox('Jupiter');
+    await expect(page.locator('#infobox')).toContainText('Beste Zeit');
+    await expect(page.locator('#infobox')).not.toContainText('nicht zu sehen');
+  });
+
+  test('„Jetzt“ läuft mit der Uhr weiter', async ({ app, page }) => {
+    await app.oeffne({ jetzt: '2026-12-28T19:30Z' });
+    await page.locator('#nlJetztAn').click();
+    await expect(page.locator('#nlText')).toHaveText('Jetzt, 20:30 Uhr');
+    await page.clock.runFor(21 * 60e3);
+    await expect(page.locator('#nlText')).toHaveText(/^Jetzt, 20:5\d Uhr$/);
+    await page.locator('#naechte button').nth(1).click();
+    await expect(page.locator('#nlJetztAn')).toBeHidden();
+    await expect(page.locator('#nlText')).toHaveText(/^20:5\d Uhr$/);
+  });
+
+  test('Die Nachtleiste reagiert auf den Finger', async ({ app, page }) => {
+    await app.oeffne();
+    const b = await page.locator('#nlSpur').boundingBox();
+    await page.touchscreen.tap(b.x + b.width / 2, b.y + 10);
+    // Die Mitte der Nacht liegt in Kassel Ende Dezember gegen halb eins
+    await expect(page.locator('#nlText')).toHaveText(/^00:[1-4]\d Uhr$/);
+  });
+
+  test('„So entstehen die Highlights“ erklärt die Auswahl, und die genannten Regeln stimmen mit der Bewertung überein', async ({ app, page }) => {
+    await app.oeffne();
+    await page.locator('#highlightAuf').click();
+    const info = page.locator('#highlightInfo');
+    await expect(info).toBeVisible();
+    await heil(info);
+    await page.locator('#hiZu').click();
+    await expect(info).toBeHidden();
+    await page.locator('#highlightAuf').click();
+    await page.goBack();
+    await expect(info).toBeHidden();
+    // Ändert sich die Bewertung, müssen Overlay und Hilfe mit angepasst werden
+    const regeln = await page.evaluate(() => {
+      const note = id => ALLE.find(o => o.id === id).reiz, ort = platz.himmel;
+      const punkte = himmel => { platz.himmel = himmel; const r = pruefe(ALLE.find(o => o.id === 'M33'), nacht(10), 'ganz').punkte; platz.himmel = ort; return r; };
+      const hoch = ALLE.filter(o => o.koerper).map(o => pruefe(o, nacht(0), 'ganz')).filter(Boolean).flatMap(r => r.kurve).filter(k => k.alt >= 50 && !beiLampe(k.az, k.alt));
+      return { noten: ['Jupiter', 'Saturn', 'M42', 'M31'].map(note), max: Math.max(...ALLE.map(o => o.reiz)), hell: punkte('hell') < punkte('dorf'), dunkel: punkte('dunkel') > punkte('dorf'), hoch: hoch.length > 0 && hoch.every(k => k.w === 1) };
+    });
+    expect(regeln).toEqual({ noten: [10, 10, 10, 9], max: 10, hell: true, dunkel: true, hoch: true });
   });
 
   test('Filter schränkt ein, bleibt gespeichert und lässt sich aufheben', async ({ app, page }) => {
-    await app.oeffne();
-    await page.locator('#mehr').click();
-    const alle = await page.locator('#liste .eintrag').count();
+    // Gespeichert ist noch ein Filter aus Version 1.21 mit Mindesthöhe
+    await app.oeffne({ jetzt: '2026-12-28T12:00Z', daten: { ...MIT_ORT, filter: { arten: [], mag: null, ri: [], hoehe: 60 } } });
+    const alle = await eintraege(page);
+    await page.locator('#arten [data-k=haufen]').click();
     await page.locator('#filterAuf').click();
-    await page.locator('#xArten [data-k=haufen]').click();
     await page.locator('#xRichtung [data-k="4"]').click();
     await page.locator('#xZeigen').click();
-    const arten = await page.locator('#liste .eintrag').evaluateAll(l => l.map(b => ALLE.find(o => o.id === b.dataset.id).kat));
-    expect(arten.length).toBeGreaterThan(0);
-    expect(arten.length).toBeLessThan(alle);
-    expect(new Set(arten)).toEqual(new Set(['haufen']));
-    for (const t of await page.locator('#liste .art').allTextContents()) expect(t).toContain('Süden');
+    const pruefen = async () => {
+      const arten = await page.locator('#liste .eintrag').evaluateAll(l => l.map(b => ALLE.find(o => o.id === b.dataset.id).kat));
+      expect(arten.length).toBeGreaterThan(0);
+      expect(new Set(arten)).toEqual(new Set(['haufen']));
+      for (const t of await page.locator('#liste .art').allTextContents()) expect(t).toContain('Süden');
+    };
+    await pruefen();
     await page.reload();
-    await expect(page.locator('#filterAuf')).toHaveText('Filter (2)');
-    await page.locator('[data-filterweg]').click();
-    await expect(page.locator('#filterAuf')).toHaveText('Filter');
+    await expect(page.locator('#arten [data-weg]')).toHaveText('Süden ×');
+    await expect(page.locator('#arten [data-k=haufen]')).toHaveAttribute('aria-pressed', 'true');
+    await pruefen();
+    await waehle(page, 21);
+    for (const t of await page.locator('#liste .eintrag strong').allTextContents()) expect(t).toBe('S');
+    await page.locator('#nlGanz').click();
+    await page.locator('#arten [data-weg]').click();
+    await page.locator('#arten [data-k=haufen]').click();
+    expect(await eintraege(page)).toEqual(alle);
+  });
+
+  test('„Noch nicht gesehen“ blendet abgehakte Ziele aus', async ({ app, page }) => {
+    await app.oeffne({ daten: { ...MIT_ORT, tagebuch: { e1: { obj: 'M45', tag: '2026-12-20', gesehen: true, text: '', ort: '', neu: 1 }, e2: { obj: 'M31', tag: '2026-12-20', gesehen: false, text: 'Nur eine Notiz', ort: '', neu: 2 } } } });
+    await expect(page.locator('#liste [data-id=M45]')).toContainText('gesehen');
+    await page.locator('#filterAuf').click();
+    await page.locator('#xNeu').check();
+    await page.locator('#xZeigen').click();
+    await expect(page.locator('#liste [data-id=M45]')).toHaveCount(0);
+    await expect(page.locator('#liste [data-id=M31]')).toHaveCount(1);
+    await expect(page.locator('#arten [data-weg]')).toHaveText('Noch nicht gesehen ×');
   });
 
   test('Rotlicht bleibt eingeschaltet', async ({ app, page }) => {
@@ -129,26 +233,26 @@ test.describe('Heute', () => {
 test.describe('Wolken', () => {
   test('Vorhersage von Open-Meteo erscheint, die Lage geht nur gerundet hinaus', async ({ app, page }) => {
     await app.oeffne({ daten: { ...MIT_ORT, orte: { [ORT.id]: { ...ORT, lat: 51.3234, lon: 9.5432 } } } });
-    await expect(page.locator('#lage')).toContainText('30 %');
+    await expect(page.locator('#verlauf')).toContainText('Wolken im Schnitt 30 %');
     await expect(page.locator('#wetterinfo')).toContainText('Open-Meteo');
     for (const url of app.welt.abfragen) expect(url).not.toMatch(/51\.32|9\.54/);
   });
   test('Fällt Open-Meteo aus, springt Bright Sky ein', async ({ app, page }) => {
     await app.oeffne({ dienste: 'ersatz' });
     await expect(page.locator('#wetterinfo')).toContainText('Bright Sky');
-    await expect(page.locator('#lage')).toContainText('30 %');
+    await expect(page.locator('#verlauf')).toContainText('Wolken im Schnitt 30 %');
   });
   test('Ohne Vorhersage bleibt die App benutzbar', async ({ app, page }) => {
     await app.oeffne({ dienste: 'weg' });
     await expect(page.locator('#wetterinfo')).toContainText('nicht erreichbar');
-    await expect(page.locator('#lage')).toContainText('nicht erreichbar');
+    await expect(page.locator('#titel')).toContainText('nicht erreichbar');
     expect(await page.locator('#liste .eintrag').count()).toBeGreaterThan(0);
   });
   test('Dichte Wolken, hohe Schleier, Tau und Wind werden genannt', async ({ app, page }) => {
     await app.oeffne({ wetter: { ...WETTER, gesamt: 95, tief: 95 } });
     await expect(page.locator('#titel')).toContainText('zu viele Wolken');
     await app.oeffne({ wetter: { ...WETTER, gesamt: 80, tief: 0, mittel: 5, hoch: 80, tau: 7 } });
-    await expect(page.locator('#lage')).toContainText('hohe, meist dünne Wolken');
+    await expect(page.locator('#titel')).toHaveText('Meist nur dünne, hohe Wolken');
     await expect(page.locator('#verlauf .hinweis')).toContainText('Tau');
     await app.oeffne({ wetter: { ...WETTER, boe: 45 } });
     await expect(page.locator('#verlauf .hinweis')).toContainText('45 km/h');

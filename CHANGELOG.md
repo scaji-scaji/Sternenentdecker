@@ -1,5 +1,21 @@
 # Änderungen am Sternenentdecker
 
+## Version 1.22
+28. Dezember 2026, „Heute“ neu gedacht
+
+- Neu: Unter jeder Nacht steht, wann es klar ist, zum Beispiel „21 bis 5“ oder „trüb“.
+- Neu: Auf der Leiste „Wann bist du draußen?“ tippst du eine Uhrzeit oder „Jetzt“ an. Die Liste zeigt dann, was gerade zu sehen ist, in welcher Richtung es steht und was bald verschwindet.
+- Neu: Ist nur ein Teil der Nacht klar, zeigt die Liste zuerst nur Ziele aus dieser Zeit. „Ganze Nacht“ zeigt alle.
+- Neu: Der Filter „Noch nicht gesehen“ blendet aus, was du im Tagebuch abgehakt hast.
+- Geändert: Die Arten wählst du direkt über der Liste. Alles Weitere steht unter „Mehr“, und gesetzte Filter hebst du mit einem Tipp auf.
+- Geändert: Die Liste läuft vom Abend zum Morgen, und die drei lohnendsten Ziele heißen „Highlight“. Die Auswahl „Highlights“ oder „Nach Uhrzeit“ entfällt.
+- Entfallen: Der Filter für die Mindesthöhe. Deine Hindernisse sind immer schon eingerechnet.
+
+## Version 1.21
+28. Dezember 2026, Highlights erklärt
+
+- Neu: Unter „Heute“ erklärt dir „So entstehen die Highlights“, wie die App die Ziele bewertet und auswählt. Ausführlicher steht es in der Hilfe.
+
 ## Version 1.20
 28. Dezember 2026, Highlights oder nach Uhrzeit
 

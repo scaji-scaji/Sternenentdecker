@@ -134,7 +134,12 @@ test.describe('Behoben in Version 1.18', () => {
   test('„Heute“ und der Abendplan nennen für jede Nacht dieselben Wolken', async ({ app, page }) => {
     await app.oeffne({ daten: { ...MIT_ORT, plan: { ids: ['M42'], tage: 7 } }, wetter: { ...WETTER, gesamt: i => (i * 13) % 101 } });
     const prozent = l => l.map(b => b.textContent.match(/\d+ %/)?.[0]).slice(0, 7);
-    const heute = await page.locator('#naechte button').evaluateAll(prozent);
+    const heute = [];
+    for (let n = 0; n < 7; n++) {
+      await page.locator('#naechte button').nth(n).click();
+      heute.push((await page.locator('#verlauf .fakten').textContent()).match(/\d+ %/)?.[0]);
+    }
+    await page.locator('#zuHeute').click();
     expect(heute.filter(Boolean).length).toBeGreaterThan(5);
     await app.bereich('planen');
     await page.locator('[data-teil=abend]').click();
@@ -175,18 +180,18 @@ test.describe('Behoben in Version 1.19.1', () => {
 });
 
 test.describe('Behoben in Version 1.20', () => {
-  for (const [wann, filter] of [['Ohne Filter', null], ['Mit Filter', { arten: ['planeten', 'haufen', 'galaxien'], mag: null, ri: [], hoehe: 20 }]])
-    test(`${wann} verdrängen späte Ziele bei „Highlights“ keine guten vom Abend`, async ({ app, page }) => {
-      await app.oeffne({ jetzt: '2026-12-27T17:30Z', daten: { ...MIT_ORT, ...(filter && { filter }) } });
+  for (const [wann, filter] of [['Ohne Filter', null], ['Mit Filter', { arten: ['planeten', 'haufen', 'galaxien'], mag: null, ri: [] }]])
+    test(`${wann} verdrängen späte Ziele keine guten vom Abend`, async ({ app, page }) => {
+      await app.oeffne({ jetzt: '2026-12-27T12:00Z', daten: { ...MIT_ORT, ...(filter && { filter }) } });
       let spaet = 0;
       for (let n = 0; n < 30; n++) {
         await page.locator('#naechte button').nth(n).click();
         const liste = await page.locator('#liste .eintrag').evaluateAll(l => l.map(b => b.dataset.id));
-        // Erwartet: die sechs besten bis 1 Uhr und die sechs besten der ganzen Nacht, das lohnendste zuerst
+        // Erwartet: aus jedem Abschnitt der Nacht die vier besten, dann nach Uhrzeit
         const soll = await page.evaluate(() => {
-          const N = nacht(App.nachtNr()), rechne = f => Filter.wende(ALLE.map(o => pruefe(o, N, f)).filter(Boolean).sort((a, b) => b.punkte - a.punkte)), ganz = rechne('ganz');
-          const ids = new Set([...rechne('abend').slice(0, 6), ...ganz.slice(0, 6)].map(r => r.o.id)), l = ganz.filter(r => ids.has(r.o.id));
-          return { ids: l.map(r => r.o.id), spaet: l.filter(r => r.best.t > ende(N, 'abend')).length };
+          const N = nacht(App.nachtNr()), l = Filter.wende(ALLE.map(o => pruefe(o, N, 'ganz')).filter(Boolean).sort((a, b) => b.punkte - a.punkte)), h = r => (r.best.t - N.mt) / STD;
+          const teile = [l.filter(r => h(r) < 10), l.filter(r => h(r) >= 10 && h(r) < 14), l.filter(r => h(r) >= 14)];
+          return { ids: teile.flatMap(t => t.slice(0, 4).sort((a, b) => a.best.t - b.best.t).map(r => r.o.id)), spaet: teile[2].length };
         });
         expect(liste, `Nacht ${n}`).toEqual(soll.ids);
         spaet += soll.spaet;
