@@ -175,7 +175,7 @@ function karte(){const W=cv.clientWidth,H=cv.clientHeight,d=Math.min(2,devicePix
  if(!folge){cx.globalAlpha=z.durch?.3:1;if(platz.umgebung==='haeuser')haeuser(cx,pe,z.az,rot);else if(platz.umgebung==='baeume')baeume(cx,pe,z.az,rot)}cx.globalAlpha=1;
  if(umriss.lampe!=null&&!folge&&!istTag()){const la=Math.max(5,Math.min(16,horizont(umriss.lampe)-2)),p=pe(enu(umriss.lampe,la)),u=pe(enu(umriss.lampe,-8));if(drin(p)){const g=cx.createRadialGradient(p[0],p[1],2,p[0],p[1],H*.2);g.addColorStop(0,rot?'rgba(255,90,60,.5)':'rgba(255,226,160,.55)');g.addColorStop(.3,rot?'rgba(255,60,30,.14)':'rgba(255,216,140,.16)');g.addColorStop(1,'rgba(255,200,120,0)');cx.fillStyle=g;cx.fillRect(p[0]-H*.2,p[1]-H*.2,H*.4,H*.4);
   cx.strokeStyle=rot?'#3a0800':'#0b1418';cx.lineWidth=4;cx.beginPath();cx.moveTo(...u);cx.lineTo(p[0],p[1]);cx.stroke();cx.fillStyle=rot?'#3a0800':'#0b1418';cx.beginPath();cx.moveTo(p[0]-9,p[1]-7);cx.lineTo(p[0],p[1]-15);cx.lineTo(p[0]+9,p[1]-7);cx.fill();cx.fillStyle=F.mond;cx.beginPath();cx.moveTo(p[0]-7,p[1]-7);cx.lineTo(p[0]+7,p[1]-7);cx.lineTo(p[0]+5,p[1]+6);cx.lineTo(p[0]-5,p[1]+6);cx.fill();text('Lampe',p,F.ink,13,24,600,true,true)}}
- for(let i=0;i<8;i++){const p=pe(enu(i*45,1));if(drin(p))text(RICHTUNG_LANG[i],[p[0],Math.min(H-10,p[1])],F.ink,14,0,700,true,true)}
+ if(!folge?.offen)for(let i=0;i<8;i++){const p=pe(enu(i*45,1));if(drin(p))text(RICHTUNG_LANG[i],[p[0],Math.min(H-10,p[1])],F.ink,14,0,700,true,true)}
  if(folge)zielkreuz(W,H,F,wahl,m,c,re,ob,pe);
  $('uhr').textContent=uhr(z.t)+' Uhr';let b='Blick nach '+(z.hoehe>=78?'oben':richtung(z.az));
  if(wahl){const h=hor(m,wahl.v3||koerper(wahl.koerper,z.t));b=wahl.name+': '+(h[1]<0?'unter dem Horizont':richtung(h[0])+', '+Math.round(h[1])+'° hoch'+(frei(h)?'':', von Häusern verdeckt'))}
@@ -191,7 +191,7 @@ function sonnenweg(pe,drin,text,F,sonne){const S=tagS(),rund=t=>+teile(t,{hour:'
 function zielkreuz(W,H,F,wahl,m,c,re,ob,pe){const x=W/2,y=H/2;cx.strokeStyle=F.ink;cx.lineWidth=1.5;cx.globalAlpha=.8;cx.beginPath();cx.arc(x,y,26,0,7);for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){cx.moveTo(x+a*26,y+b*26);cx.lineTo(x+a*36,y+b*36)}cx.stroke();cx.globalAlpha=1;
  let b=null;for(const[p,id]of ziele){const d=Math.hypot(p[0]-x,p[1]-y);if(d<46&&(!b||d<b.d))b={d,id}}for(const[name,v]of NAME3){const h=hor(m,v),p=h[1]>0&&winkel(enu(...h),c)<12&&pe(enu(...h));if(!p)continue;const d=Math.hypot(p[0]-x,p[1]-y);if(d<46&&(!b||d<b.d))b={d,stern:{name,v3:v}}}const mitte=b&&(b.stern||ALLE.find(o=>o.id===b.id));let w=null;
  if(wahl){const e=enu(...hor(m,wahl.v3||koerper(wahl.koerper,z.t))),d=winkel(e,c),dx=e[0]*re[0]+e[1]*re[1]+e[2]*re[2],dy=e[0]*ob[0]+e[1]*ob[1]+e[2]*ob[2],a=Math.atan2(dx,dy);w={name:wahl.name,d,wohin:['oben','rechts oben','rechts','rechts unten','unten','links unten','links','links oben'][(Math.round(a/RAD/45)+8)%8]};
-  if(d>4){cx.save();cx.translate(x,y);cx.rotate(a);cx.fillStyle=F.akz;cx.beginPath();cx.moveTo(0,-66);cx.lineTo(13,-44);cx.lineTo(-13,-44);cx.fill();cx.restore()}}
+  if(d>4&&!z.blick.offen){cx.save();cx.translate(x,y);cx.rotate(a);cx.fillStyle=F.akz;cx.beginPath();cx.moveTo(0,-66);cx.lineTo(13,-44);cx.lineTo(-13,-44);cx.fill();cx.restore()}}
  // Hellster Anhaltspunkt im Umkreis, falls der Kompass daneben liegt
  let nah=null;for(const q of[...NAME3.map(([name,v])=>({name,v3:v})),...PLAN_OBJ.filter(o=>!['Uranus','Neptune'].includes(o.id))]){const h=hor(m,q.v3||koerper(q.koerper,z.t));if(h[1]<3)continue;const d=winkel(enu(...h),c);if(d<25&&(!nah||d<nah.d))nah={q,d}}
  window.Bewegung?.nachBild({mitte,wahl:w,anhalt:nah?.q})}

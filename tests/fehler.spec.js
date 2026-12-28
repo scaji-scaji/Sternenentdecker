@@ -261,6 +261,62 @@ test.describe('Ergänzt in Version 1.23.1', () => {
   });
 });
 
+test.describe('Himmelsrichtung bei „Handy folgen“', () => {
+  // Nachgestelltes iPhone: alpha zählt ab einer beliebigen Richtung (hier 100° neben Norden), der Kompass hinkt um 300 ms hinterher.
+  // kurs ist die magnetische Richtung, in die Oberkante und Rückseite zeigen.
+  const iphone = async page => {
+    await page.evaluate(() => {
+      window.phone = { kurs: 90, beta: 100 }; const alt = [];
+      setInterval(() => {
+        alt.push(phone.kurs); if (alt.length > 6) alt.shift();
+        const e = new DeviceOrientationEvent('deviceorientation', { alpha: ((100 - phone.kurs) % 360 + 360) % 360, beta: phone.beta, gamma: 0, absolute: false });
+        Object.defineProperties(e, { webkitCompassHeading: { value: alt[0] }, webkitCompassAccuracy: { value: 10 } }); dispatchEvent(e);
+      }, 50);
+    });
+    await page.locator('#folgen').click();
+    await expect(page.locator('#bLeiste')).toBeVisible();
+  };
+  const az = page => page.evaluate(() => App.stand().az), mw = page => page.evaluate(() => Bewegung.missweisung(platz.lat, platz.lon));
+  test('Ein aufrecht gestartetes iPhone nennt keine geratene Richtung', async ({ app, page }) => {
+    await app.oeffne(); await app.bereich('himmel'); await iphone(page);
+    await expect(page.locator('#bOrt')).toHaveText('10° hoch');
+    await expect(page.locator('#bZustand')).toContainText('flach und ruhig');
+    await expect(page.locator('#bAusrichten')).toBeHidden();
+    await page.evaluate(() => { phone.beta = 20; });
+    await expect(page.locator('#bZustand')).toHaveText('');
+    await page.evaluate(() => { phone.beta = 100; });
+    await expect(page.locator('#bOrt')).toHaveText('Osten, 10° hoch');
+    expect(Math.abs(await az(page) - 90 - await mw(page))).toBeLessThan(1.5);
+  });
+  test('Drehen beim Anheben des iPhones verfälscht die Richtung nicht', async ({ app, page }) => {
+    await app.oeffne(); await app.bereich('himmel'); await iphone(page);
+    await page.evaluate(() => { phone.beta = 20; });
+    await expect(page.locator('#bZustand')).toHaveText('');
+    await page.waitForTimeout(1500);
+    // In einer Sekunde um 90° nach rechts drehen und dabei aufrichten
+    await page.evaluate(() => new Promise(fertig => { let i = 0; const n = setInterval(() => { phone.kurs += 4.5; phone.beta += 4; if (++i === 20) { clearInterval(n); fertig(); } }, 50); }));
+    await expect(page.locator('#bOrt')).toHaveText('Süden, 10° hoch');
+    await expect.poll(async () => Math.abs(await az(page) - 180 - await mw(page))).toBeLessThan(2);
+  });
+  test('Eine verstellte Karte ist erkennbar und lässt sich zurücksetzen', async ({ app, page }) => {
+    await app.oeffne(); await app.bereich('himmel');
+    await page.evaluate(() => { window.neigung = 120; setInterval(() => dispatchEvent(new DeviceOrientationEvent('deviceorientationabsolute', { alpha: 270, beta: neigung, gamma: 0, absolute: true })), 50); });
+    await page.locator('#folgen').click();
+    await expect(page.locator('#bOrt')).toHaveText('Osten, 30° hoch');
+    await page.evaluate(() => Bewegung.schiebe(40, 0));
+    await expect(page.locator('#bZustand')).toHaveText('Karte um 40° nach rechts verstellt.');
+    await page.locator('#bPruefen').click();
+    await expect(page.locator('#rpWerte')).toContainText('Halte das Handy flach');
+    await page.evaluate(() => { neigung = 20; });
+    await expect(page.locator('#rpWerte')).toContainText('90° (magnetisch)');
+    await page.evaluate(() => { neigung = 120; });
+    await page.locator('#rpZurueck').click();
+    await page.locator('#rpZu').click();
+    await expect(page.locator('#bZustand')).toHaveText('');
+    await expect(page.locator('#bOrt')).toHaveText('Osten, 30° hoch');
+  });
+});
+
 test.describe('Ohne Touchscreen', () => {
   test.use({ isMobile: false, hasTouch: false });
   test('gibt es nur „Foto auswählen“, denn die Kamera lässt sich dort nicht öffnen', async ({ app, page }) => {

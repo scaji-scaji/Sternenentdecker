@@ -781,7 +781,7 @@ test.describe('Einrichten', () => {
     await app.oeffne();
     await page.evaluate(() => { window.open = u => { window.ziel = String(u); }; });
     await app.bereich('einrichten');
-    await page.locator('[data-melden=fehler]').click();
+    await page.locator('#vEinrichten [data-melden=fehler]').click();
     await page.locator('#mFormular').click();
     await expect(page.locator('#mFehler')).not.toBeEmpty();
     await page.locator('#mText').fill('Der Knopf tut nichts');
