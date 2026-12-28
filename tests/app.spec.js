@@ -342,12 +342,27 @@ test.describe('Wolken', () => {
     await expect(bild).toBeHidden();
     await schichten.locator('summary').click();
     await expect(bild).toBeVisible();
-    await expect(bild.locator('.spur > span')).toHaveText(['hoch', 'mittel', 'tief', 'Uhrzeit']);
-    const farbe = await bild.locator('.bahn').evaluateAll(l => l.map(b => getComputedStyle(b.querySelector('i')).backgroundColor));
-    expect(farbe).toEqual(await page.evaluate(() => [5, 50, 95].map(w => { const i = document.body.appendChild(document.createElement('i')); i.style.background = App.wolkenfarbe(w); const f = getComputedStyle(i).backgroundColor; i.remove(); return f; })));
+    await expect(page.locator('#schichtNamen span')).toHaveText(['Hoch', 'Mittel', 'Tief']);
+    // Jede Spalte zeigt hoch, mittel und tief in den Farben der Wolkenkarte
+    const soll = await page.evaluate(() => [5, 50, 95].map(w => { const i = document.body.appendChild(document.createElement('i')); i.style.background = App.wolkenfarbe(w); const f = getComputedStyle(i).backgroundColor; i.remove(); return f; }));
+    for (const spalte of await bild.locator('span').evaluateAll(l => l.map(s => [...s.querySelectorAll('i')].map(i => getComputedStyle(i).backgroundColor)))) expect(spalte).toEqual(soll);
     // Bleibt beim Wechsel der Nacht offen
     await page.locator('#naechte button').nth(1).click();
     await expect(bild).toBeVisible();
+  });
+  test('Wolken nach Höhe: gleiche Spalten, Rahmen und gewählte Stunde wie oben', async ({ app, page }) => {
+    await app.oeffne({ jetzt: '2026-12-28T15:00Z', wetter: { ...WETTER, gesamt: i => [42, 43, 48, 49, 50].includes(i) ? 5 : 95 } });
+    await page.locator('#schichten summary').click();
+    const spalten = id => page.locator(id + ' > span').evaluateAll(l => l.map(s => { const r = s.getBoundingClientRect(); return [s.className, s.querySelector('b').textContent, Math.round(r.left), Math.round(r.width)]; }));
+    for (const width of [412, 360]) {
+      await page.setViewportSize({ width, height: 915 });
+      const oben = await spalten('#nlBild');
+      expect(oben.filter(s => s[0].includes('klar'))).toHaveLength(5);
+      expect(await spalten('#schichtBild')).toEqual(oben);
+    }
+    await page.locator('#nlBild > span').nth(4).click();
+    expect((await spalten('#schichtBild')).filter(s => s[0] === 'an').map(s => s[1])).toEqual(['21']);
+    expect(await spalten('#schichtBild')).toEqual(await spalten('#nlBild'));
   });
   test('Ohne Vorhersage gibt es weder Wolken nach Höhe noch die Wolkenkarte', async ({ app, page }) => {
     await app.oeffne({ dienste: 'weg' });
