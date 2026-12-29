@@ -419,6 +419,32 @@ test.describe('Himmelsrichtung bei „Handy folgen“', () => {
   });
 });
 
+test.describe('Boden bei „Handy folgen“', () => {
+  // Gemeldet am 29.12.2026: Zwischen 1° unter und 1° über dem Horizont waren Himmel und Boden vertauscht
+  test('Der Boden bleibt unten, auch wenn die Kamera genau zum Horizont zeigt', async ({ app, page }) => {
+    await app.oeffne(); await app.bereich('himmel');
+    await page.evaluate(() => { setInterval(() => dispatchEvent(new DeviceOrientationEvent('deviceorientationabsolute', { alpha: 180, beta: 90, gamma: 0, absolute: true })), 50); });
+    await page.locator('#folgen').click();
+    await expect(page.locator('#bOrt')).toHaveText('Süden, 0° hoch');
+    const falsch = await page.evaluate(() => {
+      const cv = document.getElementById('karte'), cx = cv.getContext('2d'), raf = window.requestAnimationFrame, schlecht = [];
+      // Jedes Bild sofort zeichnen
+      window.requestAnimationFrame = f => { f(0); return 0; };
+      const boden = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--boden').trim().slice(1), 16);
+      // Anteil Boden in einer Bildzeile. Einzelne Sterne und Linien dürfen stören.
+      const anteil = y => { const d = cx.getImageData(0, Math.round(y * cv.height), cv.width, 1).data; let n = 0; for (let i = 0; i < d.length; i += 4) n += (d[i] << 16 | d[i + 1] << 8 | d[i + 2]) === boden; return n / cv.width; };
+      for (const az of [0, 100.3, 180, 271.7]) for (let i = -60; i <= 60; i++) for (const roll of [0, 3]) {
+        const h = i / 10 + (i % 3) / 1000, a = az * RAD, b = h * RAD, r = roll * RAD;
+        const c = [Math.sin(a) * Math.cos(b), Math.cos(a) * Math.cos(b), Math.sin(b)], re0 = [Math.cos(a), -Math.sin(a), 0], ob0 = [-Math.sin(b) * Math.sin(a), -Math.sin(b) * Math.cos(a), Math.cos(b)];
+        App.blicke({ c, re: re0.map((v, k) => v * Math.cos(r) + ob0[k] * Math.sin(r)), ob: ob0.map((v, k) => v * Math.cos(r) - re0[k] * Math.sin(r)) });
+        if (anteil(.1) > .05 || anteil(.75) < .95) schlecht.push([az, h, roll, anteil(.1), anteil(.75)]);
+      }
+      window.requestAnimationFrame = raf; return schlecht;
+    });
+    expect(falsch).toEqual([]);
+  });
+});
+
 test.describe('Ohne Touchscreen', () => {
   test.use({ isMobile: false, hasTouch: false });
   test('gibt es nur „Foto auswählen“, denn die Kamera lässt sich dort nicht öffnen', async ({ app, page }) => {

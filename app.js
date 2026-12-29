@@ -140,7 +140,7 @@ const STERN3=STERNE.map(s=>[vek(s[0],s[1]),s[2],s[3]]),NAME3=STERNNAMEN.map(s=>[
 function karte(){const W=cv.clientWidth,H=cv.clientHeight,d=Math.min(2,devicePixelRatio||1);if(!W)return;if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=W*d;cv.height=H*d}cx.setTransform(d,0,0,d,0,0);
  const folge=z.blick,m=matrix(z.t),c=folge?folge.c:enu(z.az,z.hoehe),re=folge?folge.re:[Math.cos(z.az*RAD),-Math.sin(z.az*RAD),0],ob=folge?folge.ob:[-Math.sin(z.hoehe*RAD)*Math.sin(z.az*RAD),-Math.sin(z.hoehe*RAD)*Math.cos(z.az*RAD),Math.cos(z.hoehe*RAD)],S=H/1.5*z.zoom;
  const F={ink:farbe('ink'),leise:farbe('leise'),linie:farbe('linie'),mond:farbe('mond'),akz:farbe('akzent'),boden:farbe('boden')},rot=document.documentElement.classList.contains('rot');
- const pe=(e,min=-.3)=>{const k=e[0]*c[0]+e[1]*c[1]+e[2]*c[2];if(k<min&&min===-.3)return null;const f=2/(1+Math.max(k,-.98));return[W/2+S*f*(e[0]*re[0]+e[1]*re[1]+e[2]*re[2]),H/2-S*f*(e[0]*ob[0]+e[1]*ob[1]+e[2]*ob[2])]};
+ const pe=(e,min=-.3)=>{const k=e[0]*c[0]+e[1]*c[1]+e[2]*c[2];if(k<min&&min===-.3)return null;const f=2/(1+Math.max(k,-.99999));return[W/2+S*f*(e[0]*re[0]+e[1]*re[1]+e[2]*re[2]),H/2-S*f*(e[0]*ob[0]+e[1]*ob[1]+e[2]*ob[2])]};
  const pv=v=>pe(enu(...hor(m,v))),drin=p=>p&&p[0]>-20&&p[0]<W+20&&p[1]>-20&&p[1]<H+20;
  const sonne=hor(m,koerper('Sun',z.t)),g=cx.createLinearGradient(0,0,0,H),tag=folge?0:Math.max(0,Math.min(1,(sonne[1]+14)/14));
  g.addColorStop(0,farbe('himmel1'));g.addColorStop(1,farbe('himmel2'));cx.fillStyle=g;cx.fillRect(0,0,W,H);
@@ -168,8 +168,10 @@ function karte(){const W=cv.clientWidth,H=cv.clientHeight,d=Math.min(2,devicePix
  // Auswahl
  if(!istTag()&&wahl&&!wahl.bild){const v=wahl.v3||koerper(wahl.koerper,z.t),h=hor(m,v),p=pe(enu(...h));if(drin(p)&&ueber(h)){cx.strokeStyle=F.akz;cx.lineWidth=2.5;cx.beginPath();cx.arc(p[0],p[1],19,0,7);cx.stroke();if(!wahl.koerper)text(wahl.name,p,F.akz,15,36,700,true)}}
  // Hindernisse rund um den Beobachtungsplatz
- // Der Horizont ist rundum eine geschlossene Kurve, der Himmel liegt innen.
- const rand=(f,al)=>{cx.beginPath();if(c[2]>-.017)cx.rect(-50,-50,W+100,H+100);for(const az of RUNDUM){const p=pe(enu(az,f(az)),-.98);az?cx.lineTo(...p):cx.moveTo(...p)}cx.closePath();cx.globalAlpha=al;cx.fillStyle=F.boden;cx.fill('evenodd');cx.globalAlpha=1};
+ // Der Horizont ist rundum eine geschlossene Kurve. Liegt der Punkt genau hinter dem Betrachter im Boden, ist der Himmel innen, sonst der Boden.
+ // Durch diesen Punkt darf die Kurve nicht laufen, denn er liegt im Bild unendlich weit draußen. Deshalb rückt sie notfalls um 0,02° zur Seite.
+ const rand=(f,al)=>{const hinten=-Math.asin(Math.max(-1,Math.min(1,c[2])))/RAD,d=f((Math.atan2(c[0],c[1])/RAD+540)%360)-hinten,ruck=Math.abs(d)<.01?.02:0;
+  cx.beginPath();if(d+ruck>0)cx.rect(-50,-50,W+100,H+100);for(const az of RUNDUM){const p=pe(enu(az,f(az)+ruck),-1);az?cx.lineTo(...p):cx.moveTo(...p)}cx.closePath();cx.globalAlpha=al;cx.fillStyle=F.boden;cx.fill('evenodd');cx.globalAlpha=1};
  if(z.durch||folge)rand(()=>-1,1);else rand(horizont,1);
  if(folge&&sonne[1]>0){const p=pe(enu(...sonne));if(drin(p)){cx.fillStyle=F.mond;cx.beginPath();cx.arc(p[0],p[1],15,0,7);cx.fill();text('Sonne: nicht hineinschauen',p,F.ink,14,34,700,true,true)}}
  if(!folge){cx.globalAlpha=z.durch?.3:1;if(platz.umgebung==='haeuser')haeuser(cx,pe,z.az,rot);else if(platz.umgebung==='baeume')baeume(cx,pe,z.az,rot)}cx.globalAlpha=1;
