@@ -2,7 +2,7 @@
 // Die Himmelsrichtung kommt aus dem Kompass, während das Handy flach und ruhig liegt. Danach führt der Drehsensor sie weiter.
 {
 const $=i=>document.getElementById(i),{esc}=App,dlg=$('bewegHilfe');
-let an=false,glatt=null,daz=0,dalt=0,letzte=0,absolut=null,kompass=null,frage=0,bildNr=0,uhrNr=0,wach=null,nah=null,vorher=null,gesetzt=false,letztes=null,gepeilt=0,pruefNr=0,spur=[],drehsensor=false,stoerung=0;
+let an=false,glatt=null,daz=0,dalt=0,letzte=0,absolut=null,kompass=null,frage=0,bildNr=0,uhrNr=0,wach=null,nah=null,vorher=null,gesetzt=false,letztes=null,gepeilt=0,pruefNr=0,spur=[],drehsensor=false,stoerung=0,stern=null,pause=false;
 // Missweisung in Grad (Ost positiv), an das World Magnetic Model für 2027 angepasst, in Mitteleuropa auf etwa 1° genau
 const missweisung=(lat,lon)=>{const a=(lat-49)/10,o=(lon-10)/10;return 4.07+.71*a+2.69*o+.06*a*a+1.01*a*o-.24*o*o};
 const RUHE=400,ALT=5*60e3;// ms
@@ -18,8 +18,8 @@ const drehe=(v,grad)=>{const c=Math.cos(grad*RAD),s=Math.sin(grad*RAD);return[c*
 function lage(e){if(e.alpha==null||e.beta==null||e.gamma==null)return;const abs=e.type==='deviceorientationabsolute'||e.absolute===true;letzte=Date.now();
  if(abs){absolut=e;if(drehsensor)return}else if(!drehsensor){drehsensor=true;glatt=null}
  letztes=e;
- // Wer die Karte vor dem ersten Abgleich selbst ausgerichtet hat, behält diese Ausrichtung
- if(!abs&&!(gesetzt&&!gepeilt)){const neu=absolut?peileAndroid(e):peile(e,kompass);if(kompass==null&&neu!=null){glatt=null;daz=dalt=0}kompass=neu}const n=achsen(e.alpha-(kompass??0),e.beta,e.gamma,screen.orientation?.angle??0);
+ // Wer die Karte an einem Stern oder vor dem ersten Abgleich selbst ausgerichtet hat, behält diese Ausrichtung. Dann führt nur der Drehsensor.
+ if(!abs&&!stern&&!(gesetzt&&!gepeilt)){const neu=absolut?peileAndroid(e):peile(e,kompass);if(kompass==null&&neu!=null){glatt=null;daz=dalt=0}kompass=neu}const n=achsen(e.alpha-(kompass??0),e.beta,e.gamma,screen.orientation?.angle??0);
  // Kleine Zitterbewegungen glätten, schnelle Schwenks sofort mitnehmen
  if(glatt){const k=Math.min(1,.12+winkel(glatt.c,n.c)/12);glatt={c:norm(glatt.c.map((v,i)=>v+k*(n.c[i]-v))),ob:norm(glatt.ob.map((v,i)=>v+k*(n.ob[i]-v)))}}else glatt=n;
  bildNr||=requestAnimationFrame(zeichne)}
@@ -42,8 +42,9 @@ function zeichne(){bildNr=0;if(!an||!glatt)return;const b=bekannt(),schub=versat
 // Ist Norden bekannt? Bis dahin zeigt das iPhone irgendwohin, und jede Richtungsangabe wäre geraten.
 const bekannt=()=>!!absolut||kompass!=null||gesetzt;
 // Der Drehsensor läuft langsam davon, deshalb ab und zu neu abgleichen
-const hinweis=()=>gesetzt||!drehsensor?'':!gepeilt?'Genauer wird es, wenn du das Handy kurz flach und ruhig hältst.':Date.now()-gepeilt>ALT?'Halte das Handy zum Nachstellen kurz flach und ruhig.':'';
-const versatz=()=>{const g=Math.round(((daz+540)%360+360)%360-180);return absolut||kompass!=null?Math.abs(g)<3?'':'Karte um '+Math.abs(g)+'° nach '+(g>0?'rechts':'links')+' verstellt.':''};
+const minuten=t=>Math.floor((Date.now()-t)/60e3);
+const hinweis=()=>pause&&!gepeilt&&!stern?'Nach der Pause: Halte das Handy kurz flach und ruhig, oder richte neu aus.':stern&&drehsensor?minuten(stern.t)<10?'Ausgerichtet auf '+stern.name+'.':'Vor '+minuten(stern.t)+' min auf '+stern.name+' ausgerichtet. Passt es nicht mehr, richte neu aus.':gesetzt||!drehsensor?'':!gepeilt?'Genauer wird es, wenn du das Handy kurz flach und ruhig hältst.':Date.now()-gepeilt>ALT?'Halte das Handy zum Nachstellen kurz flach und ruhig.':'';
+const versatz=()=>{const g=Math.round(((daz+540)%360+360)%360-180);return!stern&&(absolut||kompass!=null)?Math.abs(g)<3?'':'Karte um '+Math.abs(g)+'° nach '+(g>0?'rechts':'links')+' verstellt.':''};
 // Fast senkrecht kippt die Himmelsrichtung schon bei 1° Bewegung auf die Gegenseite und sagt nichts mehr aus
 const ZENIT=80;
 // Nach jedem Bild: was steht in der Mitte, und wohin geht es zum gewählten Objekt?
@@ -51,9 +52,9 @@ function nachBild({mitte,wahl,anhalt}){if(!an)return;if(!bekannt())anhalt=null;n
  const a=$('bAusrichten');a.hidden=!wahl&&!anhalt;a.textContent='Auf '+((wahl||anhalt)?.name??'')+' ausrichten';$('bWeg').textContent=da&&wahl&&wahl.d>4?wahl.name+': noch '+Math.round(wahl.d)+'° nach '+wahl.wohin:''}
 // Die Höhe kommt aus der Schwerkraft und stimmt auf wenige Grad. Größere Korrekturen wären ein Zielfehler und könnten nahe dem Zenit die Richtung umdrehen.
 const HOEHE_MAX=5;
-function ausrichten(){const o=App.gewaehlt()||nah;if(!o)return;const h=hor(matrix(Date.now()),o.v3||koerper(o.koerper,Date.now())),b=App.stand();gesetzt=true;daz+=((h[0]-b.az+540)%360)-180;dalt=Math.max(-HOEHE_MAX,Math.min(HOEHE_MAX,dalt+h[1]-b.hoehe));zeichne();$('bZustand').textContent='Ausgerichtet auf '+o.name+'.'}
+function ausrichten(){const o=App.gewaehlt()||nah;if(!o)return;const h=hor(matrix(Date.now()),o.v3||koerper(o.koerper,Date.now())),b=App.stand();gesetzt=true;stern={name:o.name,t:Date.now()};daz+=((h[0]-b.az+540)%360)-180;dalt=Math.max(-HOEHE_MAX,Math.min(HOEHE_MAX,dalt+h[1]-b.hoehe));zeichne()}
 const warte=ms=>new Promise(r=>setTimeout(r,ms));
-async function starte(){if(an)return;const nr=++frage;an=true;glatt=null;absolut=null;drehsensor=false;stoerung=0;kompass=null;letzte=0;daz=dalt=0;gesetzt=false;letztes=null;gepeilt=0;spur=[];$('folgen').disabled=true;
+async function starte(){if(an)return;const nr=++frage;an=true;glatt=null;absolut=null;drehsensor=false;stoerung=0;stern=null;pause=false;kompass=null;letzte=0;daz=dalt=0;gesetzt=false;letztes=null;gepeilt=0;spur=[];$('folgen').disabled=true;
  // Das iPhone fragt um Erlaubnis. Die Frage muss direkt auf den Tipp folgen.
  try{await window.DeviceOrientationEvent?.requestPermission?.()}catch{}
  if(nr!==frage)return;for(const n of['deviceorientationabsolute','deviceorientation'])addEventListener(n,lage);
@@ -67,14 +68,16 @@ const grad=x=>Math.round((x%360+360)%360)+'°',pr=$('richtungHilfe');
 function werte(){const e=letztes;if(!e)return[];const h=e.webkitCompassHeading,g=e.webkitCompassAccuracy,ios='webkitCompassHeading'in e,mw=missweisung(platz.lat,platz.lon),{ob,c}=achsen(e.alpha-(kompass??0),e.beta,e.gamma,0),b=App.stand();
  return[['Oberkante zeigt nach',c[2]<-.4&&(absolut||kompass!=null)?grad(Math.atan2(ob[0],ob[1])/RAD)+' (magnetisch)':'Halte das Handy flach'],['Karte zeigt nach',b.hoehe>=ZENIT?'fast genau über dir, '+Math.round(b.hoehe)+'° hoch':bekannt()?richtung(b.az)+', '+grad(b.az)+', '+Math.round(b.hoehe)+'° hoch':'unbekannt'],
   ['Kompass',absolut?'Android, meldet keine Genauigkeit':ios?(g<0||!Number.isFinite(h)?'iPhone, noch kein Wert':'iPhone, auf ±'+Math.round(g)+'° genau'):'keiner'],...(drehsensor?[['Abgeglichen',gepeilt?'vor '+Math.round((Date.now()-gepeilt)/1000)+' s':'noch nicht']]:[]),...(absolut&&drehsensor&&gepeilt?[['Kompass beim Heben','bis '+Math.round(stoerung)+'° daneben, nicht verwendet']]:[]),
-  ['Karte verstellt',Math.round(((daz+540)%360+360)%360-180)+'° seitlich, '+Math.round(dalt)+'° in der Höhe'],['Missweisung',mw.toFixed(1).replace('.',',')+'°, schon eingerechnet'],['Lage',[e.alpha,e.beta,e.gamma].map(x=>Math.round(x)).join(' / ')+', Bild '+(screen.orientation?.angle??0)+(ios?', Rohwert '+Math.round(h):'')]]}
-const pruefe=()=>{$('rpWerte').innerHTML=werte().map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('');$('rpZurueck').hidden=!daz&&!dalt};
+  ...(stern?[['Ausgerichtet','auf '+stern.name+', vor '+minuten(stern.t)+' min'+(drehsensor?', Kompass außen vor':'')]]:[]),['Karte verstellt',Math.round(((daz+540)%360+360)%360-180)+'° seitlich, '+Math.round(dalt)+'° in der Höhe'],['Missweisung',mw.toFixed(1).replace('.',',')+'°, schon eingerechnet'],['Lage',[e.alpha,e.beta,e.gamma].map(x=>Math.round(x)).join(' / ')+', Bild '+(screen.orientation?.angle??0)+(ios?', Rohwert '+Math.round(h):'')]]}
+const pruefe=()=>{$('rpWerte').innerHTML=werte().map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('');$('rpZurueck').hidden=!daz&&!dalt&&!stern};
 $('bPruefen').onclick=()=>{$('rpStand').textContent='';pruefe();clearInterval(pruefNr);pruefNr=setInterval(pruefe,300);pr.showModal();pr.querySelector('.rolle').scrollTop=0};
 pr.addEventListener('close',()=>clearInterval(pruefNr));$('rpZu').onclick=()=>pr.close();
-$('rpZurueck').onclick=()=>{daz=dalt=0;gesetzt=false;zeichne();pruefe();$('rpStand').textContent='Die Karte richtet sich wieder nur nach dem Kompass.'};
+$('rpZurueck').onclick=()=>{daz=dalt=0;gesetzt=false;stern=null;gepeilt=0;zeichne();pruefe();$('rpStand').textContent='Die Karte richtet sich wieder nur nach dem Kompass.'};
 $('rpKopieren').onclick=async()=>{const t=[document.querySelector('#neues summary b').textContent,...werte().map(x=>x.join(': ')),navigator.userAgent].join('\n');try{await navigator.clipboard.writeText(t);$('rpStand').textContent='Kopiert.'}catch{$('rpStand').textContent='Kopieren ging nicht. Mach stattdessen ein Bildschirmfoto.'}};
 $('folgen').onclick=starte;$('bEnde').onclick=stopp;$('bAusrichten').onclick=ausrichten;$('bZu').onclick=()=>dlg.close();
-document.addEventListener('visibilitychange',()=>{if(an&&!document.hidden&&vorher)navigator.wakeLock?.request('screen').then(w=>wach=w).catch(()=>{})});
+// Im Hintergrund ruht der Drehsensor und zählt danach vielleicht ab einer anderen Richtung. Die alte Ausrichtung gilt dann nicht mehr.
+document.addEventListener('visibilitychange',()=>{if(an&&document.hidden&&drehsensor){daz=dalt=0;gesetzt=false;stern=glatt=kompass=null;gepeilt=0;spur=[];pause=true}
+ if(an&&!document.hidden&&vorher)navigator.wakeLock?.request('screen').then(w=>wach=w).catch(()=>{})});
 window.Bewegung={an:()=>an&&!!vorher,stopp,nachBild,achsen,peile,missweisung,schiebe(x){if(!bekannt())gesetzt=true;daz+=x;zeichne()}};
 
 }
