@@ -3,8 +3,8 @@
 @font-face{font-family:"Nunito Sans";font-weight:600;font-display:swap;src:url(schrift/nunito-sans-600.woff2) format("woff2")}
 @font-face{font-family:"Nunito Sans";font-weight:700;font-display:swap;src:url(schrift/nunito-sans-700.woff2) format("woff2")}
 /* --w0 bis --w9: Wolken in Zehnteln, von klar bis bedeckt, für Balken und Wolkenkarte */
-:root{--w0:#ffe135;--w1:#f0cf33;--w2:#dcbb33;--w3:#c5a635;--w4:#ab9037;--w5:#8f7b39;--w6:#73663a;--w7:#585239;--w8:#3f4037;--w9:#2a2e33;color-scheme:dark;--bg:#0d2a33;--tief:#081c23;--feld:#15404b;--linie:#2c5b66;--ink:#f4efdf;--leise:#a9c3c4;--akzent:#ff9f8a;--mond:#f6e7b8;--himmel1:#06161d;--himmel2:#1b5260;--boden:#040d11;--wolke:#c3d2d3;--karte:#163a45}
-:root.rot{--w0:#ff4a2e;--w1:#e63f26;--w2:#cb351f;--w3:#b02c19;--w4:#952313;--w5:#7a1b0e;--w6:#61140a;--w7:#480d06;--w8:#300703;--w9:#1a0301;--bg:#120000;--tief:#0a0000;--feld:#2a0300;--linie:#5a0c04;--ink:#ff5a45;--leise:#c93a28;--akzent:#ff3b22;--mond:#ff6a50;--himmel1:#050000;--himmel2:#240300;--boden:#000;--wolke:#8a2417;--karte:#1c0201}
+:root{--w0:#ffe135;--w1:#f0cf33;--w2:#dcbb33;--w3:#c5a635;--w4:#ab9037;--w5:#8f7b39;--w6:#73663a;--w7:#585239;--w8:#3f4037;--w9:#2a2e33;color-scheme:dark;--bg:#0d2a33;--tief:#081c23;--feld:#15404b;--linie:#2c5b66;--ink:#f4efdf;--leise:#a9c3c4;--akzent:#ff9f8a;--mond:#f6e7b8;--himmel1:#06161d;--himmel2:#1b5260;--boden:#040d11;--grund:#08191f;--wolke:#c3d2d3;--karte:#163a45}
+:root.rot{--w0:#ff4a2e;--w1:#e63f26;--w2:#cb351f;--w3:#b02c19;--w4:#952313;--w5:#7a1b0e;--w6:#61140a;--w7:#480d06;--w8:#300703;--w9:#1a0301;--bg:#120000;--tief:#0a0000;--feld:#2a0300;--linie:#5a0c04;--ink:#ff5a45;--leise:#c93a28;--akzent:#ff3b22;--mond:#ff6a50;--himmel1:#050000;--himmel2:#240300;--boden:#000;--grund:#100200;--wolke:#8a2417;--karte:#1c0201}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Josefin Sans","Nunito Sans",sans-serif;font-weight:600;line-height:1.1;margin:0;text-wrap:balance}
@@ -130,7 +130,7 @@ body>.kopf{position:sticky;top:0;z-index:4;background:var(--bg);padding-block:8p
 /* Karte folgt dem Handy */
 #folgen{flex:none;display:flex;align-items:center;gap:7px}#folgen svg{width:22px;height:22px;fill:none;stroke:var(--akzent);stroke-width:1.8;stroke-linecap:round}
 .folgt #himmelFeld{position:fixed;inset:0;z-index:7}.folgt #himmelFeld #karte{height:100%}.folgt #himmelFeld .band{display:none}.folgt body{overflow:hidden}.folgt #kartenInfo [data-beste]{display:none}.folgt #kartenInfo{top:max(8px,env(safe-area-inset-top))}
-#bLeiste{position:absolute;inset:auto 0 0;padding:34px 16px max(14px,env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--boden) 34px);text-align:center}#bLeiste[hidden]{display:none}#bLeiste .wahl{margin:10px 0 0;justify-content:center;flex-wrap:nowrap}#bLeiste button{padding:0 12px;font-size:15px;flex:0 1 auto}#bWeg{color:var(--akzent);font-weight:700}#bZiel{font-size:18px}#bOrt{color:var(--leise)}
+#bLeiste{position:absolute;inset:auto 0 0;padding:34px 16px max(14px,env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--grund) 60px);text-align:center}#bLeiste[hidden]{display:none}#bLeiste .wahl{margin:10px 0 0;justify-content:center;flex-wrap:nowrap}#bLeiste button{padding:0 12px;font-size:15px;flex:0 1 auto}#bWeg{color:var(--akzent);font-weight:700}#bZiel{font-size:18px}#bOrt{color:var(--leise)}
 #bewegHilfe ol{padding-left:22px;margin:14px 0}#bewegHilfe li{margin-bottom:6px}#bewegHilfe .klein{margin-top:12px}
 #bLeiste .rotk,#bLeiste #bEnde{flex:none}#bLeiste.offen #bZustand{color:var(--akzent);font-size:18px;font-weight:700}
 #richtungHilfe dl{grid-template-columns:150px 1fr}#richtungHilfe ol{padding-left:22px}#richtungHilfe li{margin-bottom:10px}

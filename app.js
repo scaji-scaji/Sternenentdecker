@@ -170,14 +170,14 @@ function karte(){const W=cv.clientWidth,H=cv.clientHeight,d=Math.min(2,devicePix
  // Hindernisse rund um den Beobachtungsplatz
  // Der Horizont ist rundum eine geschlossene Kurve. Liegt der Punkt genau hinter dem Betrachter im Boden, ist der Himmel innen, sonst der Boden.
  // Durch diesen Punkt darf die Kurve nicht laufen, denn er liegt im Bild unendlich weit draußen. Deshalb rückt sie notfalls um 0,02° zur Seite.
- const rand=(f,al)=>{const hinten=-Math.asin(Math.max(-1,Math.min(1,c[2])))/RAD,d=f((Math.atan2(c[0],c[1])/RAD+540)%360)-hinten,ruck=Math.abs(d)<.01?.02:0;
-  cx.beginPath();if(d+ruck>0)cx.rect(-50,-50,W+100,H+100);for(const az of RUNDUM){const p=pe(enu(az,f(az)+ruck),-1);az?cx.lineTo(...p):cx.moveTo(...p)}cx.closePath();cx.globalAlpha=al;cx.fillStyle=F.boden;cx.fill('evenodd');cx.globalAlpha=1};
- if(z.durch||folge)rand(()=>-1,1);else rand(horizont,1);
+ const rand=(f,al,stil=F.boden)=>{const hinten=-Math.asin(Math.max(-1,Math.min(1,c[2])))/RAD,d=f((Math.atan2(c[0],c[1])/RAD+540)%360)-hinten,ruck=Math.abs(d)<.01?.02:0;
+  cx.beginPath();if(d+ruck>0)cx.rect(-50,-50,W+100,H+100);for(const az of RUNDUM){const p=pe(enu(az,f(az)+ruck),-1);az?cx.lineTo(...p):cx.moveTo(...p)}cx.closePath();cx.globalAlpha=al;cx.fillStyle=stil;cx.fill('evenodd');cx.globalAlpha=1};
+ if(folge)landschaft(cx,pe,rand,W,H,re,ob,rot,farbe('grund'));else if(z.durch)rand(()=>-1,1);else rand(horizont,1);
  if(folge&&sonne[1]>0){const p=pe(enu(...sonne));if(drin(p)){cx.fillStyle=F.mond;cx.beginPath();cx.arc(p[0],p[1],15,0,7);cx.fill();text('Sonne: nicht hineinschauen',p,F.ink,14,34,700,true,true)}}
  if(!folge){cx.globalAlpha=z.durch?.3:1;if(platz.umgebung==='haeuser')haeuser(cx,pe,z.az,rot);else if(platz.umgebung==='baeume')baeume(cx,pe,z.az,rot)}cx.globalAlpha=1;
  if(umriss.lampe!=null&&!folge&&!istTag()){const la=Math.max(5,Math.min(16,horizont(umriss.lampe)-2)),p=pe(enu(umriss.lampe,la)),u=pe(enu(umriss.lampe,-8));if(drin(p)){const g=cx.createRadialGradient(p[0],p[1],2,p[0],p[1],H*.2);g.addColorStop(0,rot?'rgba(255,90,60,.5)':'rgba(255,226,160,.55)');g.addColorStop(.3,rot?'rgba(255,60,30,.14)':'rgba(255,216,140,.16)');g.addColorStop(1,'rgba(255,200,120,0)');cx.fillStyle=g;cx.fillRect(p[0]-H*.2,p[1]-H*.2,H*.4,H*.4);
   cx.strokeStyle=rot?'#3a0800':'#0b1418';cx.lineWidth=4;cx.beginPath();cx.moveTo(...u);cx.lineTo(p[0],p[1]);cx.stroke();cx.fillStyle=rot?'#3a0800':'#0b1418';cx.beginPath();cx.moveTo(p[0]-9,p[1]-7);cx.lineTo(p[0],p[1]-15);cx.lineTo(p[0]+9,p[1]-7);cx.fill();cx.fillStyle=F.mond;cx.beginPath();cx.moveTo(p[0]-7,p[1]-7);cx.lineTo(p[0]+7,p[1]-7);cx.lineTo(p[0]+5,p[1]+6);cx.lineTo(p[0]-5,p[1]+6);cx.fill();text('Lampe',p,F.ink,13,24,600,true,true)}}
- if(!folge?.offen)for(let i=0;i<8;i++){const p=pe(enu(i*45,1));if(drin(p))text(RICHTUNG_LANG[i],[p[0],Math.min(H-10,p[1])],F.ink,14,0,700,true,true)}
+ if(!folge?.offen)for(let i=0;i<8;i++){const p=pe(enu(i*45,folge?-3:1));if(drin(p))text(RICHTUNG_LANG[i],[p[0],Math.min(H-10,p[1])],F.ink,14,0,700,true,true)}
  if(folge)zielkreuz(W,H,F,wahl,m,c,re,ob,pe,sonne);
  $('uhr').textContent=uhr(z.t)+' Uhr';let b='Blick nach '+(z.hoehe>=78?'oben':richtung(z.az));
  if(wahl){const h=hor(m,wahl.v3||koerper(wahl.koerper,z.t));b=wahl.name+': '+(h[1]<0?'unter dem Horizont':richtung(h[0])+', '+Math.round(h[1])+'° hoch'+(frei(h)?'':', von Häusern verdeckt'))}
@@ -200,6 +200,16 @@ function zielkreuz(W,H,F,wahl,m,c,re,ob,pe,sonne){const x=W/2,y=H/2;
  // Hellster Anhaltspunkt im Umkreis, falls der Kompass daneben liegt
  let nah=null;for(const q of[...NAME3.map(([name,v])=>({name,v3:v})),...PLAN_OBJ.filter(o=>!['Uranus','Neptune'].includes(o.id))]){const h=hor(m,q.v3||koerper(q.koerper,z.t));if(h[1]<3||!peilbar(q.id,enu(...h)))continue;const d=winkel(enu(...h),c);if(d<25&&(!nah||d<nah.d))nah={q,d}}
  window.Bewegung?.nachBild({mitte,wahl:w,anhalt:nah?.q})}
+// Folgt die Karte dem Handy: erfundene Hügel und ein Waldrand, darüber ein heller Schimmer. Die Hügel bleiben unter 2°, damit sie kaum Himmel verdecken.
+const wellen=(az,...l)=>l.reduce((s,[k,g,ph])=>s+g*Math.sin(az*RAD*k+ph),0);
+const HUEGEL=[az=>1+wellen(az,[5,.5,0],[11,.3,1],[23,.12,2]),az=>.2+wellen(az,[7,.4,2],[17,.2,.4],[31,.1,1]),az=>-.9+wellen(az,[9,.25,1],[60,.1,0])+.35*Math.abs(Math.sin(az*2.1))+.25*Math.abs(Math.sin(az*3.7+1))];
+function landschaft(cx,pe,rand,W,H,re,ob,rot,grund){const p=pe(enu(z.az,0),-1),l=Math.hypot(re[2],ob[2])||1,ab=[-re[2]/l,ob[2]/l];
+ // Farbverlauf senkrecht zum Horizont, auch wenn das Handy schräg liegt. 0 ist der Horizont, 1 eine Bildhöhe darunter
+ const lauf=(von,bis,...f)=>{const g=cx.createLinearGradient(p[0]+ab[0]*von*H,p[1]+ab[1]*von*H,p[0]+ab[0]*bis*H,p[1]+ab[1]*bis*H);f.forEach((x,i)=>g.addColorStop(i/(f.length-1),x));return g};
+ // Hinter dem Betrachter ist der Horizont glatt. Dort läuft die Kurve weit außerhalb des Bildes, und Wellen könnten Himmel und Boden vertauschen.
+ const vorn=f=>az=>Math.abs((az-z.az+540)%360-180)<90?f(az):-1;
+ cx.fillStyle=rot?lauf(-.3,0,'rgba(90,20,8,0)','rgba(90,20,8,.4)'):lauf(-.3,0,'rgba(84,158,164,0)','rgba(84,158,164,.4)');cx.fillRect(0,0,W,H);
+ rand(vorn(HUEGEL[0]),1,rot?'#2a0602':lauf(-.05,.05,'#2b5f68','#1f4c55'));rand(vorn(HUEGEL[1]),1,rot?'#1c0401':lauf(-.03,.08,'#1b444c','#143840'));rand(vorn(HUEGEL[2]),1,rot?grund:lauf(0,.55,'#0f2d33','#0a2026',grund))}
 // Baumreihe auf der Horizontlinie: Laubkronen und Fichten im Wechsel, Aussehen erfunden
 function baeume(cx,pe,blick,rot){const farben=rot?['#1c0300','#260500','#150200']:['#0f2a20','#143326','#0b211a'];
  for(let i=0;i<180;i++){const az=i*2+((i*37)%10)/8,h=horizont(az);if(h<3||Math.abs((az-blick+540)%360-180)>112)continue;

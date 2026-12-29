@@ -1,5 +1,11 @@
 # Änderungen am Sternenentdecker
 
+## Version 1.29
+29. Dezember 2026, Landschaft bei „Handy folgen“
+
+- Neu: Statt einer schwarzen Fläche siehst du bei „Handy folgen“ Hügel, einen Waldrand und einen hellen Schimmer am Horizont. Die Landschaft ist erfunden und überall gleich.
+- Geändert: Am Tag lässt sich die Karte nur noch auf den Mond ausrichten. Andere Ziele sind dann nicht zu sehen, und die Suche danach könnte deinen Blick in die Sonne führen.
+
 ## Version 1.28.3
 29. Dezember 2026, Boden bei „Handy folgen“
 

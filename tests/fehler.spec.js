@@ -423,17 +423,20 @@ test.describe('Boden bei „Handy folgen“', () => {
   // Gemeldet am 29.12.2026: Zwischen 1° unter und 1° über dem Horizont waren Himmel und Boden vertauscht
   test('Der Boden bleibt unten, auch wenn die Kamera genau zum Horizont zeigt', async ({ app, page }) => {
     await app.oeffne(); await app.bereich('himmel');
-    await page.evaluate(() => { setInterval(() => dispatchEvent(new DeviceOrientationEvent('deviceorientationabsolute', { alpha: 180, beta: 90, gamma: 0, absolute: true })), 50); });
+    await page.evaluate(() => { window.sensor = setInterval(() => dispatchEvent(new DeviceOrientationEvent('deviceorientationabsolute', { alpha: 180, beta: 90, gamma: 0, absolute: true })), 50); });
     await page.locator('#folgen').click();
+    await expect(page.locator('#bLeiste')).toBeVisible();
     await expect(page.locator('#bOrt')).toHaveText('Süden, 0° hoch');
-    const falsch = await page.evaluate(() => {
+    const falsch = await page.evaluate(async () => {
       const cv = document.getElementById('karte'), cx = cv.getContext('2d'), raf = window.requestAnimationFrame, schlecht = [];
-      // Jedes Bild sofort zeichnen
+      // Sensor anhalten und das letzte angeforderte Bild abwarten, danach jedes Bild sofort zeichnen
+      clearInterval(window.sensor); for (let i = 0; i < 5; i++) await new Promise(r => raf(r));
       window.requestAnimationFrame = f => { f(0); return 0; };
-      const boden = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--boden').trim().slice(1), 16);
+      // Der Himmel wird zum Prüfen knallrot, dann hebt sich der Boden sicher ab
+      for (const n of ['--himmel1', '--himmel2']) document.documentElement.style.setProperty(n, '#ff0000');
       // Anteil Boden in einer Bildzeile. Einzelne Sterne und Linien dürfen stören.
-      const anteil = y => { const d = cx.getImageData(0, Math.round(y * cv.height), cv.width, 1).data; let n = 0; for (let i = 0; i < d.length; i += 4) n += (d[i] << 16 | d[i + 1] << 8 | d[i + 2]) === boden; return n / cv.width; };
-      for (const az of [0, 100.3, 180, 271.7]) for (let i = -60; i <= 60; i++) for (const roll of [0, 3]) {
+      const anteil = y => { const d = cx.getImageData(0, Math.round(y * cv.height), cv.width, 1).data; let n = 0; for (let i = 0; i < d.length; i += 4) n += d[i] < 80; return n / cv.width; };
+      for (const az of [0, 100.3, 180, 271.7]) for (let i = -60; i <= 60; i += .5) for (const roll of [0, 3]) {
         const h = i / 10 + (i % 3) / 1000, a = az * RAD, b = h * RAD, r = roll * RAD;
         const c = [Math.sin(a) * Math.cos(b), Math.cos(a) * Math.cos(b), Math.sin(b)], re0 = [Math.cos(a), -Math.sin(a), 0], ob0 = [-Math.sin(b) * Math.sin(a), -Math.sin(b) * Math.cos(a), Math.cos(b)];
         App.blicke({ c, re: re0.map((v, k) => v * Math.cos(r) + ob0[k] * Math.sin(r)), ob: ob0.map((v, k) => v * Math.cos(r) - re0[k] * Math.sin(r)) });
