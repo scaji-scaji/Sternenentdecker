@@ -35,7 +35,9 @@ const versatz=()=>{const g=Math.round(((daz+540)%360+360)%360-180);return absolu
 // Nach jedem Bild: was steht in der Mitte, und wohin geht es zum gewählten Objekt?
 function nachBild({mitte,wahl,anhalt}){if(!an)return;if(!bekannt())anhalt=null;nah=anhalt;const b=App.stand(),da=bekannt(),t=(da?richtung(b.az)+', ':'')+Math.round(b.hoehe)+'° hoch';$('bZiel').textContent=mitte&&da?mitte.name+',':'';$('bOrt').textContent=b.hoehe<-12?'Heb das Handy an, zum Himmel':t;
  const a=$('bAusrichten');a.hidden=!wahl&&!anhalt;a.textContent='Auf '+((wahl||anhalt)?.name??'')+' ausrichten';$('bWeg').textContent=da&&wahl&&wahl.d>4?wahl.name+': noch '+Math.round(wahl.d)+'° nach '+wahl.wohin:''}
-function ausrichten(){const o=App.gewaehlt()||nah;if(!o)return;const h=hor(matrix(Date.now()),o.v3||koerper(o.koerper,Date.now())),b=App.stand();gesetzt=true;daz+=((h[0]-b.az+540)%360)-180;dalt=Math.max(-25,Math.min(25,dalt+h[1]-b.hoehe));zeichne();$('bZustand').textContent='Ausgerichtet auf '+o.name+'.'}
+// Die Höhe kommt aus der Schwerkraft und stimmt auf wenige Grad. Größere Korrekturen wären ein Zielfehler und könnten nahe dem Zenit die Richtung umdrehen.
+const HOEHE_MAX=5;
+function ausrichten(){const o=App.gewaehlt()||nah;if(!o)return;const h=hor(matrix(Date.now()),o.v3||koerper(o.koerper,Date.now())),b=App.stand();gesetzt=true;daz+=((h[0]-b.az+540)%360)-180;dalt=Math.max(-HOEHE_MAX,Math.min(HOEHE_MAX,dalt+h[1]-b.hoehe));zeichne();$('bZustand').textContent='Ausgerichtet auf '+o.name+'.'}
 const warte=ms=>new Promise(r=>setTimeout(r,ms));
 async function starte(){if(an)return;const nr=++frage;an=true;glatt=null;absolut=false;kompass=null;letzte=0;daz=dalt=0;gesetzt=false;letztes=null;gepeilt=0;spur=[];$('folgen').disabled=true;
  // Das iPhone fragt um Erlaubnis. Die Frage muss direkt auf den Tipp folgen.
@@ -59,6 +61,6 @@ $('rpZurueck').onclick=()=>{daz=dalt=0;gesetzt=false;zeichne();pruefe();$('rpSta
 $('rpKopieren').onclick=async()=>{const t=[document.querySelector('#neues summary b').textContent,...werte().map(x=>x.join(': ')),navigator.userAgent].join('\n');try{await navigator.clipboard.writeText(t);$('rpStand').textContent='Kopiert.'}catch{$('rpStand').textContent='Kopieren ging nicht. Mach stattdessen ein Bildschirmfoto.'}};
 $('folgen').onclick=starte;$('bEnde').onclick=stopp;$('bAusrichten').onclick=ausrichten;$('bZu').onclick=()=>dlg.close();
 document.addEventListener('visibilitychange',()=>{if(an&&!document.hidden&&vorher)navigator.wakeLock?.request('screen').then(w=>wach=w).catch(()=>{})});
-window.Bewegung={an:()=>an&&!!vorher,stopp,nachBild,achsen,peile,missweisung,schiebe(x,y){if(!bekannt())gesetzt=true;daz+=x;dalt=Math.max(-25,Math.min(25,dalt+y));zeichne()}};
+window.Bewegung={an:()=>an&&!!vorher,stopp,nachBild,achsen,peile,missweisung,schiebe(x){if(!bekannt())gesetzt=true;daz+=x;zeichne()}};
 
 }

@@ -1,5 +1,11 @@
 # Änderungen am Sternenentdecker
 
+## Version 1.28.1
+29. Dezember 2026, Höhe bei „Handy folgen“
+
+- Behoben: Bei „Handy folgen“ verstellte ein Wischen auch die Höhe. Fast senkrecht nach oben konnte die Karte dadurch in die entgegengesetzte Richtung zeigen. Jetzt verschiebst du sie nur noch seitlich.
+- Neu: „Richtung prüfen“ erklärt, woran du ein gestörtes Magnetfeld erkennst.
+
 ## Version 1.28
 28. Dezember 2026, Himmelsrichtung bei „Handy folgen“
 
