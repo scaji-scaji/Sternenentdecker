@@ -298,15 +298,37 @@ test.describe('Himmelsrichtung bei „Handy folgen“', () => {
     await expect(page.locator('#bOrt')).toHaveText('Süden, 10° hoch');
     await expect.poll(async () => Math.abs(await az(page) - 180 - await mw(page))).toBeLessThan(2);
   });
+  test('Ein Magnet in der Hülle verfälscht die Richtung beim Heben eines Android-Handys nicht', async ({ app, page }) => {
+    await app.oeffne(); await app.bereich('himmel');
+    // Flach stimmt der Kompass, gehoben liegt er bis zu 50° daneben. Der Drehsensor zählt ab einer beliebigen Richtung.
+    await page.evaluate(() => {
+      window.phone = { alpha: 270, beta: 10 };
+      const melde = (art, alpha, absolute) => dispatchEvent(new DeviceOrientationEvent(art, { alpha: (alpha + 360) % 360, beta: phone.beta, gamma: 2, absolute }));
+      setInterval(() => { melde('deviceorientationabsolute', phone.alpha + 50 * Math.sin(phone.beta * RAD) - 50 * Math.sin(10 * RAD), true); melde('deviceorientation', phone.alpha + 123, false); }, 50);
+    });
+    await page.locator('#folgen').click();
+    await expect(page.locator('#bLeiste')).toBeVisible();
+    await page.waitForTimeout(1000);
+    const daneben = () => page.evaluate(() => { const v = Bewegung.achsen(phone.alpha, phone.beta, 2, 0).c, a = Math.atan2(v[0], v[1]) / RAD + Bewegung.missweisung(platz.lat, platz.lon); return Math.abs((App.stand().az - a + 540) % 360 - 180); });
+    for (const beta of [100, 135, 160]) {
+      await page.evaluate(b => { phone.beta = b; }, beta);
+      await expect(page.locator('#bOrt')).toHaveText(`Osten, ${beta - 90}° hoch`);
+      await expect.poll(daneben, `Handy um ${beta}° gekippt`).toBeLessThan(2);
+    }
+    await page.evaluate(() => { phone.beta = 100; });
+    await page.waitForTimeout(700);
+    await page.locator('#bPruefen').click();
+    await expect(page.locator('#rpWerte')).toContainText(/bis \d\d° daneben/);
+  });
   test('Wischen verstellt nur die Seite, sonst dreht sich die Richtung nahe dem Zenit um', async ({ app, page }) => {
     await app.oeffne(); await app.bereich('himmel');
-    // Rückseite nach Osten, 80° über dem Horizont
-    await page.evaluate(() => { setInterval(() => dispatchEvent(new DeviceOrientationEvent('deviceorientationabsolute', { alpha: 270, beta: 170, gamma: 0, absolute: true })), 50); });
+    // Rückseite nach Osten, 75° über dem Horizont
+    await page.evaluate(() => { setInterval(() => dispatchEvent(new DeviceOrientationEvent('deviceorientationabsolute', { alpha: 270, beta: 165, gamma: 0, absolute: true })), 50); });
     await page.locator('#folgen').click();
-    await expect(page.locator('#bOrt')).toHaveText('Osten, 80° hoch');
+    await expect(page.locator('#bOrt')).toHaveText('Osten, 75° hoch');
     await page.mouse.move(200, 300); await page.mouse.down(); await page.mouse.move(200, 560, { steps: 8 }); await page.mouse.up();
     await page.waitForTimeout(300);
-    await expect(page.locator('#bOrt')).toHaveText('Osten, 80° hoch');
+    await expect(page.locator('#bOrt')).toHaveText('Osten, 75° hoch');
   });
   test('Eine verstellte Karte ist erkennbar und lässt sich zurücksetzen', async ({ app, page }) => {
     await app.oeffne(); await app.bereich('himmel');
