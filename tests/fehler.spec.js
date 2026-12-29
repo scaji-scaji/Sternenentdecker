@@ -320,6 +320,26 @@ test.describe('Himmelsrichtung bei „Handy folgen“', () => {
     await page.locator('#bPruefen').click();
     await expect(page.locator('#rpWerte')).toContainText(/bis \d\d° daneben/);
   });
+  test('Über den Zenit hinweg läuft die Karte ruhig weiter, und keine Himmelsrichtung springt um', async ({ app, page }) => {
+    await app.oeffne(); await app.bereich('himmel');
+    // Von 82° über den Zenit bis 82° auf der Gegenseite. Der Sensor zählt dort von 180 auf -180 um.
+    await page.evaluate(() => {
+      window.kipp = 172; window.bilder = [];
+      const blicke = App.blicke; App.blicke = b => { bilder.push(b); blicke(b); };
+      setInterval(() => dispatchEvent(new DeviceOrientationEvent('deviceorientationabsolute', { alpha: 320, beta: kipp > 180 ? kipp - 360 : kipp, gamma: 0, absolute: true })), 25);
+    });
+    await page.locator('#folgen').click();
+    await expect(page.locator('#bOrt')).toHaveText('Fast genau über dir, 82° hoch');
+    const texte = await page.evaluate(async () => {
+      const l = []; bilder = [];
+      while (kipp < 188) { kipp += 0.5; await new Promise(r => setTimeout(r, 50)); l.push(document.getElementById('bOrt').textContent); }
+      return l.filter(t => !t.startsWith('Fast genau über dir'));
+    });
+    expect(texte).toEqual([]);
+    // Größte Drehung zwischen zwei Bildern, für die Bildmitte und die Oberkante
+    const sprung = await page.evaluate(() => Math.max(...bilder.slice(1).flatMap((b, i) => ['c', 'ob'].map(k => winkel(b[k], bilder[i][k])))));
+    expect(sprung).toBeLessThan(3);
+  });
   test('Wischen verstellt nur die Seite, sonst dreht sich die Richtung nahe dem Zenit um', async ({ app, page }) => {
     await app.oeffne(); await app.bereich('himmel');
     // Rückseite nach Osten, 75° über dem Horizont

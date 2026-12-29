@@ -44,8 +44,10 @@ const bekannt=()=>!!absolut||kompass!=null||gesetzt;
 // Der Drehsensor läuft langsam davon, deshalb ab und zu neu abgleichen
 const hinweis=()=>gesetzt||!drehsensor?'':!gepeilt?'Genauer wird es, wenn du das Handy kurz flach und ruhig hältst.':Date.now()-gepeilt>ALT?'Halte das Handy zum Nachstellen kurz flach und ruhig.':'';
 const versatz=()=>{const g=Math.round(((daz+540)%360+360)%360-180);return absolut||kompass!=null?Math.abs(g)<3?'':'Karte um '+Math.abs(g)+'° nach '+(g>0?'rechts':'links')+' verstellt.':''};
+// Fast senkrecht kippt die Himmelsrichtung schon bei 1° Bewegung auf die Gegenseite und sagt nichts mehr aus
+const ZENIT=80;
 // Nach jedem Bild: was steht in der Mitte, und wohin geht es zum gewählten Objekt?
-function nachBild({mitte,wahl,anhalt}){if(!an)return;if(!bekannt())anhalt=null;nah=anhalt;const b=App.stand(),da=bekannt(),t=(b.hoehe>=80?'Fast genau über dir, ':da?richtung(b.az)+', ':'')+Math.round(b.hoehe)+'° hoch';$('bZiel').textContent=mitte&&da?mitte.name+',':'';$('bOrt').textContent=b.hoehe<-12?'Heb das Handy an, zum Himmel':t;
+function nachBild({mitte,wahl,anhalt}){if(!an)return;if(!bekannt())anhalt=null;nah=anhalt;const b=App.stand(),da=bekannt(),t=(b.hoehe>=ZENIT?'Fast genau über dir, ':da?richtung(b.az)+', ':'')+Math.round(b.hoehe)+'° hoch';$('bZiel').textContent=mitte&&da?mitte.name+',':'';$('bOrt').textContent=b.hoehe<-12?'Heb das Handy an, zum Himmel':t;
  const a=$('bAusrichten');a.hidden=!wahl&&!anhalt;a.textContent='Auf '+((wahl||anhalt)?.name??'')+' ausrichten';$('bWeg').textContent=da&&wahl&&wahl.d>4?wahl.name+': noch '+Math.round(wahl.d)+'° nach '+wahl.wohin:''}
 // Die Höhe kommt aus der Schwerkraft und stimmt auf wenige Grad. Größere Korrekturen wären ein Zielfehler und könnten nahe dem Zenit die Richtung umdrehen.
 const HOEHE_MAX=5;
@@ -63,7 +65,7 @@ function stopp(){frage++;const lief=vorher;an=false;vorher=null;for(const n of['
 // ---- Richtung prüfen: zeigt, was der Sensor meldet, damit sich ein Fehler eingrenzen lässt ----
 const grad=x=>Math.round((x%360+360)%360)+'°',pr=$('richtungHilfe');
 function werte(){const e=letztes;if(!e)return[];const h=e.webkitCompassHeading,g=e.webkitCompassAccuracy,ios='webkitCompassHeading'in e,mw=missweisung(platz.lat,platz.lon),{ob,c}=achsen(e.alpha-(kompass??0),e.beta,e.gamma,0),b=App.stand();
- return[['Oberkante zeigt nach',c[2]<-.4&&(absolut||kompass!=null)?grad(Math.atan2(ob[0],ob[1])/RAD)+' (magnetisch)':'Halte das Handy flach'],['Karte zeigt nach',bekannt()?richtung(b.az)+', '+grad(b.az):'unbekannt'],
+ return[['Oberkante zeigt nach',c[2]<-.4&&(absolut||kompass!=null)?grad(Math.atan2(ob[0],ob[1])/RAD)+' (magnetisch)':'Halte das Handy flach'],['Karte zeigt nach',b.hoehe>=ZENIT?'fast genau über dir, '+Math.round(b.hoehe)+'° hoch':bekannt()?richtung(b.az)+', '+grad(b.az)+', '+Math.round(b.hoehe)+'° hoch':'unbekannt'],
   ['Kompass',absolut?'Android, meldet keine Genauigkeit':ios?(g<0||!Number.isFinite(h)?'iPhone, noch kein Wert':'iPhone, auf ±'+Math.round(g)+'° genau'):'keiner'],...(drehsensor?[['Abgeglichen',gepeilt?'vor '+Math.round((Date.now()-gepeilt)/1000)+' s':'noch nicht']]:[]),...(absolut&&drehsensor&&gepeilt?[['Kompass beim Heben','bis '+Math.round(stoerung)+'° daneben, nicht verwendet']]:[]),
   ['Karte verstellt',Math.round(((daz+540)%360+360)%360-180)+'° seitlich, '+Math.round(dalt)+'° in der Höhe'],['Missweisung',mw.toFixed(1).replace('.',',')+'°, schon eingerechnet'],['Lage',[e.alpha,e.beta,e.gamma].map(x=>Math.round(x)).join(' / ')+', Bild '+(screen.orientation?.angle??0)+(ios?', Rohwert '+Math.round(h):'')]]}
 const pruefe=()=>{$('rpWerte').innerHTML=werte().map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('');$('rpZurueck').hidden=!daz&&!dalt};

@@ -5,6 +5,7 @@
 
 - Behoben: Hebst du ein Android-Handy zum Himmel, verfälscht ein Magnet in Hülle oder Handy die Richtung nicht mehr. Dafür hältst du es nach dem Start kurz flach und ruhig.
 - Behoben: Bei „Handy folgen“ verstellte ein Wischen auch die Höhe. Fast senkrecht nach oben konnte die Karte dadurch in die entgegengesetzte Richtung zeigen. Jetzt verschiebst du sie nur noch seitlich.
+- Geändert: Zeigt das Handy fast senkrecht nach oben, steht dort „Fast genau über dir“. Die Himmelsrichtung sprang an dieser Stelle auf die Gegenseite.
 - Neu: „Richtung prüfen“ erklärt, woran du ein gestörtes Magnetfeld erkennst.
 
 ## Version 1.28
