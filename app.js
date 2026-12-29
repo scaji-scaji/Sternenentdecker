@@ -177,12 +177,12 @@ function karte(){const W=cv.clientWidth,H=cv.clientHeight,d=Math.min(2,devicePix
  if(!folge){cx.globalAlpha=z.durch?.3:1;if(platz.umgebung==='haeuser')haeuser(cx,pe,z.az,rot);else if(platz.umgebung==='baeume')baeume(cx,pe,z.az,rot)}cx.globalAlpha=1;
  if(umriss.lampe!=null&&!folge&&!istTag()){const la=Math.max(5,Math.min(16,horizont(umriss.lampe)-2)),p=pe(enu(umriss.lampe,la)),u=pe(enu(umriss.lampe,-8));if(drin(p)){const g=cx.createRadialGradient(p[0],p[1],2,p[0],p[1],H*.2);g.addColorStop(0,rot?'rgba(255,90,60,.5)':'rgba(255,226,160,.55)');g.addColorStop(.3,rot?'rgba(255,60,30,.14)':'rgba(255,216,140,.16)');g.addColorStop(1,'rgba(255,200,120,0)');cx.fillStyle=g;cx.fillRect(p[0]-H*.2,p[1]-H*.2,H*.4,H*.4);
   cx.strokeStyle=rot?'#3a0800':'#0b1418';cx.lineWidth=4;cx.beginPath();cx.moveTo(...u);cx.lineTo(p[0],p[1]);cx.stroke();cx.fillStyle=rot?'#3a0800':'#0b1418';cx.beginPath();cx.moveTo(p[0]-9,p[1]-7);cx.lineTo(p[0],p[1]-15);cx.lineTo(p[0]+9,p[1]-7);cx.fill();cx.fillStyle=F.mond;cx.beginPath();cx.moveTo(p[0]-7,p[1]-7);cx.lineTo(p[0]+7,p[1]-7);cx.lineTo(p[0]+5,p[1]+6);cx.lineTo(p[0]-5,p[1]+6);cx.fill();text('Lampe',p,F.ink,13,24,600,true,true)}}
- if(!folge?.offen)for(let i=0;i<8;i++){const p=pe(enu(i*45,folge?-3:1));if(drin(p))text(RICHTUNG_LANG[i],[p[0],Math.min(H-10,p[1])],F.ink,14,0,700,true,true)}
+ if(!folge?.offen)for(let i=0;i<8;i++){const p=pe(enu(i*45,folge?-3:1));if(drin(p))text(RICHTUNG_LANG[i],[p[0],Math.min(H-(folge?10:60),p[1])],F.ink,14,0,700,true,true)}
  if(folge)zielkreuz(W,H,F,wahl,m,c,re,ob,pe,sonne);
  $('uhr').textContent=uhr(z.t)+' Uhr';let b='Blick nach '+(z.hoehe>=78?'oben':richtung(z.az));
  if(wahl){const h=hor(m,wahl.v3||koerper(wahl.koerper,z.t));b=wahl.name+': '+(h[1]<0?'unter dem Horizont':richtung(h[0])+', '+Math.round(h[1])+'° hoch'+(frei(h)?'':', von Häusern verdeckt'))}
  if(istTag())b='Sonne: '+(sonne[1]<0?'unter dem Horizont':richtung(sonne[0])+', '+Math.round(sonne[1])+'° hoch'+(frei(sonne)?'':', verdeckt'));
- const w=wolke(z.t);$('blick').textContent=b+(w!=null?' · '+Math.round(w)+' % Wolken':'');
+ zeitband();const w=wolke(z.t);$('blick').textContent=b+(w!=null?' · '+Math.round(w)+' % Wolken':'');
  document.querySelectorAll('#richtung button').forEach((x,i)=>x.setAttribute('aria-pressed',i<8?z.hoehe<78&&Math.round(z.az/45)%8===i:z.hoehe>=78))}
 // Weg der Sonne über den Himmel, mit Uhrzeiten. Was hinter Hindernissen liegt, überdecken sie danach.
 function sonnenweg(pe,drin,text,F,sonne){const S=tagS(),rund=t=>+teile(t,{hour:'2-digit'}).slice(0,2);
@@ -267,18 +267,36 @@ $('vorher').onclick=()=>istTag()?setzeTag(z.d-1):setzeNacht(Math.max(0,z.n-1),an
 const andereNacht=d=>nacht(Math.max(0,Math.min(29,z.n+d))).mt+(z.t-nacht(z.n).mt);
 $('zuHeute').onclick=()=>{z.wahl=null;setzeNacht(0)};
 // Tag wählen: ohne Uhrzeit gilt heute die jetzige, sonst der höchste Stand der Sonne
-function setzeTag(d,t){z.d=Math.max(0,Math.min(TAGE-1,d|0));const S=tagS(),[a,b]=spanne(),jetzt=Date.now(),r=$('zeit'),da=jetzt>a&&jetzt<b;r.min=0;r.max=(b-a)/MIN;
+function setzeTag(d,t){rollt=0;z.d=Math.max(0,Math.min(TAGE-1,d|0));const S=tagS(),[a,b]=spanne(),jetzt=Date.now(),r=$('zeit'),da=jetzt>a&&jetzt<b;r.min=0;r.max=(b-a)/MIN;
  z.t=Math.max(a,Math.min(b,t??(da?jetzt:S.best?.t??S.hoch.t)));r.value=(z.t-a)/MIN;$('jetzt').hidden=!da;const h=hor(matrix(z.t),koerper('Sun',z.t));z.az=h[0];z.hoehe=Math.max(34,Math.min(70,h[1]));alles()}
 // Umschalten zwischen Tag (nur Sonne, helles Design) und Nacht. Rotlicht gibt es nur in der Nacht.
 function modusKlassen(){const w=document.documentElement.classList;w.toggle('tag',istTag());w.toggle('rot',!istTag()&&!!merken.lies('rot'));zeigeRot();document.querySelector('meta[name=theme-color]').content=istTag()?'#e6f2f9':'#0d2a33';
  for(const b of document.querySelectorAll('#modus button'))b.setAttribute('aria-pressed',b.dataset.modus===z.modus)}
 function setzeModus(m,merke=true){m=m==='tag'?'tag':'nacht';if(m===z.modus)return;if(z.blick)window.Bewegung.stopp();z.modus=m;if(merke)merken.setz('modus',m);z.wahl=null;window.Plan?.teil('fav');modusKlassen();istTag()?setzeTag(0):setzeNacht(0);beiAnsicht[jetztAnsicht]?.();rolle(0)}
 document.addEventListener('click',e=>{const m=e.target.closest('button[data-modus]')?.dataset.modus;if(m){setzeModus(m);if(m==='nacht'&&e.target.closest('#abendHinweis'))ansicht('heute','oben')}});
-function setzeNacht(n,t){z.n=n;if(istTag())return setzeTag(z.d,t);const N=nacht(n),r=$('zeit');r.min=0;r.max=(N.bis-N.von)/MIN;
+function setzeNacht(n,t){rollt=0;z.n=n;if(istTag())return setzeTag(z.d,t);const N=nacht(n),r=$('zeit');r.min=0;r.max=(N.bis-N.von)/MIN;
  const jetzt=Date.now();z.t=t??(n===0&&jetzt>N.von&&jetzt<N.bis?jetzt:Math.max(N.mt+8*STD,N.su+1.5*STD));z.t=Math.max(N.von,Math.min(N.bis,z.t));r.value=(z.t-N.von)/MIN;$('jetzt').hidden=n!==0||jetzt<N.von||jetzt>N.bis;alles()}
 function alles(){const N=nacht(z.n);rechne();kopf(N);naechte();leiste(N);verlauf(N);zeigeListe();if(istTag()){$('hDatum').textContent=datumLang(tagS().mt);$('vorher').disabled=!z.d;$('nachher').disabled=z.d>=TAGE-1}else{$('hDatum').textContent=z.n?datumLang(N.mt):'Heute, '+teile(N.mt,{day:'numeric',month:'long'});$('vorher').disabled=!z.n;$('nachher').disabled=z.n>=29}$('zuHeute').hidden=!z.n;zeigeInfo();male();beiAenderung.forEach(f=>f())}
 $('naechte').onclick=e=>{const b=e.target.closest('button');if(b){z.wahl=null;z.auf={};z.alles=false;setzeNacht(+b.dataset.n)}};
-$('zeit').oninput=e=>{z.t=spanne()[0]+e.target.value*MIN;male()};
+$('zeit').oninput=e=>{rollt=0;z.t=spanne()[0]+e.target.value*MIN;male()};
+// ---- Zeitband am unteren Kartenrand: seitlich ziehen verstellt die Uhrzeit stufenlos ----
+// Die Uhrzeit steht immer in der Mitte, die Skala läuft darunter durch. Der Regler darin ist unsichtbar und dient Tastatur und Vorlesen.
+const STUNDE_PX=60,zb=$('zeitband'),zs=$('zeitskala');let rollt=0,zug=null;
+function zeitband(){const W=zs.clientWidth,H=zs.clientHeight,d=Math.min(2,devicePixelRatio||1);if(!W)return;if(zs.width!==Math.round(W*d)||zs.height!==Math.round(H*d)){zs.width=Math.round(W*d);zs.height=Math.round(H*d)}
+ const x=zs.getContext('2d'),[a,b]=spanne(),px=STUNDE_PX/STD,ort=t=>W/2+(t-z.t)*px,jetzt=Date.now();x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,W,H);
+ const ink=farbe('ink'),akz=farbe('akzent');x.lineWidth=1.2;x.lineCap='round';x.textAlign='center';x.font='600 13px "Nunito Sans",sans-serif';
+ for(let t=Math.ceil(Math.max(a,z.t-W/2/px)/(10*MIN))*10*MIN;t<=Math.min(b,z.t+W/2/px);t+=10*MIN){const p=ort(t),voll=t%STD===0,rand=Math.max(0,1-Math.abs(p-W/2)/(W/2));
+  x.globalAlpha=Math.min(1,rand*2.2)*(voll?.9:.45);x.strokeStyle=x.fillStyle=ink;x.beginPath();x.moveTo(p,H-6);x.lineTo(p,H-(voll?15:10));x.stroke();if(voll&&Math.abs(p-W/2)>13)x.fillText(uhr(t).slice(0,2),p,H-21)}
+ // Kleiner Punkt: jetzt. Strich in der Mitte: gezeigte Uhrzeit
+ x.globalAlpha=1;x.fillStyle=x.strokeStyle=akz;const j=ort(jetzt);if(jetzt>a&&jetzt<b&&j>0&&j<W){x.beginPath();x.arc(j,H-2.5,2.2,0,7);x.fill()}x.lineWidth=2.5;x.beginPath();x.moveTo(W/2,H-6);x.lineTo(W/2,H-28);x.stroke();
+ const r=$('zeit');if(document.activeElement!==r||zug||rollt)r.value=(z.t-a)/MIN;r.setAttribute('aria-valuetext',uhr(z.t)+' Uhr');$('jetzt').hidden=!(jetzt>a&&jetzt<b)||Math.abs(z.t-jetzt)<MIN}
+const stelle=t=>{const[a,b]=spanne(),n=Math.max(a,Math.min(b,t));z.t=n;male();return n===t};
+zb.onpointerdown=e=>{if(zug)return;rollt=0;e.preventDefault();try{zb.setPointerCapture(e.pointerId)}catch{}zug={id:e.pointerId,x:e.clientX,t:z.t,spur:[[e.timeStamp,e.clientX]]}};
+zb.onpointermove=e=>{if(zug?.id!==e.pointerId)return;zug.spur.push([e.timeStamp,e.clientX]);while(e.timeStamp-zug.spur[0][0]>90&&zug.spur.length>2)zug.spur.shift();stelle(zug.t-(e.clientX-zug.x)*STD/STUNDE_PX)};
+// Nach einem Schwung läuft das Band kurz aus
+zb.onpointerup=zb.onpointercancel=e=>{if(zug?.id!==e.pointerId)return;const[t0,x0]=zug.spur[0],dt=e.timeStamp-t0;let v=e.type==='pointerup'&&dt>0&&e.timeStamp-zug.spur.at(-1)[0]<60?(e.clientX-x0)/dt:0;zug=null;
+ if(Math.abs(v)<.15||matchMedia('(prefers-reduced-motion:reduce)').matches)return;const nr=rollt=Math.random();let vor=performance.now();
+ const lauf=n=>{if(rollt!==nr)return;const s=Math.min(50,Math.max(0,n-vor));vor=n;const ok=stelle(z.t-v*s*STD/STUNDE_PX);v*=Math.exp(-s/320);if(ok&&Math.abs(v)>.02)requestAnimationFrame(lauf);else{rollt=0;window.Stand?.sichern()}};requestAnimationFrame(lauf)};
 $('durch').onclick=()=>{z.durch=!z.durch;$('durch').setAttribute('aria-pressed',!z.durch);male()};
 $('jetzt').onclick=()=>istTag()?setzeTag(0,Date.now()):setzeNacht(0,Date.now());
 $('richtung').innerHTML=[...RICHTUNGEN,'Zenit'].map((r,i)=>`<button data-i="${i}" aria-label="${RICHTUNG_LANG[i]||'Zenit'}">${r}</button>`).join('');
