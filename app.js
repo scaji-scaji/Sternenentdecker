@@ -275,7 +275,7 @@ for(const n of['touchstart','touchmove'])cv.addEventListener(n,e=>{if(e.cancelab
 cv.onpointerdown=e=>{if(!finger.size)weg=0;finger.set(e.pointerId,{x:e.clientX,y:e.clientY});try{cv.setPointerCapture(e.pointerId)}catch{}if(finger.size===2){abstand=spreize();weg=99}};
 cv.onpointermove=e=>{const f=finger.get(e.pointerId);if(!f)return;const dx=e.clientX-f.x,dy=e.clientY-f.y;f.x=e.clientX;f.y=e.clientY;weg+=Math.abs(dx)+Math.abs(dy);if(weg<12)return;
  if(finger.size===2){const n=spreize();if(abstand>0)z.zoom=Math.max(.7,Math.min(4,z.zoom*n/abstand));abstand=n}
- const grad=86/cv.clientHeight/z.zoom/finger.size;if(z.blick){window.Bewegung.schiebe(-dx*grad/Math.max(.25,Math.cos(z.hoehe*RAD)),dy*grad);return}z.hoehe=Math.max(5,Math.min(88,z.hoehe+dy*grad));z.az=(z.az-dx*grad/Math.max(.25,Math.cos(z.hoehe*RAD))+720)%360;male()};
+ const grad=86/cv.clientHeight/z.zoom/finger.size;if(z.blick){window.Bewegung.schiebe(-dx*grad/Math.max(.25,Math.cos(z.hoehe*RAD)));return}z.hoehe=Math.max(5,Math.min(88,z.hoehe+dy*grad));z.az=(z.az-dx*grad/Math.max(.25,Math.cos(z.hoehe*RAD))+720)%360;male()};
 // Was liegt unter dem Finger? Zuerst der Name, dann das nächste Objekt, dann die Linien eines Sternbilds.
 function getroffen(x,y){const name=ziele.find(([,,b])=>b&&x>=b[0]-3&&x<=b[2]+3&&y>=b[1]-3&&y<=b[3]+3);if(name)return name[1];
  const naechstes=(l,weite,f)=>{let b=null;for(const q of l){const d=f(q);if(d<weite&&(!b||d<b[0]))b=[d,q]}return b&&b[1]};
