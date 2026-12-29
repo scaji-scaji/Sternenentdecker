@@ -320,6 +320,56 @@ test.describe('Himmelsrichtung bei „Handy folgen“', () => {
     await page.locator('#bPruefen').click();
     await expect(page.locator('#rpWerte')).toContainText(/bis \d\d° daneben/);
   });
+  test('Nach dem Ausrichten auf einen Stern verstellt ein falscher Kompass die Karte nicht mehr', async ({ app, page }) => {
+    await app.oeffne(); await app.bereich('himmel');
+    // Der Kompass liegt je nach Drehung bis zu 45° daneben. az und beta sind die wahre Lage des Handys.
+    await page.evaluate(() => {
+      App.zeige(0, Date.now(), 'Saturn'); window.phone = { az: 170, beta: 10 };
+      const melde = (art, alpha, absolute) => dispatchEvent(new DeviceOrientationEvent(art, { alpha: (alpha % 360 + 360) % 360, beta: phone.beta, gamma: 0, absolute }));
+      setInterval(() => { const w = Bewegung.missweisung(platz.lat, platz.lon) - phone.az; melde('deviceorientationabsolute', w + 45 * Math.sin(phone.az * RAD + 1), true); melde('deviceorientation', w + 77, false); }, 50);
+    });
+    const daneben = () => page.evaluate(() => Math.abs((App.stand().az - phone.az + 540) % 360 - 180));
+    await page.locator('#folgen').click();
+    await expect(page.locator('#bLeiste')).toBeVisible();
+    await page.waitForTimeout(1000);
+    await page.evaluate(() => { const h = hor(matrix(Date.now()), koerper('Saturn', Date.now())); phone.az = h[0]; phone.beta = 90 + h[1]; });
+    await expect.poll(daneben).toBeGreaterThan(20);
+    await page.waitForTimeout(500);
+    await page.locator('#bAusrichten').click();
+    await expect(page.locator('#bZustand')).toHaveText('Ausgerichtet auf Saturn.');
+    await expect.poll(daneben).toBeLessThan(2);
+    // Umdrehen, flach und ruhig halten, wieder heben
+    await page.evaluate(() => { phone.az += 170; phone.beta = 10; });
+    await page.waitForTimeout(2000);
+    await page.evaluate(() => { phone.beta = 130; });
+    await page.waitForTimeout(700);
+    expect(await daneben()).toBeLessThan(2);
+    // Zurückgesetzt gilt wieder der Kompass
+    await page.locator('#bPruefen').click();
+    await expect(page.locator('#rpWerte')).toContainText('auf Saturn, vor 0 min, Kompass außen vor');
+    await page.locator('#rpZurueck').click();
+    await expect.poll(daneben).toBeGreaterThan(10);
+  });
+  test('Nach einer Pause mit dunklem Bildschirm gilt die alte Ausrichtung nicht mehr', async ({ app, page }) => {
+    await app.oeffne(); await app.bereich('himmel');
+    // Rückseite nach Osten. Nach der Pause zählt der Drehsensor ab einer anderen Richtung.
+    await page.evaluate(() => {
+      window.phone = { beta: 10, start: 77 };
+      const melde = (art, alpha, absolute) => dispatchEvent(new DeviceOrientationEvent(art, { alpha: alpha % 360, beta: phone.beta, gamma: 0, absolute }));
+      setInterval(() => { melde('deviceorientationabsolute', 270, true); melde('deviceorientation', 270 + phone.start, false); }, 50);
+    });
+    await page.locator('#folgen').click();
+    await expect(page.locator('#bLeiste')).toBeVisible();
+    await page.waitForTimeout(1000);
+    await page.evaluate(() => { phone.beta = 120; });
+    await expect(page.locator('#bOrt')).toHaveText('Osten, 30° hoch');
+    await page.evaluate(() => {
+      const schalte = v => { Object.defineProperty(document, 'hidden', { value: v, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); };
+      schalte(true); phone.start = 200; schalte(false);
+    });
+    await expect(page.locator('#bZustand')).toContainText('Nach der Pause');
+    await expect(page.locator('#bOrt')).toHaveText('Osten, 30° hoch');
+  });
   test('Über den Zenit hinweg läuft die Karte ruhig weiter, und keine Himmelsrichtung springt um', async ({ app, page }) => {
     await app.oeffne(); await app.bereich('himmel');
     // Von 82° über den Zenit bis 82° auf der Gegenseite. Der Sensor zählt dort von 180 auf -180 um.

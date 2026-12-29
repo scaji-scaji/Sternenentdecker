@@ -1,5 +1,12 @@
 # Änderungen am Sternenentdecker
 
+## Version 1.28.2
+29. Dezember 2026, Auf einen Stern ausrichten
+
+- Behoben: Hast du die Karte auf einen Stern ausgerichtet, verstellt ein falscher Kompass sie nicht mehr, auch wenn du das Handy zwischendurch flach hältst. Mit „Karte zurücksetzen“ unter „Richtung prüfen“ gilt wieder der Kompass.
+- Behoben: War der Bildschirm zwischendurch aus, bestimmt die App die Richtung neu, statt mit der alten weiterzurechnen.
+- Neu: Die Karte zeigt, worauf du sie ausgerichtet hast. Nach zehn Minuten erinnert sie dich daran, bei einer Abweichung neu auszurichten.
+
 ## Version 1.28.1
 29. Dezember 2026, Richtung beim Heben des Handys
 
