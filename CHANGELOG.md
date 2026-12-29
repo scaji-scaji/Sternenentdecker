@@ -1,5 +1,10 @@
 # Änderungen am Sternenentdecker
 
+## Version 1.28.3
+29. Dezember 2026, Boden bei „Handy folgen“
+
+- Behoben: Hältst du das Handy genau auf Höhe des Horizonts, springt der Boden bei „Handy folgen“ nicht mehr nach oben. Himmel und Boden waren dort vertauscht.
+
 ## Version 1.28.2
 29. Dezember 2026, Auf einen Stern ausrichten
 
