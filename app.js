@@ -7,7 +7,8 @@ const z={n:0,t:null,az:180,hoehe:36,wahl:null,um:null,live:false,ganz:false,auf:
 // Am Tag geht es nur um die Sonne. z.d zählt die Tage ab dem ersten, an dem sie noch frei steht.
 const istTag=()=>z.modus==='tag',tagS=(d=z.d)=>sonnentag(ersterSonnentag()+d),TAGE=10;
 // Beginn und Ende des Zeitreglers unter „Himmel“
-const spanne=()=>{if(!istTag()){const N=nacht(z.n);return[N.von,N.bis]}const S=tagS();return[Math.floor((S.sa??S.s[0].t)/(10*MIN))*10*MIN,Math.ceil((S.su??S.s.at(-1).t)/(10*MIN))*10*MIN]};
+// Folgt die Karte dem Handy, gehört die jetzige Uhrzeit immer dazu, auch am Tag
+const spanne=()=>{if(!istTag()){const N=nacht(z.n),t=Date.now();return z.blick?[Math.min(N.von,t),Math.max(N.bis,t)]:[N.von,N.bis]}const S=tagS();return[Math.floor((S.sa??S.s[0].t)/(10*MIN))*10*MIN,Math.ceil((S.su??S.s.at(-1).t)/(10*MIN))*10*MIN]};
 let wetter=null,wetterZustand='laedt',liste=[],treffer=0;const beiAenderung=[];
 
 // ---- Wolken ----
@@ -173,12 +174,14 @@ function karte(){const W=cv.clientWidth,H=cv.clientHeight,d=Math.min(2,devicePix
  const rand=(f,al,stil=F.boden)=>{const hinten=-Math.asin(Math.max(-1,Math.min(1,c[2])))/RAD,d=f((Math.atan2(c[0],c[1])/RAD+540)%360)-hinten,ruck=Math.abs(d)<.01?.02:0;
   cx.beginPath();if(d+ruck>0)cx.rect(-50,-50,W+100,H+100);for(const az of RUNDUM){const p=pe(enu(az,f(az)+ruck),-1);az?cx.lineTo(...p):cx.moveTo(...p)}cx.closePath();cx.globalAlpha=al;cx.fillStyle=stil;cx.fill('evenodd');cx.globalAlpha=1};
  if(folge)landschaft(cx,pe,rand,W,H,re,ob,rot,farbe('grund'));else if(z.durch)rand(()=>-1,1);else rand(horizont,1);
- if(folge&&sonne[1]>0){const p=pe(enu(...sonne));if(drin(p)){cx.fillStyle=F.mond;cx.beginPath();cx.arc(p[0],p[1],15,0,7);cx.fill();text('Sonne: nicht hineinschauen',p,F.ink,14,34,700,true,true)}}
+ // Die Warnung gilt der Sonne von jetzt, auch wenn das Zeitband eine andere Uhrzeit zeigt
+ const echt=folge&&z.fest?hor(matrix(Date.now()),koerper('Sun',Date.now())):sonne;
+ if(folge&&echt[1]>0){const p=pe(enu(...echt));if(drin(p)){cx.fillStyle=F.mond;cx.beginPath();cx.arc(p[0],p[1],15,0,7);cx.fill();text(z.fest?'Sonne jetzt: nicht hineinschauen':'Sonne: nicht hineinschauen',p,F.ink,14,34,700,true,true)}}
  if(!folge){cx.globalAlpha=z.durch?.3:1;if(platz.umgebung==='haeuser')haeuser(cx,pe,z.az,rot);else if(platz.umgebung==='baeume')baeume(cx,pe,z.az,rot)}cx.globalAlpha=1;
  if(umriss.lampe!=null&&!folge&&!istTag()){const la=Math.max(5,Math.min(16,horizont(umriss.lampe)-2)),p=pe(enu(umriss.lampe,la)),u=pe(enu(umriss.lampe,-8));if(drin(p)){const g=cx.createRadialGradient(p[0],p[1],2,p[0],p[1],H*.2);g.addColorStop(0,rot?'rgba(255,90,60,.5)':'rgba(255,226,160,.55)');g.addColorStop(.3,rot?'rgba(255,60,30,.14)':'rgba(255,216,140,.16)');g.addColorStop(1,'rgba(255,200,120,0)');cx.fillStyle=g;cx.fillRect(p[0]-H*.2,p[1]-H*.2,H*.4,H*.4);
   cx.strokeStyle=rot?'#3a0800':'#0b1418';cx.lineWidth=4;cx.beginPath();cx.moveTo(...u);cx.lineTo(p[0],p[1]);cx.stroke();cx.fillStyle=rot?'#3a0800':'#0b1418';cx.beginPath();cx.moveTo(p[0]-9,p[1]-7);cx.lineTo(p[0],p[1]-15);cx.lineTo(p[0]+9,p[1]-7);cx.fill();cx.fillStyle=F.mond;cx.beginPath();cx.moveTo(p[0]-7,p[1]-7);cx.lineTo(p[0]+7,p[1]-7);cx.lineTo(p[0]+5,p[1]+6);cx.lineTo(p[0]-5,p[1]+6);cx.fill();text('Lampe',p,F.ink,13,24,600,true,true)}}
  if(!folge?.offen)for(let i=0;i<8;i++){const p=pe(enu(i*45,folge?-3:1));if(drin(p))text(RICHTUNG_LANG[i],[p[0],Math.min(H-(folge?10:60),p[1])],F.ink,14,0,700,true,true)}
- if(folge)zielkreuz(W,H,F,wahl,m,c,re,ob,pe,sonne);
+ if(folge)zielkreuz(W,H,F,wahl,m,c,re,ob,pe,echt);
  $('uhr').textContent=uhr(z.t)+' Uhr';let b='Blick nach '+(z.hoehe>=78?'oben':richtung(z.az));
  if(wahl){const h=hor(m,wahl.v3||koerper(wahl.koerper,z.t));b=wahl.name+': '+(h[1]<0?'unter dem Horizont':richtung(h[0])+', '+Math.round(h[1])+'° hoch'+(frei(h)?'':', von Häusern verdeckt'))}
  if(istTag())b='Sonne: '+(sonne[1]<0?'unter dem Horizont':richtung(sonne[0])+', '+Math.round(sonne[1])+'° hoch'+(frei(sonne)?'':', verdeckt'));
@@ -192,7 +195,8 @@ function sonnenweg(pe,drin,text,F,sonne){const S=tagS(),rund=t=>+teile(t,{hour:'
 // Folgt die Karte dem Handy: Kreis in der Mitte, Pfeil zum gewählten Objekt
 function zielkreuz(W,H,F,wahl,m,c,re,ob,pe,sonne){const x=W/2,y=H/2;
  // Am Tag ist außer dem Mond nichts sicher zu erkennen, und die Suche danach führt den Blick leicht in die Sonne
- const peilbar=(id,e)=>sonne[1]<-1||id==='Moon'&&winkel(e,enu(...sonne))>=20;
+ // Bei verstellter Uhrzeit stehen die Ziele am echten Himmel woanders, dann lässt sich nichts ausrichten
+ const peilbar=(id,e)=>!z.fest&&(sonne[1]<-1||id==='Moon'&&winkel(e,enu(...sonne))>=20);
  cx.strokeStyle=F.ink;cx.lineWidth=1.5;cx.globalAlpha=.8;cx.beginPath();cx.arc(x,y,26,0,7);for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){cx.moveTo(x+a*26,y+b*26);cx.lineTo(x+a*36,y+b*36)}cx.stroke();cx.globalAlpha=1;
  let b=null;for(const[p,id]of ziele){const d=Math.hypot(p[0]-x,p[1]-y);if(d<46&&(!b||d<b.d))b={d,id}}for(const[name,v]of NAME3){const h=hor(m,v),p=h[1]>0&&winkel(enu(...h),c)<12&&pe(enu(...h));if(!p)continue;const d=Math.hypot(p[0]-x,p[1]-y);if(d<46&&(!b||d<b.d))b={d,stern:{name,v3:v}}}const mitte=b&&(b.stern||ALLE.find(o=>o.id===b.id));let w=null;
  if(wahl){const e=enu(...hor(m,wahl.v3||koerper(wahl.koerper,z.t))),d=winkel(e,c),dx=e[0]*re[0]+e[1]*re[1]+e[2]*re[2],dy=e[0]*ob[0]+e[1]*ob[1]+e[2]*ob[2],a=Math.atan2(dx,dy);w={name:wahl.name,d,peilbar:peilbar(wahl.id,e),wohin:['oben','rechts oben','rechts','rechts unten','unten','links unten','links','links oben'][(Math.round(a/RAD/45)+8)%8]};
@@ -278,7 +282,7 @@ function setzeNacht(n,t){rollt=0;z.n=n;if(istTag())return setzeTag(z.d,t);const 
  const jetzt=Date.now();z.t=t??(n===0&&jetzt>N.von&&jetzt<N.bis?jetzt:Math.max(N.mt+8*STD,N.su+1.5*STD));z.t=Math.max(N.von,Math.min(N.bis,z.t));r.value=(z.t-N.von)/MIN;$('jetzt').hidden=n!==0||jetzt<N.von||jetzt>N.bis;alles()}
 function alles(){const N=nacht(z.n);rechne();kopf(N);naechte();leiste(N);verlauf(N);zeigeListe();if(istTag()){$('hDatum').textContent=datumLang(tagS().mt);$('vorher').disabled=!z.d;$('nachher').disabled=z.d>=TAGE-1}else{$('hDatum').textContent=z.n?datumLang(N.mt):'Heute, '+teile(N.mt,{day:'numeric',month:'long'});$('vorher').disabled=!z.n;$('nachher').disabled=z.n>=29}$('zuHeute').hidden=!z.n;zeigeInfo();male();beiAenderung.forEach(f=>f())}
 $('naechte').onclick=e=>{const b=e.target.closest('button');if(b){z.wahl=null;z.auf={};z.alles=false;setzeNacht(+b.dataset.n)}};
-$('zeit').oninput=e=>{rollt=0;z.t=spanne()[0]+e.target.value*MIN;male()};
+$('zeit').oninput=e=>{rollt=0;stelle(spanne()[0]+e.target.value*MIN)};
 // ---- Zeitband am unteren Kartenrand: seitlich ziehen verstellt die Uhrzeit stufenlos ----
 // Die Uhrzeit steht immer in der Mitte, die Skala läuft darunter durch. Der Regler darin ist unsichtbar und dient Tastatur und Vorlesen.
 const STUNDE_PX=60,zb=$('zeitband'),zs=$('zeitskala');let rollt=0,zug=null;
@@ -289,8 +293,9 @@ function zeitband(){const W=zs.clientWidth,H=zs.clientHeight,d=Math.min(2,device
   x.globalAlpha=Math.min(1,rand*2.2)*(voll?.9:.45);x.strokeStyle=x.fillStyle=ink;x.beginPath();x.moveTo(p,H-6);x.lineTo(p,H-(voll?15:10));x.stroke();if(voll&&Math.abs(p-W/2)>13)x.fillText(uhr(t).slice(0,2),p,H-21)}
  // Kleiner Punkt: jetzt. Strich in der Mitte: gezeigte Uhrzeit
  x.globalAlpha=1;x.fillStyle=x.strokeStyle=akz;const j=ort(jetzt);if(jetzt>a&&jetzt<b&&j>0&&j<W){x.beginPath();x.arc(j,H-2.5,2.2,0,7);x.fill()}x.lineWidth=2.5;x.beginPath();x.moveTo(W/2,H-6);x.lineTo(W/2,H-28);x.stroke();
- const r=$('zeit');if(document.activeElement!==r||zug||rollt)r.value=(z.t-a)/MIN;r.setAttribute('aria-valuetext',uhr(z.t)+' Uhr');$('jetzt').hidden=!(jetzt>a&&jetzt<b)||Math.abs(z.t-jetzt)<MIN}
-const stelle=t=>{const[a,b]=spanne(),n=Math.max(a,Math.min(b,t));z.t=n;male();return n===t};
+ const r=$('zeit');if(document.activeElement!==r||zug||rollt)r.value=(z.t-a)/MIN;r.setAttribute('aria-valuetext',uhr(z.t)+' Uhr');$('jetzt').hidden=!(jetzt>a&&jetzt<b)||Math.abs(z.t-jetzt)<MIN;
+ const k=$('bJetzt');k.hidden=!z.fest;$('bPruefen').hidden=z.fest;if(z.fest)$('bUhr').textContent=uhr(z.t)+' Uhr'}
+const stelle=t=>{const[a,b]=spanne(),n=Math.max(a,Math.min(b,t));z.t=n;z.fest=!!z.blick&&Math.abs(n-Date.now())>=MIN;male();return n===t};
 zb.onpointerdown=e=>{if(zug)return;rollt=0;e.preventDefault();try{zb.setPointerCapture(e.pointerId)}catch{}zug={id:e.pointerId,x:e.clientX,t:z.t,spur:[[e.timeStamp,e.clientX]]}};
 zb.onpointermove=e=>{if(zug?.id!==e.pointerId)return;zug.spur.push([e.timeStamp,e.clientX]);while(e.timeStamp-zug.spur[0][0]>90&&zug.spur.length>2)zug.spur.shift();stelle(zug.t-(e.clientX-zug.x)*STD/STUNDE_PX)};
 // Nach einem Schwung läuft das Band kurz aus
@@ -298,6 +303,7 @@ zb.onpointerup=zb.onpointercancel=e=>{if(zug?.id!==e.pointerId)return;const[t0,x
  if(Math.abs(v)<.15||matchMedia('(prefers-reduced-motion:reduce)').matches)return;const nr=rollt=Math.random();let vor=performance.now();
  const lauf=n=>{if(rollt!==nr)return;const s=Math.min(50,Math.max(0,n-vor));vor=n;const ok=stelle(z.t-v*s*STD/STUNDE_PX);v*=Math.exp(-s/320);if(ok&&Math.abs(v)>.02)requestAnimationFrame(lauf);else{rollt=0;window.Stand?.sichern()}};requestAnimationFrame(lauf)};
 $('durch').onclick=()=>{z.durch=!z.durch;$('durch').setAttribute('aria-pressed',!z.durch);male()};
+$('bJetzt').onclick=()=>{rollt=0;stelle(Date.now())};
 $('jetzt').onclick=()=>istTag()?setzeTag(0,Date.now()):setzeNacht(0,Date.now());
 $('richtung').innerHTML=[...RICHTUNGEN,'Zenit'].map((r,i)=>`<button data-i="${i}" aria-label="${RICHTUNG_LANG[i]||'Zenit'}">${r}</button>`).join('');
 $('richtung').onclick=e=>{const i=e.target.dataset.i;if(i==null)return;z.zoom=1;if(i==8)z.hoehe=80;else{z.az=i*45;z.hoehe=passend(z.az)}male()};
@@ -381,7 +387,8 @@ function start(){for(const[id,d]of Object.entries(merken.lies('orte')||{})){cons
  for(const n of['visibilitychange','online'])(n==='online'?window:document).addEventListener(n,()=>{if(!document.hidden)ladeWetter()});setInterval(ladeWetter,20*MIN)}
 // Schnittstelle für die anderen Dateien
 window.App={gewaehlt:()=>ALLE.find(o=>o.id===z.wahl),blicke(b){z.blick=b;z.az=(Math.atan2(b.c[0],b.c[1])/RAD+360)%360;z.hoehe=Math.asin(Math.max(-1,Math.min(1,b.c[2])))/RAD;male()},
- uhrStellen(){z.t=Date.now();male()},folgeAn(){const v={t:z.t,n:z.n,zoom:z.zoom};if(z.n)setzeNacht(0);z.zoom=1.5;z.t=Date.now();return v},folgeAus(v){z.blick=null;z.zoom=v.zoom;z.hoehe=Math.max(passend(z.az),Math.min(80,z.hoehe));setzeNacht(v.n,v.t);male()},stand:()=>({ansicht:jetztAnsicht,modus:z.modus,d:z.d,mt:nacht(z.n).mt,t:Math.abs(z.t-Date.now())<15*MIN?null:z.t,um:z.um,live:z.live,ganz:z.ganz,az:z.az,hoehe:z.hoehe,wahl:z.wahl,roll:document.documentElement.scrollTop||document.body.scrollTop}),
+ // Bei „Handy folgen“ läuft die Uhrzeit mit, bis man sie am Zeitband verstellt. Das Band liegt dann in der unteren Leiste.
+ uhrStellen(){if(z.fest||zug||rollt)return;z.t=Date.now();male()},folgeAn(){rollt=0;zug=null;z.fest=false;$('bLeiste').prepend(zb);const v={t:z.t,n:z.n,zoom:z.zoom};if(z.n)setzeNacht(0);z.zoom=1.5;z.t=Date.now();return v},folgeAus(v){rollt=0;zug=null;z.fest=false;$('bJetzt').hidden=true;$('bPruefen').hidden=false;cv.after(zb);z.blick=null;z.zoom=v.zoom;z.hoehe=Math.max(passend(z.az),Math.min(80,z.hoehe));setzeNacht(v.n,v.t);male()},stand:()=>({ansicht:jetztAnsicht,modus:z.modus,d:z.d,mt:nacht(z.n).mt,t:z.blick||Math.abs(z.t-Date.now())<15*MIN?null:z.t,um:z.um,live:z.live,ganz:z.ganz,az:z.az,hoehe:z.hoehe,wahl:z.wahl,roll:document.documentElement.scrollTop||document.body.scrollTop}),
  setzeStand(s){if(istTag()){if(s.modus==='tag')setzeTag(+s.d||0,Number.isFinite(s.t)?s.t:undefined);ansicht(s.ansicht,'oben');rolle(+s.roll||0);return}let n=0;while(n<29&&nacht(n).mt<s.mt)n++;z.live=s.live===true;z.um=Number.isFinite(s.um)?s.um:null;z.ganz=s.ganz===true;z.wahl=ALLE.some(o=>o.id===s.wahl)?s.wahl:null;setzeNacht(n,Number.isFinite(s.t)?s.t:undefined);if(Number.isFinite(s.az)&&Number.isFinite(s.hoehe)){z.az=s.az;z.hoehe=s.hoehe}ansicht(s.ansicht,'oben');rolle(+s.roll||0)},listeNeu(){if(z.t!=null)zeigeListe()},trefferZahl:()=>treffer,orte:()=>orte,waehleOrt,lesePlatz,imRahmen,speichereOrt(p){orte={...orte,[p.id]:p};const ok=merken.setz('orte',orte);if(p.id===platz.id)wende();return ok},loescheOrt(id){const{[id]:_,...rest}=orte;orte=rest;merken.setz('orte',orte);if(platz.id===id)waehleOrt(null)},jupitermonde,modus:()=>z.modus,setzeModus,setzeTag,tagNr:()=>z.d,TAGE,nachtNr:()=>istTag()?ersterSonnentag()+z.d:jetztAnsicht==='heute'||jetztAnsicht==='himmel'?z.n:0,fenster:()=>jetztAnsicht==='planen'?Plan.fenster:'ganz',
  // Unter „Heute“ gewählte Zeit der Nacht n: [Beginn, Ende, Name für die Infobox] oder null
  heuteZeit(n){if(jetztAnsicht!=='heute'||istTag()||n!==z.n)return null;const N=nacht(n),t=wahlzeit(N),f=zeitraum();return t!=null?{fenster:[[t-5*MIN,t+5*MIN]],name:z.live&&laeuft(N)?'Jetzt':'Gewählte Zeit'}:f?{fenster:f,name:'Beste klare Zeit'}:null},auffrischen(){zeigeInfo();beiAnsicht[jetztAnsicht]?.();beiAnsicht.immer?.()},esc,merken,wolke,wolkenNacht,wolkenwort,wolkenfarbe,holeJson,wetterOrt,mondSvg,KAT,suche,beiAenderung,beiAnsicht,ansicht,rolle,aktuell:()=>jetztAnsicht,
