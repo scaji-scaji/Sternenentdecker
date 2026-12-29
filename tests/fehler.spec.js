@@ -445,6 +445,37 @@ test.describe('Boden bei „Handy folgen“', () => {
   });
 });
 
+test.describe('Ausrichten am Tag', () => {
+  // Aufgefallen am 29.12.2026: Neben der Sonne bot die Karte „Auf Merkur ausrichten“ an
+  // Das Handy zeigt genau auf ein Objekt
+  const folge = async (app, page, jetzt, id, wahl) => {
+    await app.oeffne({ jetzt }); await app.bereich('himmel');
+    if (wahl) await page.evaluate(i => App.zeige(0, Date.now(), i), wahl);
+    const hoehe = await page.evaluate(i => {
+      const [az, h] = hor(matrix(Date.now()), koerper(i, Date.now())), alpha = ((Bewegung.missweisung(platz.lat, platz.lon) - az) % 360 + 360) % 360;
+      setInterval(() => dispatchEvent(new DeviceOrientationEvent('deviceorientationabsolute', { alpha, beta: 90 + h, gamma: 0, absolute: true })), 50); return Math.round(h);
+    }, id);
+    expect(hoehe).toBeGreaterThan(5);
+    await page.locator('#folgen').click(); await expect(page.locator('#bLeiste')).toBeVisible(); await expect(page.locator('#bOrt')).toContainText(hoehe + '° hoch');
+  };
+  test('Neben der Sonne wird nichts zum Ausrichten angeboten', async ({ app, page }) => {
+    await folge(app, page, '2026-12-29T10:20Z', 'Mercury');
+    await expect(page.locator('#bAusrichten')).toBeHidden();
+  });
+  test('Auch ein gewählter Planet lässt sich am Tag nicht anpeilen', async ({ app, page }) => {
+    await folge(app, page, '2026-12-29T10:20Z', 'Mercury', 'Mercury');
+    await expect(page.locator('#bAusrichten')).toBeHidden();
+  });
+  test('Der Mond bleibt am Tag möglich', async ({ app, page }) => {
+    await folge(app, page, '2026-12-29T08:30Z', 'Moon');
+    await expect(page.locator('#bAusrichten')).toHaveText('Auf Mond ausrichten');
+  });
+  test('Nachts bleiben die Planeten möglich', async ({ app, page }) => {
+    await folge(app, page, '2026-12-29T18:30Z', 'Saturn');
+    await expect(page.locator('#bAusrichten')).toHaveText('Auf Saturn ausrichten');
+  });
+});
+
 test.describe('Ohne Touchscreen', () => {
   test.use({ isMobile: false, hasTouch: false });
   test('gibt es nur „Foto auswählen“, denn die Kamera lässt sich dort nicht öffnen', async ({ app, page }) => {

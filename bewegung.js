@@ -2,7 +2,7 @@
 // Die Himmelsrichtung kommt aus dem Kompass, während das Handy flach und ruhig liegt. Danach führt der Drehsensor sie weiter.
 {
 const $=i=>document.getElementById(i),{esc}=App,dlg=$('bewegHilfe');
-let an=false,glatt=null,daz=0,dalt=0,letzte=0,absolut=null,kompass=null,frage=0,bildNr=0,uhrNr=0,wach=null,nah=null,vorher=null,gesetzt=false,letztes=null,gepeilt=0,pruefNr=0,spur=[],drehsensor=false,stoerung=0,stern=null,pause=false;
+let an=false,glatt=null,daz=0,dalt=0,letzte=0,absolut=null,kompass=null,frage=0,bildNr=0,uhrNr=0,wach=null,nah=null,zielOk=false,vorher=null,gesetzt=false,letztes=null,gepeilt=0,pruefNr=0,spur=[],drehsensor=false,stoerung=0,stern=null,pause=false;
 // Missweisung in Grad (Ost positiv), an das World Magnetic Model für 2027 angepasst, in Mitteleuropa auf etwa 1° genau
 const missweisung=(lat,lon)=>{const a=(lat-49)/10,o=(lon-10)/10;return 4.07+.71*a+2.69*o+.06*a*a+1.01*a*o-.24*o*o};
 const RUHE=400,ALT=5*60e3;// ms
@@ -48,11 +48,11 @@ const versatz=()=>{const g=Math.round(((daz+540)%360+360)%360-180);return!stern&
 // Fast senkrecht kippt die Himmelsrichtung schon bei 1° Bewegung auf die Gegenseite und sagt nichts mehr aus
 const ZENIT=80;
 // Nach jedem Bild: was steht in der Mitte, und wohin geht es zum gewählten Objekt?
-function nachBild({mitte,wahl,anhalt}){if(!an)return;if(!bekannt())anhalt=null;nah=anhalt;const b=App.stand(),da=bekannt(),t=(b.hoehe>=ZENIT?'Fast genau über dir, ':da?richtung(b.az)+', ':'')+Math.round(b.hoehe)+'° hoch';$('bZiel').textContent=mitte&&da?mitte.name+',':'';$('bOrt').textContent=b.hoehe<-12?'Heb das Handy an, zum Himmel':t;
- const a=$('bAusrichten');a.hidden=!wahl&&!anhalt;a.textContent='Auf '+((wahl||anhalt)?.name??'')+' ausrichten';$('bWeg').textContent=da&&wahl&&wahl.d>4?wahl.name+': noch '+Math.round(wahl.d)+'° nach '+wahl.wohin:''}
+function nachBild({mitte,wahl,anhalt}){if(!an)return;if(!bekannt())anhalt=null;nah=anhalt;zielOk=!!wahl?.peilbar;const b=App.stand(),da=bekannt(),t=(b.hoehe>=ZENIT?'Fast genau über dir, ':da?richtung(b.az)+', ':'')+Math.round(b.hoehe)+'° hoch';$('bZiel').textContent=mitte&&da?mitte.name+',':'';$('bOrt').textContent=b.hoehe<-12?'Heb das Handy an, zum Himmel':t;
+ const a=$('bAusrichten');a.hidden=!zielOk&&!anhalt;a.textContent='Auf '+((zielOk?wahl:anhalt)?.name??'')+' ausrichten';$('bWeg').textContent=da&&wahl&&wahl.d>4?wahl.name+': noch '+Math.round(wahl.d)+'° nach '+wahl.wohin:''}
 // Die Höhe kommt aus der Schwerkraft und stimmt auf wenige Grad. Größere Korrekturen wären ein Zielfehler und könnten nahe dem Zenit die Richtung umdrehen.
 const HOEHE_MAX=5;
-function ausrichten(){const o=App.gewaehlt()||nah;if(!o)return;const h=hor(matrix(Date.now()),o.v3||koerper(o.koerper,Date.now())),b=App.stand();gesetzt=true;stern={name:o.name,t:Date.now()};daz+=((h[0]-b.az+540)%360)-180;dalt=Math.max(-HOEHE_MAX,Math.min(HOEHE_MAX,dalt+h[1]-b.hoehe));zeichne()}
+function ausrichten(){const o=zielOk&&App.gewaehlt()||nah;if(!o)return;const h=hor(matrix(Date.now()),o.v3||koerper(o.koerper,Date.now())),b=App.stand();gesetzt=true;stern={name:o.name,t:Date.now()};daz+=((h[0]-b.az+540)%360)-180;dalt=Math.max(-HOEHE_MAX,Math.min(HOEHE_MAX,dalt+h[1]-b.hoehe));zeichne()}
 const warte=ms=>new Promise(r=>setTimeout(r,ms));
 async function starte(){if(an)return;const nr=++frage;an=true;glatt=null;absolut=null;drehsensor=false;stoerung=0;stern=null;pause=false;kompass=null;letzte=0;daz=dalt=0;gesetzt=false;letztes=null;gepeilt=0;spur=[];$('folgen').disabled=true;
  // Das iPhone fragt um Erlaubnis. Die Frage muss direkt auf den Tipp folgen.
