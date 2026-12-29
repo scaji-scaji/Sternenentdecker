@@ -497,6 +497,87 @@ test.describe('Himmel', () => {
     await expect(page.locator('#bLeiste')).toBeHidden();
   });
 
+  // Zieht am Zeitband und hält am Ende kurz an, damit kein Schwung entsteht
+  const ziehe = async (page, weite) => {
+    const b = await page.locator('#zeitband').boundingBox(), y = b.y + b.height / 2, x = b.x + b.width / 2 - weite / 2;
+    await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + weite / 2, y); await page.mouse.move(x + weite, y);
+    await page.evaluate(() => new Promise(r => { const t = performance.now(), w = () => performance.now() - t > 150 ? r() : setTimeout(w, 20); w(); }));
+    await page.mouse.up();
+  };
+  const minuten = t => { const [h, m] = t.match(/\d+/g).map(Number); return ((h + 12) % 24) * 60 + m; };
+
+  test('Das Zeitband verstellt die Uhrzeit auf die Minute und bleibt in der Nacht', async ({ app, page }) => {
+    await app.oeffne({ jetzt: '2026-12-29T20:10:00+01:00' });
+    await app.bereich('himmel');
+    await expect(page.locator('#uhr')).toHaveText('20:10 Uhr');
+    await expect(page.locator('#jetzt')).toBeHidden();
+    await ziehe(page, -7);
+    await expect(page.locator('#uhr')).toHaveText('20:17 Uhr');
+    await ziehe(page, -120);
+    await expect(page.locator('#uhr')).toHaveText('22:17 Uhr');
+    for (let i = 0; i < 5; i++) await ziehe(page, -380);
+    const [von, bis] = await page.evaluate(() => { const N = nacht(0); return [uhr(N.von), uhr(N.bis)]; });
+    await expect(page.locator('#uhr')).toHaveText(bis + ' Uhr');
+    for (let i = 0; i < 5; i++) await ziehe(page, 380);
+    await expect(page.locator('#uhr')).toHaveText(von + ' Uhr');
+    await page.locator('#jetzt').click();
+    await expect.poll(async () => minuten(await page.locator('#uhr').textContent()) - minuten('20:10')).toBeLessThan(2);
+    await expect(page.locator('#jetzt')).toBeHidden();
+  });
+
+  test('Zeitband bei „Handy folgen“: verstellte Zeit bleibt stehen, Ausrichten geht erst wieder bei „Jetzt“', async ({ app, page }) => {
+    await app.oeffne({ jetzt: '2026-12-29T20:10:00+01:00' });
+    await app.bereich('himmel');
+    // Das Handy zeigt genau auf Saturn
+    await page.evaluate(() => {
+      const [az, h] = hor(matrix(Date.now()), koerper('Saturn', Date.now())), alpha = ((Bewegung.missweisung(platz.lat, platz.lon) - az) % 360 + 360) % 360;
+      window.sensor = setInterval(() => dispatchEvent(new DeviceOrientationEvent('deviceorientationabsolute', { alpha, beta: 90 + h, gamma: 0, absolute: true })), 50);
+    });
+    await page.locator('#folgen').click();
+    await expect(page.locator('#bLeiste')).toBeVisible();
+    await expect(page.locator('#bAusrichten')).toBeVisible();
+    await expect(page.locator('#bJetzt')).toBeHidden();
+    const richtung = await page.locator('#bOrt').textContent();
+    const oben = (await page.locator('#zeitband').boundingBox()).y;
+    await ziehe(page, -120);
+    await expect(page.locator('#bUhr')).toHaveText(/^22:1\d Uhr$/);
+    await expect(page.locator('#bAusrichten')).toBeHidden();
+    expect(Math.abs((await page.locator('#zeitband').boundingBox()).y - oben), 'Das Band darf beim Ziehen nicht springen').toBeLessThan(2);
+    // Die mitlaufende Uhr stellt alle zehn Sekunden nach und darf die gewählte Zeit nicht überschreiben
+    const gewaehlt = await page.locator('#bUhr').textContent();
+    await page.evaluate(() => App.uhrStellen());
+    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+    await expect(page.locator('#bUhr')).toHaveText(gewaehlt);
+    await expect(page.locator('#bOrt')).toHaveText(richtung);
+    await page.locator('#bJetzt').click();
+    await expect(page.locator('#bJetzt')).toBeHidden();
+    await expect(page.locator('#bAusrichten')).toBeVisible();
+    await page.locator('#bEnde').click();
+    await expect(page.locator('#himmelFeld > #zeitband')).toBeVisible();
+    await expect(page.locator('#uhr')).toHaveText(/^20:1\d Uhr$/);
+  });
+
+  test('Verstellte Zeit bei „Handy folgen“: die Sonnenwarnung bleibt an der echten Sonne', async ({ app, page }) => {
+    await app.oeffne({ jetzt: '2026-12-29T12:30:00+01:00' });
+    await app.bereich('himmel');
+    await page.evaluate(() => {
+      const c = CanvasRenderingContext2D.prototype, alt = c.fillText; window.warnung = [];
+      c.fillText = function (t, x, y) { if (/^Sonne/.test(t)) warnung.push([t, Math.round(x), Math.round(y)]); return alt.call(this, t, x, y); };
+      const [az, h] = hor(matrix(Date.now()), koerper('Sun', Date.now())), alpha = ((Bewegung.missweisung(platz.lat, platz.lon) - az) % 360 + 360) % 360;
+      window.sensor = setInterval(() => dispatchEvent(new DeviceOrientationEvent('deviceorientationabsolute', { alpha, beta: 90 + h, gamma: 0, absolute: true })), 50);
+    });
+    await page.locator('#folgen').click();
+    await expect(page.locator('#bLeiste')).toBeVisible();
+    await expect.poll(() => page.evaluate(() => warnung.at(-1)?.[0])).toBe('Sonne: nicht hineinschauen');
+    const vorher = await page.evaluate(() => warnung.at(-1));
+    await ziehe(page, -360);
+    await expect(page.locator('#bUhr')).toHaveText(/^18:3\d Uhr$/);
+    await expect.poll(() => page.evaluate(() => warnung.at(-1)[0])).toBe('Sonne jetzt: nicht hineinschauen');
+    const nachher = await page.evaluate(() => warnung.at(-1));
+    expect(Math.abs(nachher[1] - vorher[1])).toBeLessThan(15);
+    expect(Math.abs(nachher[2] - vorher[2])).toBeLessThan(15);
+  });
+
   test('Ohne Sensoren erklärt die App, was zu tun ist', async ({ app, page }) => {
     await app.oeffne();
     await app.bereich('himmel');

@@ -1,5 +1,12 @@
 # Änderungen am Sternenentdecker
 
+## Version 1.30
+29. Dezember 2026, Uhrzeit am Himmel stufenlos verstellen
+
+- Neu: Am unteren Rand der Karte unter „Himmel“ liegt eine feine Stundenskala. Ziehst du sie seitlich, bewegt sich der Himmel stufenlos durch die Nacht. Sie ersetzt den bisherigen Regler mit seinen 10-Minuten-Schritten.
+- Neu: Die Skala gibt es auch bei „Handy folgen“. Richte das Handy auf eine Lücke zwischen den Dächern und sieh, was später hindurchzieht. „Zurück zu jetzt“ zeigt wieder den Himmel von diesem Moment.
+- Geändert: „Jetzt“ erscheint nur, wenn du die Uhrzeit verstellt hast.
+
 ## Version 1.29
 29. Dezember 2026, Landschaft bei „Handy folgen“
 
