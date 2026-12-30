@@ -1075,13 +1075,78 @@ test.describe('Ortsname oben', () => {
     await expect(page.locator('#vHeute')).toBeVisible();
   });
 
-  test('Am gespeicherten Ort nimmt der aktuelle Standort diesen Ort mit seinen Hindernissen', async ({ app, page }) => {
-    await app.oeffne({ daten: ZWEI });
-    await hier(page, 48.141, 11.581);
-    await page.locator('#ortKnopf').click();
-    await page.locator('#oGps').click();
-    await expect(page.locator('#ortName')).toHaveText('Zweitgarten');
-    expect((await orte(app)).length).toBe(2);
+  test.describe('Aktueller Standort neben einem gespeicherten Ort', () => {
+    const GENAU = { orte: { [ORT.id]: ORT, 'ort-zwei': { ...ZWEI.orte['ort-zwei'], lat: 48.14012, lon: 11.58034 } }, ort: ORT.id };
+    // 0,00001 Grad nach Norden sind rund 1,1 m
+    const neben = async (app, page, daten, latitude, longitude, accuracy = 10) => {
+      await app.oeffne({ daten });
+      await page.evaluate(c => { navigator.geolocation.getCurrentPosition = ja => ja({ coords: c }); }, { latitude, longitude, accuracy });
+      await page.locator('#ortKnopf').click();
+      await page.locator('#oGps').click();
+    };
+    test('Bis 50 m fragt die App, bei „Ja“ gilt der gespeicherte Ort mit seinen Hindernissen', async ({ app, page }) => {
+      await neben(app, page, GENAU, 48.14048, 11.58034); // 40 m
+      await expect(page.locator('#oFrage')).toHaveText('Bist du gerade hier?');
+      await expect(page.locator('#oListe b')).toHaveText(['Ja, bei „Zweitgarten“', 'Nein, ich bin woanders']);
+      await expect(page.locator('#ortName')).toHaveText('Testgarten');
+      await page.locator('[data-ja]').click();
+      await expect(page.locator('#ortName')).toHaveText('Zweitgarten');
+      expect((await orte(app)).length).toBe(2);
+    });
+    test('Bei „Nein“ gilt der aktuelle Standort ohne die gespeicherten Häuser', async ({ app, page }) => {
+      await neben(app, page, GENAU, 48.14048, 11.58034);
+      await page.locator('#oNein').click();
+      await expect(page.locator('#ortswahl')).toBeHidden();
+      await expect(page.locator('#ortName')).not.toHaveText(/garten/);
+      const l = await orte(app);
+      expect(l[1]).toMatchObject(GENAU.orte['ort-zwei']);
+      expect(l[2]).toMatchObject({ lat: 48.14048, lon: 11.58034, h: Array(8).fill(10) });
+    });
+    test('Liegen zwei Orte dicht beieinander, stehen beide zur Wahl, der nähere zuerst', async ({ app, page }) => {
+      const zwei = GENAU.orte['ort-zwei'];
+      await neben(app, page, { ...GENAU, orte: { ...GENAU.orte, hinten: { ...zwei, id: 'hinten', name: 'Hinterhof', lat: 48.14038 } } }, 48.14042, 11.58034);
+      await expect(page.locator('[data-ja] b')).toHaveText(['Ja, bei „Hinterhof“', 'Ja, bei „Zweitgarten“']);
+      await page.locator('[data-ja="ort-zwei"]').click();
+      await expect(page.locator('#ortName')).toHaveText('Zweitgarten');
+    });
+    test('Ab 50 m gilt der aktuelle Standort ohne fremde Dachkante', async ({ app, page }) => {
+      await neben(app, page, GENAU, 48.14067, 11.58034); // 61 m
+      await expect(page.locator('#ortswahl')).toBeHidden();
+      await expect(page.locator('#ortName')).not.toHaveText(/garten/);
+      const l = await orte(app);
+      expect(l.length).toBe(3);
+      expect(l[2].h).toEqual(Array(8).fill(10));
+    });
+    test('Bei grob gespeicherter Lage sucht die App weiter und merkt sich nach dem „Ja“ die genaue', async ({ app, page }) => {
+      await neben(app, page, ZWEI, 48.14312, 11.58234);
+      await page.locator('[data-ja]').click();
+      await expect(page.locator('#ortName')).toHaveText('Zweitgarten');
+      expect((await orte(app))[1]).toMatchObject({ lat: 48.14312, lon: 11.58234, h: Array(8).fill(25) });
+      await page.locator('#ortKnopf').click();
+      await page.locator('#oListe [data-ort="ort-test"]').click();
+      await page.locator('#ortKnopf').click();
+      await page.locator('#oGps').click();
+      await page.locator('[data-ja]').click();
+      await expect(page.locator('#ortName')).toHaveText('Zweitgarten');
+    });
+    test('Wer nicht dort ist, bekommt den aktuellen Standort, der gespeicherte Ort bleibt unverändert', async ({ app, page }) => {
+      await neben(app, page, ZWEI, 48.14312, 11.58234);
+      await page.locator('#oNein').click();
+      await expect(page.locator('#ortswahl')).toBeHidden();
+      const l = await orte(app);
+      expect(l[1]).toMatchObject({ lat: 48.14, lon: 11.58 });
+      expect(l[2]).toMatchObject({ lat: 48.14312, lon: 11.58234 });
+    });
+    test('Bei ungenauer Ortung sucht die App weiter, ohne die gespeicherte Lage zu verschlechtern', async ({ app, page }) => {
+      await neben(app, page, GENAU, 48.14147, 11.58034, 400); // 150 m daneben
+      await page.locator('[data-ja]').click();
+      await expect(page.locator('#ortName')).toHaveText('Zweitgarten');
+      expect((await orte(app))[1]).toMatchObject({ lat: 48.14012, lon: 11.58034 });
+      await neben(app, page, ZWEI, 48.14312, 11.58234, 400);
+      await page.locator('[data-ja]').click();
+      await expect(page.locator('#ortName')).toHaveText('Zweitgarten');
+      expect((await orte(app))[1]).toMatchObject({ lat: 48.14, lon: 11.58 });
+    });
   });
 
   test('Ohne gespeicherten Ort bleibt der aktuelle Standort dauerhaft', async ({ app, page }) => {

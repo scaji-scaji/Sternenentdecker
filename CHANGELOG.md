@@ -1,5 +1,12 @@
 # Änderungen am Sternenentdecker
 
+## Version 2.0.1
+30. Dezember 2026, Standort auf 50 m genau
+
+- Neu: Erkennt „Aktuellen Standort nutzen“ einen gespeicherten Ort, fragt die App, ob du gerade dort bist. Bei „Ja“ gilt er mit deinen Häusern und Bäumen, bei „Nein“ der aktuelle Standort ohne sie.
+- Geändert: Erkannt wird ein gespeicherter Ort jetzt bis 50 m Abstand, vorher 300 m. Ist seine Lage nur grob gespeichert, sucht die App bis 1 km weit und merkt sich nach deinem „Ja“ bei guter Ortung die genaue Lage.
+- Behoben: Die App hat deinen Standort auf rund 100 m gerundet gespeichert. Jetzt bleibt er auf wenige Meter genau, weiter nur auf deinem Gerät.
+
 ## Version 2.0
 30. Dezember 2026, Mondkarte, Milchstraße und echte Skizzen
 
