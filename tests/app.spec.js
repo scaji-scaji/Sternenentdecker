@@ -508,7 +508,7 @@ test.describe('Himmel', () => {
   };
   const blick = page => page.evaluate(() => { const s = App.stand(); return [s.az, s.hoehe]; });
 
-  test('„Himmel“ läuft am Tag in 2,5 Sekunden bis zur Dunkelheit ab, aber nur einmal am Tag', async ({ app, page }) => {
+  test('„Himmel“ läuft am Tag in 2,5 Sekunden bis zur Dunkelheit ab, und zwar jedes Mal', async ({ app, page }) => {
     const dunkel = await amNachmittag(app, page), vorher = await blick(page);
     await app.bereich('himmel');
     await expect(page.locator('#uhr')).toHaveText('15:01 Uhr');
@@ -520,10 +520,12 @@ test.describe('Himmel', () => {
     await page.clock.runFor(2000);
     await expect(page.locator('#uhr')).toHaveText(dunkel);
     expect(await blick(page)).toEqual(vorher);
-    // Beim zweiten Öffnen bleibt alles, wie es war
+    // Auch beim nächsten Wechsel geht es wieder bei der jetzigen Uhrzeit los
     await app.bereich('heute'); await app.bereich('himmel');
-    await page.clock.runFor(100);
+    await expect(page.locator('#uhr')).toHaveText('15:01 Uhr');
+    await page.clock.runFor(5000);
     await expect(page.locator('#uhr')).toHaveText(dunkel);
+    expect(await blick(page)).toEqual(vorher);
   });
 
   test('Antippen überspringt den Ablauf und wählt dabei nichts aus', async ({ app, page }) => {
@@ -546,29 +548,44 @@ test.describe('Himmel', () => {
     await expect(page.locator('#kartenInfo')).toContainText('Saturn');
   });
 
-  test('Schließt man die App mitten im Ablauf, geht es bei Dunkelheit weiter', async ({ app, page }) => {
+  test('Schließt man die App mitten im Ablauf, beginnt er danach neu und endet bei Dunkelheit', async ({ app, page }) => {
     const dunkel = await amNachmittag(app, page), vorher = await blick(page);
     await app.bereich('himmel');
     await page.clock.runFor(700);
     await page.reload();
-    await page.clock.runFor(200);
+    await page.clock.runFor(5000);
     await expect(page.locator('#uhr')).toHaveText(dunkel);
     expect(await blick(page)).toEqual(vorher);
   });
 
-  test('Kein Ablauf im Dunkeln, bei gezeigter Uhrzeit und bei reduzierter Bewegung', async ({ app, page }) => {
-    await app.oeffne({ jetzt: '2026-12-28T20:10:00+01:00' });
-    await app.bereich('himmel');
-    await expect(page.locator('#uhr')).toHaveText('20:10 Uhr');
-    let dunkel = await amNachmittag(app, page);
-    await page.evaluate(() => App.zeige(0, nacht(0).mt + 11 * 36e5, 'Saturn')); await app.bereich('heute'); await app.bereich('himmel');
+  test('Kein Ablauf bei gezeigter Uhrzeit und bei reduzierter Bewegung', async ({ app, page }) => {
+    await amNachmittag(app, page);
+    await page.evaluate(() => App.zeige(0, nacht(0).mt + 11 * 36e5, 'Saturn'));
     await page.clock.runFor(1000);
     await expect(page.locator('#uhr')).toHaveText('23:00 Uhr');
+    // Lädt die App dort neu, bleibt die Uhrzeit des Ziels stehen
+    await page.reload(); await page.clock.runFor(1000);
+    await expect(page.locator('#uhr')).toHaveText('23:00 Uhr');
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    dunkel = await amNachmittag(app, page);
+    const dunkel = await amNachmittag(app, page);
     await app.bereich('himmel');
     await page.clock.runFor(50);
     await expect(page.locator('#uhr')).toHaveText(dunkel);
+  });
+
+  test('Im Dunkeln zeigt „Himmel“ bei jedem Wechsel die jetzige Uhrzeit, ohne Ablauf', async ({ app, page }) => {
+    for (const [jetzt, zeit] of [['2026-12-28T20:10:00+01:00', '20:11 Uhr'], ['2026-12-29T03:00:00+01:00', '03:01 Uhr']]) {
+      await amNachmittag(app, page, { jetzt });
+      await app.bereich('himmel'); await page.clock.runFor(100);
+      await expect(page.locator('#uhr')).toHaveText(zeit);
+      await page.locator('#zeit').focus(); await page.locator('#zeit').press('Home'); await page.clock.runFor(100);
+      await expect(page.locator('#uhr')).not.toHaveText(zeit);
+      await app.bereich('heute'); await app.bereich('himmel'); await page.clock.runFor(100);
+      await expect(page.locator('#uhr')).toHaveText(zeit);
+      await page.clock.runFor(1500);
+      await expect(page.locator('#uhr')).toHaveText(zeit);
+      await expect(page.locator('#jetzt')).toBeHidden();
+    }
   });
 
   test('Ablauf auch in hellen Sommernächten im Norden und mit Rotlicht', async ({ app, page }) => {

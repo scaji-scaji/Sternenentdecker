@@ -262,7 +262,7 @@ function ansicht(a,von){if(z.blick)window.Bewegung.stopp();document.querySelecto
  for(const[k,id]of Object.entries(ANSICHTEN))$(id).hidden=k!==a;document.querySelectorAll('#tabs button').forEach(b=>b.dataset.a===a?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
  beiAnsicht[a]?.();beiAnsicht.immer?.();if(a==='himmel')male();rolle(von||gleich?0:rollstand[a]||0)}
 const zumHimmel=()=>{zeigeInfo();ansicht('himmel','oben')};
-$('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;ansicht(b.dataset.a);if(b.dataset.a==='himmel')abendablauf()};
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;ansicht(b.dataset.a);if(b.dataset.a==='himmel'){z.gezeigt=false;abendablauf()}};
 // ---- Himmelsfarben in der Dämmerung ----
 const misch=(a,b,k)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-k)+parseInt(b.slice(i,i+2),16)*k).toString(16).padStart(2,'0')).join('');
 // 0 = Nacht, 1 = Tag, für Häuser, Bäume und Boden
@@ -276,13 +276,13 @@ function abendhimmel(cx,W,H,sonne,pe){const h=sonne[1];if(h<=-15)return;const i=
  if(s){const q=cx.createRadialGradient(p[0],p[1],4,p[0],p[1],H*(.75+.25*s)),w=Math.max(0,Math.min(1,(h+1)/6)),rgb=[255,Math.round(170+60*w),Math.round(110+70*w)].join();q.addColorStop(0,`rgba(${rgb},${.75*s})`);q.addColorStop(.35,`rgba(${rgb},${.28*s})`);q.addColorStop(1,`rgba(${rgb},0)`);cx.fillStyle=q;cx.fillRect(0,0,W,H)}
  if(h>-2){const q=pe(enu(...sonne),-.95);cx.fillStyle=misch('#ff9a4a','#fff6d8',Math.max(0,Math.min(1,h/9)));cx.beginPath();cx.arc(q[0],q[1],13,0,7);cx.fill()}}
 // ---- Bis zur Dunkelheit ----
-// Ist es beim ersten Öffnen von „Himmel“ an einem Tag noch hell, läuft der Himmel in kurzer Zeit von jetzt bis zur Dunkelheit.
+// Öffnet man „Himmel“ vor der Dunkelheit, läuft der Himmel jedes Mal in kurzer Zeit von jetzt bis zur Dunkelheit. Ist es dunkel, zeigt die Karte die jetzige Uhrzeit.
 // Der Blick beginnt beim Sonnenuntergang und schwenkt zur gewohnten Richtung. Jede Berührung überspringt den Ablauf.
-// Wer sich ein Ziel oder einen Termin zu einer bestimmten Uhrzeit zeigen lässt (z.gezeigt), soll diese Uhrzeit behalten.
+// „Am Himmel zeigen“ führt ohne Ablauf zur Uhrzeit des Ziels. z.gezeigt merkt sich das, falls die App dort neu lädt.
 const ABLAUF_MS=2500,HINWEIS_MS=1500,weich=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
 // Im hohen Norden wird es im Sommer nicht dunkel, dann endet der Ablauf zur dunkelsten Zeit
 const dunkelAb=N=>N.dunkelVon??N.s.reduce((a,b)=>b.sonne<a.sonne?b:a).t;
-function abendablauf(){const N=nacht(0),jetzt=Date.now(),bis=dunkelAb(N);if(istTag()||z.n||z.gezeigt||z.blick||jetzt>bis-10*MIN||merken.lies('ablauf')===N.mt)return;merken.setz('ablauf',N.mt);
+function abendablauf(){const N=nacht(0),jetzt=Date.now(),bis=dunkelAb(N);if(istTag()||z.n||z.gezeigt||z.blick||jetzt>N.bis)return;rollt=0;if(jetzt>=bis){stelle(jetzt);return}
  if(matchMedia('(prefers-reduced-motion:reduce)').matches){stelle(bis);return}
  // Helles Tageslicht läuft schnell durch, die Dämmerung bekommt die meiste Zeit
  const k=120,t=i=>jetzt+(bis-jetzt)*i/k,hoehe=Array.from({length:k},(_,i)=>koerperHoehe(t(i+.5))),hell=hoehe.filter(h=>h>4).length,g=hoehe.map(h=>{const d=weich((h-2)/4);return 1-d+d*Math.min(1,.4*(k-hell)/Math.max(1,hell))}),sum=[0];g.forEach(x=>sum.push(sum.at(-1)+x));
