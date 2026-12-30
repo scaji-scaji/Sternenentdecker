@@ -8,8 +8,6 @@ const TIEF=-8,STEIL=80;// Darunter hängt das Handy herunter, darüber ist die H
 const menge=()=>kontur.filter(x=>x!=null).length;
 const setz=(z,titel,text)=>{zustand=z;$('kTitel').textContent=titel;$('kText').textContent=text;knoepfe()};
 function knoepfe(){const p=$('kPause'),n=menge();p.hidden=!['bereit','laeuft','pause'].includes(zustand);p.textContent={bereit:'Los',laeuft:'Anhalten',pause:'Weiter'}[zustand]||'';p.classList.toggle('haupt',zustand!=='laeuft');$('kFertig').hidden=!n;$('kBalken').hidden=!n;$('kBalken').value=n/PUNKTE*100}
-// Brennweite in Bildpunkten: Hauptkamera bei rund 25 mm auf Kleinbild, bezogen auf die Diagonale des Kamerabilds
-const brenn=(b,h)=>25/43.27*Math.hypot(b,h);
 const enu=(az,h)=>[Math.sin(az*RAD)*Math.cos(h*RAD),Math.cos(az*RAD)*Math.cos(h*RAD),Math.sin(h*RAD)],mal=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 
 async function starte({ort,sichtbar=null,foto=()=>true}={}){const nr=++lauf;schluss(null);kontur=Array(PUNKTE).fill(null);alt=sichtbar;fotos=[];letzter=null;schnell=0;brauchtFoto=foto;geklappt=false;zeit=Date.now();$('kOrt').textContent='';bild.getContext('2d').clearRect(0,0,bild.width,bild.height);
@@ -39,10 +37,10 @@ function nimm(az,h){const t=Date.now();if(h<TIEF||h>STEIL){letzter=null;$('kTite
 function luecke(az){const a=Math.ceil(az/STUFE);for(let q=0;q<PUNKTE;q++)if(kontur[(a+q)%PUNKTE]==null)return q*STUFE;return 0}
 // In jeder der acht Himmelsrichtungen ein Foto. auge: Lage der Augenhöhe im Bild, sie liegt oft unter dem Bildrand
 function knipse(az,h){const i=Math.round(az/45)%8,b=video.videoWidth,k=video.videoHeight;if(!b||abstand(az,i*45)>2||fotos.some(f=>f.i===i)||!brauchtFoto(i))return;
- const f={i,auge:.5+Math.tan(h*RAD)*brenn(b,k)/k,blob:null};fotos.push(f);const l=document.createElement('canvas');l.width=b;l.height=k;l.getContext('2d').drawImage(video,0,0);f.da=new Promise(r=>l.toBlob(x=>{f.blob=x;r()},'image/jpeg',.85))}
+ const f={i,auge:.5+Math.tan(h*RAD)*brennweite(b,k)/k,blob:null};fotos.push(f);const l=document.createElement('canvas');l.width=b;l.height=k;l.getContext('2d').drawImage(video,0,0);f.da=new Promise(r=>l.toBlob(x=>{f.blob=x;r()},'image/jpeg',.85))}
 
 function zeichne(c,re,ob,da){const W=dlg.clientWidth,H=dlg.clientHeight,q=Math.min(2,devicePixelRatio||1);if(bild.width!==Math.round(W*q)||bild.height!==Math.round(H*q)){bild.width=Math.round(W*q);bild.height=Math.round(H*q)}
- const x=bild.getContext('2d'),stil=getComputedStyle(document.documentElement),akz=stil.getPropertyValue('--akzent'),b=video.videoWidth||3,h=video.videoHeight||4,f=brenn(b,h)*Math.max(W/b,H/h);x.setTransform(q,0,0,q,0,0);x.clearRect(0,0,W,H);if(!da)return;
+ const x=bild.getContext('2d'),stil=getComputedStyle(document.documentElement),akz=stil.getPropertyValue('--akzent'),b=video.videoWidth||3,h=video.videoHeight||4,f=brennweite(b,h)*Math.max(W/b,H/h);x.setTransform(q,0,0,q,0,0);x.clearRect(0,0,W,H);if(!da)return;
  const linie=(k,farbe,dick,strich)=>{x.beginPath();let vor=false;for(let j=0;j<=PUNKTE;j++){const y=k[j%PUNKTE],v=y==null?null:enu(j*STUFE,y),t=v?mal(v,c):0;if(t<.3){vor=false;continue}const p=[W/2+mal(v,re)/t*f,H/2-mal(v,ob)/t*f];vor?x.lineTo(...p):x.moveTo(...p);vor=true}x.strokeStyle=farbe;x.lineWidth=dick;x.lineJoin='round';x.setLineDash(strich);x.stroke();x.setLineDash([])};
  if(alt)linie(alt,'rgba(255,255,255,.75)',2,[6,6]);linie(kontur,akz,4,[]);
  x.beginPath();x.arc(W/2,H/2,20,0,7);for(const[a,e]of[[1,0],[-1,0],[0,1],[0,-1]]){x.moveTo(W/2+a*8,H/2+e*8);x.lineTo(W/2+a*34,H/2+e*34)}x.strokeStyle='rgba(0,0,0,.6)';x.lineWidth=5;x.stroke();x.strokeStyle=zustand==='laeuft'?akz:'#fff';x.lineWidth=2.5;x.stroke()}

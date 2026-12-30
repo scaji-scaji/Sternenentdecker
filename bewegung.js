@@ -38,7 +38,7 @@ function peileAndroid(e){const neu=unterschied(e),still=ruhig(e),flach=Math.abs(
  if(still)stoerung=Math.max(stoerung,Math.abs(dreh(neu,kompass)));return kompass}
 function blick(){const o=messort||platz,m=missweisung(o.lat,o.lon)+daz;let c=drehe(glatt.c,m),ob=drehe(glatt.ob,m),re=norm(kreuz(c,ob));ob=kreuz(re,c);
  if(dalt){const k=Math.cos(dalt*RAD),s=Math.sin(dalt*RAD),alt=c;c=norm(c.map((v,i)=>v*k+ob[i]*s));ob=norm(ob.map((v,i)=>v*k-alt[i]*s))}return{c,re,ob}}
-function zeichne(){bildNr=0;if(!an||!glatt)return;if(fuer){fuer(blick());return}const b=bekannt(),schub=versatz();$('bZustand').textContent=b?schub||hinweis():'webkitCompassHeading'in(letztes||{})?'Himmelsrichtung noch unbekannt: Halte das Handy kurz flach und ruhig.':'Dieses Handy meldet keine Himmelsrichtung. Schiebe die Karte, bis sie passt.';$('bLeiste').classList.toggle('offen',!b);App.blicke({...blick(),offen:!b})}
+function zeichne(){bildNr=0;if(!an||!glatt)return;if(fuer){fuer(blick());return}const b=bekannt(),schub=versatz();$('bZustand').textContent=kamText||(b?schub||hinweis():'webkitCompassHeading'in(letztes||{})?'Himmelsrichtung noch unbekannt: Halte das Handy kurz flach und ruhig.':'Dieses Handy meldet keine Himmelsrichtung. Schiebe die Karte, bis sie passt.');$('bLeiste').classList.toggle('offen',!b);App.blicke({...blick(),offen:!b})}
 // Ist Norden bekannt? Bis dahin zeigt das iPhone irgendwohin, und jede Richtungsangabe wäre geraten.
 const bekannt=()=>!!absolut||kompass!=null||gesetzt;
 // Der Drehsensor läuft langsam davon, deshalb ab und zu neu abgleichen
@@ -55,7 +55,7 @@ const HOEHE_MAX=5;
 function ausrichten(){const o=zielOk&&App.gewaehlt()||nah;if(!o)return;const h=hor(matrix(Date.now()),o.v3||koerper(o.koerper,Date.now())),b=App.stand();gesetzt=true;stern={name:o.name,t:Date.now()};daz+=((h[0]-b.az+540)%360)-180;dalt=Math.max(-HOEHE_MAX,Math.min(HOEHE_MAX,dalt+h[1]-b.hoehe));zeichne()}
 const warte=ms=>new Promise(r=>setTimeout(r,ms));
 async function starte(){if(await horche()){vorher=App.folgeAn();document.documentElement.classList.add('folgt');$('bLeiste').hidden=false;$('bWeg').textContent='';
- clearInterval(uhrNr);uhrNr=setInterval(()=>App.uhrStellen(),10000);await wachhalten();zeichne()}}
+ clearInterval(uhrNr);uhrNr=setInterval(()=>App.uhrStellen(),10000);if(App.merken.lies('kamera'))kameraAn();await wachhalten();zeichne()}}
 const wachhalten=async()=>{try{const w=await navigator.wakeLock?.request('screen');if(an)wach=w;else w?.release()}catch{}};
 // Für die Dachkante: Jede neue Lage geht an f statt an die Himmelskarte. Liefert false, wenn keine Daten ankommen.
 async function messe(f,ort){if(an)stopp();fuer=f;messort=ort;if(!await horche())return false;wachhalten();zeichne();return true}
@@ -67,7 +67,21 @@ async function horche(){if(an)return false;const nr=++frage;an=true;glatt=null;a
  if(nr!==frage)return false;for(const n of['deviceorientationabsolute','deviceorientation'])addEventListener(n,lage);
  for(let i=0;i<20&&!letzte;i++)await warte(150);$('folgen').disabled=false;if(nr!==frage)return false;
  if(!letzte){stopp();dlg.showModal();return false}return true}
-function stopp(){frage++;fuer=messort=null;const lief=vorher;an=false;vorher=null;for(const n of['deviceorientationabsolute','deviceorientation'])removeEventListener(n,lage);clearInterval(uhrNr);wach?.release?.().catch(()=>{});wach=null;$('folgen').disabled=false;$('bLeiste').hidden=true;document.documentElement.classList.remove('folgt');if(lief)App.folgeAus(lief)}
+function stopp(){frage++;kameraAus();fuer=messort=null;const lief=vorher;an=false;vorher=null;for(const n of['deviceorientationabsolute','deviceorientation'])removeEventListener(n,lage);clearInterval(uhrNr);wach?.release?.().catch(()=>{});wach=null;$('folgen').disabled=false;$('bLeiste').hidden=true;document.documentElement.classList.remove('folgt');if(lief)App.folgeAus(lief)}
+// ---- Kamerabild hinter dem Himmel: zeigt an jedem Ort, was gerade verdeckt ist ----
+const video=$('himmelKamera'),kKnopf=$('bKamera');let strom=null,kamNr=0,kamText='';
+const zeigeKnopf=()=>kKnopf.setAttribute('aria-pressed',!!strom);
+async function kameraAn(){const nr=++kamNr;kamText='';let s;try{s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:960}}})}
+ catch(x){if(nr!==kamNr)return;App.merken.setz('kamera',false);kamText=x?.name==='NotAllowedError'?'Die Kamera ist gesperrt. Erlaube sie in den Einstellungen des Browsers.':'Die Kamera lässt sich nicht öffnen.';zeichne();setTimeout(()=>{if(nr===kamNr){kamText='';zeichne()}},8000);return}
+ if(nr!==kamNr||!an||!vorher){s.getTracks().forEach(t=>t.stop());return}
+ strom=s;video.srcObject=s;video.hidden=false;video.play().catch(()=>{});zeigeKnopf();
+ // Das Bild füllt den Schirm, was übersteht, ist abgeschnitten
+ App.kamera(()=>{const b=video.videoWidth||3,h=video.videoHeight||4;return brennweite(b,h)*Math.max(video.clientWidth/b,video.clientHeight/h)})}
+function kameraAus(){kamNr++;kamText='';if(!strom)return;strom.getTracks().forEach(t=>t.stop());strom=null;video.srcObject=null;video.hidden=true;zeigeKnopf();App.kamera(null)}
+kKnopf.onclick=()=>{const zu=!!strom;App.merken.setz('kamera',!zu);zu?kameraAus():kameraAn()};
+video.addEventListener('loadedmetadata',()=>zeichne());
+// Im Hintergrund die Kamera freigeben und danach wieder öffnen
+document.addEventListener('visibilitychange',()=>{if(!an||!vorher)return;if(document.hidden)kameraAus();else if(App.merken.lies('kamera'))kameraAn()});
 // ---- Richtung prüfen: zeigt, was der Sensor meldet, damit sich ein Fehler eingrenzen lässt ----
 const grad=x=>Math.round((x%360+360)%360)+'°',pr=$('richtungHilfe');
 function werte(){const e=letztes;if(!e)return[];const h=e.webkitCompassHeading,g=e.webkitCompassAccuracy,ios='webkitCompassHeading'in e,mw=missweisung(platz.lat,platz.lon),{ob,c}=achsen(e.alpha-(kompass??0),e.beta,e.gamma,0),b=App.stand();

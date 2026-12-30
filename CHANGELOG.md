@@ -1,5 +1,12 @@
 # Änderungen am Sternenentdecker
 
+## Version 1.34
+30. Dezember 2026, Kamera hinter dem Himmel
+
+- Neu: Tippe bei „Handy folgen“ auf „Kamera“. Dann liegt der Himmel über dem blassen Livebild deiner Kamera. So siehst du an jedem Ort, was Häuser und Bäume gerade verdecken, auch ohne ihn einzurichten.
+- Neu: Zieh dabei die Stundenskala weiter und sieh, was später frei wird. Hast du ein Ziel gewählt, zeigt eine Linie seine Bahn mit Uhrzeiten.
+- Neu: Passen Himmel und Kamerabild am Rand nicht zusammen, gleichst du die Größe mit zwei Fingern an. Die App merkt sich das. Das Kamerabild bleibt auf deinem Handy.
+
 ## Version 1.33
 30. Dezember 2026, Deine Häuser bei „Handy folgen“
 
