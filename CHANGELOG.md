@@ -3,8 +3,8 @@
 ## Version 2.0.1
 30. Dezember 2026, Standort auf 50 m genau
 
-- Geändert: „Aktuellen Standort nutzen“ nimmt einen gespeicherten Ort nur noch, wenn du höchstens 50 m entfernt bist, vorher 300 m. Denn eine Dachkante passt schon ein Stück weiter nicht mehr.
-- Neu: Ist die Lage eines Ortes nur grob gespeichert oder die Ortung ungenau, fragt die App, ob du gerade dort bist. Sagst du ja, merkt sie sich bei guter Ortung die genaue Lage und fragt dort nicht mehr.
+- Neu: Erkennt „Aktuellen Standort nutzen“ einen gespeicherten Ort, fragt die App, ob du gerade dort bist. Bei „Ja“ gilt er mit deinen Häusern und Bäumen, bei „Nein“ der aktuelle Standort ohne sie.
+- Geändert: Erkannt wird ein gespeicherter Ort jetzt bis 50 m Abstand, vorher 300 m. Ist seine Lage nur grob gespeichert, sucht die App bis 1 km weit und merkt sich nach deinem „Ja“ bei guter Ortung die genaue Lage.
 - Behoben: Die App hat deinen Standort auf rund 100 m gerundet gespeichert. Jetzt bleibt er auf wenige Meter genau, weiter nur auf deinem Gerät.
 
 ## Version 2.0
