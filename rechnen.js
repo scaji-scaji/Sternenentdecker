@@ -126,11 +126,6 @@ function pruefe(o,N,fenster){
 
 const PHASEN=['Neumond','Erstes Viertel','Vollmond','Letztes Viertel'];
 function phasenname(p){return p<8||p>352?'Neumond':p<82?'zunehmende Sichel':p<98?'erstes Viertel':p<172?'zunehmender Mond':p<188?'Vollmond':p<262?'abnehmender Mond':p<278?'letztes Viertel':'abnehmende Sichel'}
-// Formationen nahe der Licht-Schatten-Grenze (Libration vernachlässigt, auf etwa 7° genau)
-function mondtipp(p){if(p>170&&p<190)return'Bei Vollmond fehlen die Schatten, die Krater wirken flach. Schön sind jetzt die hellen Strahlen von Tycho und Kopernikus.';
- const t=p<180?90-p:270-p,l=MONDZIELE.map(z=>[...z,p<180?z[1]-t:t-z[1]]).filter(z=>z[3]>-1&&z[3]<25).sort((a,b)=>a[3]-b[3]).slice(0,3);
- return l.length?'Nahe der Licht-Schatten-Grenze: '+l.map(z=>z[0]+' ('+z[2]+')').join('; ')+'.':'Am plastischsten wirken die Krater entlang der Licht-Schatten-Grenze.'}
-
 // ---- Highlights ----
 const komma=(x,n=1)=>x.toFixed(n).replace('.',',');
 function highlights(tage){const L=[],ab=Date.now(),bis=mittag(tage);

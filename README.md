@@ -10,13 +10,15 @@ Reines HTML, CSS und JavaScript ohne Bauschritt. Zum Ausprobieren im Ordner `pyt
 
 - `rechnen.js`: Astronomie, `daten.js`, `objekte.js`, `hintergrund.js`: Sterne, Objekte, kurze Texte, `ausfuehrlich.js`: Zusatztexte für die ausführlichen Infos
 - `app.js`: Oberfläche, Himmelskarte, Wolken, `plan.js`: Planung, `info.js`: Infobox, `kompass.js`: Kompass darin, `sonne.js`: Tagansicht für die Sonne, `suchen.js`: Aufsuchkarte, `filter.js`: Filter für Ziele
+- `skizzen.js`: Okularskizzen der Glanzstücke und Lupe für Planeten, `jupiter.js`: Jupiters Monde, Schatten und Großer Roter Fleck (dessen Länge etwa einmal im Jahr nachprüfen), `mond.js`, `mondziele.js`: Mondkarte, `milchstrasse.js`: Raster der Milchstraße, erzeugt mit `werkzeug/milchstrasse.py`
+- `sw.js`, `offline.js`: App ohne Internet öffnen
 - `orte.js`, `fotos.js`: Orte und Einrichtung, `abfahren.js`: Dachkante mit Kamera und Lagesensoren abfahren, `ausruestung.js`, `geraete.js`: Ausrüstung, `blickfeld.js`: Okulare vergleichen, `wolkenkarte.js`: Wolkenkarte, `grundkarte.json`: Küsten, Grenzen, Flüsse und Orte dafür, `tagebuch.js`: Notizen
 - `bewegung.js`: Karte folgt dem Handy, `teleskop.js`: Handy auf dem Rohr zeigt den Weg zum Ziel, `zurueck.js`: Zurück-Geste, `stand.js`: zuletzt geöffnete Stelle, `sicherung.js`: Sicherung, `zaehler.js`: Besucherzähler (GoatCounter, zählt nur auf der veröffentlichten Seite)
 - `rundgang.js`: Rundgang durch die App, `hilfe.js`: häufige Fragen und Begriffe, `melden.js`: Fehler und Vorschläge melden. Ändert sich eine Funktion, gehören die Texte dort mit angepasst.
 
 Die Wolkenbilder erzeugt `werkzeug/wolkenbilder.py`. GitHub führt es alle drei Stunden aus (`.github/workflows/wolkenbilder.yml`) und legt das Ergebnis in den Zweig `wolkenbilder`.
 
-Bei jeder neuen Version die Nummer hinter `?v=` in `index.html` mit ändern (Gestaltung und alle Programmdateien). Sonst zeigt der Browser nach dem Update bis zu zehn Minuten lang alte Dateien zur neuen Seite. Ein Test prüft das.
+Bei jeder neuen Version die Nummer hinter `?v=` in `index.html` mit ändern (Gestaltung und alle Programmdateien). Sonst zeigt der Browser nach dem Update bis zu zehn Minuten lang alte Dateien zur neuen Seite. Dieselbe Nummer steht oben in `sw.js`, dazu gehört dort jede neue Datei in die Liste. Ein Test prüft beides.
 
 ## Tests
 

@@ -75,7 +75,7 @@ input[type=range]{touch-action:pan-y}
 #infobox .fuss{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 16px 14px;background:var(--tief);border-top:1px solid var(--linie)}#infobox .fuss button{padding:0 8px}#infoHimmel{background:var(--akzent);color:var(--tief);border-color:var(--akzent);font-weight:700}
 #infobox figure{margin:0 0 12px}#infobox figure svg{display:block;width:min(100%,250px);margin:0 auto 8px}figcaption{font-size:14px;color:var(--leise)}
 @media(min-width:620px){.ansehen:has(figure){display:grid;grid-template-columns:240px 1fr;gap:22px}#infobox{margin:auto;border-radius:24px}}
-.rot #infobox figure svg,.rot #blickfeld figure svg{filter:grayscale(1) sepia(1) saturate(9) hue-rotate(-38deg) brightness(.8)}
+.rot #infobox figure svg,.rot #blickfeld figure svg,.rot #mondkarte canvas{filter:url(#rotbild)}
 #himmelFeld{position:relative}#kartenInfo{position:absolute;top:10px;left:50%;transform:translateX(-50%);max-width:calc(100% - 24px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ziele{display:grid;gap:8px}.ziele button{display:grid;gap:3px;text-align:left;padding:12px 14px;border-radius:14px;height:auto;font-weight:400}.ziele small{color:var(--leise)}.zurueck{margin-bottom:10px}
 /* Orte und Einrichtung */
@@ -270,3 +270,14 @@ body>.kopf{position:sticky;top:0;z-index:4;background:var(--bg);padding-block:8p
 /* Kamerabild hinter dem Himmel bei „Handy folgen“ */
 #himmelKamera,#bKamera{display:none}.folgt #himmelKamera:not([hidden]){display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.folgt.rot #himmelKamera{filter:grayscale(1) sepia(1) saturate(9) hue-rotate(-38deg) brightness(.25)}.folgt #karte{position:relative}
 .folgt #bKamera{display:block;position:absolute;right:8px;top:max(8px,env(safe-area-inset-top));z-index:1;padding:0 14px;font-size:15px}.folgt #kartenInfo{right:112px}
+/* Planeten: links das Bildfeld, rechts die Lupe */
+#infobox figure.paar svg,#blickfeld figure.paar svg{width:min(100%,440px)}.lupenlinie{fill:none;stroke:var(--leise);stroke-width:1;stroke-dasharray:3 4;opacity:.6}
+@media(min-width:620px){.ansehen:has(figure.paar){grid-template-columns:1fr}}
+.jup{list-style:none;margin:8px 0;padding:0}.jup li{display:grid;grid-template-columns:92px 1fr;gap:2px 10px;padding:7px 0;border-top:1px solid var(--linie)}.jup li:first-child{border-top:0}.jup b{color:var(--mond);white-space:nowrap}.ev .innen button+button{margin-left:8px}
+/* Mondkarte */
+#mFeld{position:relative;width:min(100%,56dvh);aspect-ratio:1;margin:12px auto;background:#02080b;border-radius:20px;overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none}#mBild,#mMarken{position:absolute;inset:0;width:100%;height:100%}#mMarken{pointer-events:none}#mLaden{position:absolute;inset:auto 12px 12px;text-align:center;color:#a9c3c4}
+#mMarken circle{fill:rgba(2,8,11,.25);stroke:#fff;stroke-width:.45;opacity:.75}#mMarken .lohnt{stroke:var(--akzent);stroke-width:.8;opacity:1}#mMarken .da{fill:var(--akzent);fill-opacity:.55}#mMarken .an{stroke:var(--akzent);stroke-width:1.1;opacity:1}#mMarken text{text-anchor:middle;paint-order:stroke;stroke:#02080b;stroke-width:.9px;stroke-linejoin:round;font-family:"Nunito Sans",sans-serif}#mMarken .meer{font-size:2.7px;fill:#fff;opacity:.75}#mMarken .name{font-size:4.4px;font-weight:700;fill:#fff}.rot #mMarken text{fill:#ff5a45}.rot #mMarken circle{stroke:#ff5a45}
+#mZoom{position:absolute;right:10px;bottom:10px;display:grid;gap:8px}#mZoom button{width:44px;height:44px;min-height:44px;padding:0;font-size:22px}
+.mNacht{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;gap:10px;margin-bottom:12px;text-align:center}.mNacht button{width:48px;padding:0;font-size:22px}.mNacht p{margin:0}.mNacht b,.mNacht span{display:block}.mNacht span{color:var(--leise);font-size:15px}
+#mInfo{min-height:110px}#mInfo h3{margin-top:8px}#mInfo button{margin-top:10px}.mondliste{display:grid;gap:6px}.mondliste button{text-align:left;border-radius:14px;padding:9px 14px;height:auto}.mondliste small{display:block;color:var(--leise);font-size:14px;line-height:1.35}.mondliste [aria-pressed=true] small{color:inherit}#infoMond{margin-top:4px}
+#mondkarte .umschalter button{flex:1}.rot #mFeld{background:#000}
