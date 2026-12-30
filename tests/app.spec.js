@@ -221,6 +221,7 @@ test.describe('Heute', () => {
     await expect(text).toBeEmpty();
     // Erst ausrollen lassen, sonst hält das Tippen nur die Seite an
     await page.waitForTimeout(700);
+    await page.evaluate(() => new Promise(r => { let vor = scrollY, ruhig = 0; const w = setInterval(() => { ruhig = scrollY === vor ? ruhig + 1 : 0; vor = scrollY; if (ruhig >= 5) { clearInterval(w); r(); } }, 60); }));
     await feld.scrollIntoViewIfNeeded();
     const c = await feld.boundingBox(), y2 = c.y + c.height / 2;
     await page.touchscreen.tap(x(4), y2);
