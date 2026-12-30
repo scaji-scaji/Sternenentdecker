@@ -222,7 +222,8 @@ test.describe('Heute', () => {
     // Erst ausrollen lassen, sonst hält das Tippen nur die Seite an
     await page.waitForTimeout(700);
     await page.evaluate(() => new Promise(r => { let vor = scrollY, ruhig = 0; const w = setInterval(() => { ruhig = scrollY === vor ? ruhig + 1 : 0; vor = scrollY; if (ruhig >= 5) { clearInterval(w); r(); } }, 60); }));
-    await feld.scrollIntoViewIfNeeded();
+    // In die Mitte rücken: Rollte die Seite weiter als sonst, läge die Leiste unter dem festen Kopf, und das Tippen träfe diesen
+    await feld.evaluate(e => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
     const c = await feld.boundingBox(), y2 = c.y + c.height / 2;
     await page.touchscreen.tap(x(4), y2);
     await expect(text).toHaveText('21:00 Uhr');
