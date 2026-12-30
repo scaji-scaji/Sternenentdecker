@@ -37,7 +37,29 @@ function zieheKontur(k,von,nach){const d=((nach[0]-von[0]+540)%360+360)%360-180;
  for(let j=Math.ceil(Math.min(von[0],von[0]+d)/STUFE);j<=Math.floor(Math.max(von[0],von[0]+d)/STUFE);j++)k[(j%PUNKTE+PUNKTE)%PUNKTE]=Math.round(Math.max(0,Math.min(85,von[1]+(nach[1]-von[1])*(j*STUFE-von[0])/d))*10)/10}
 const abstand=(a,b)=>Math.abs(((a-b+540)%360+360)%360-180),imSektor=(j,i)=>Math.round(j*STUFE/45)%8===i;
 // Höchste Stelle je Himmelsrichtung, für Listen und Regler
-const hoehenAus=k=>Array.from({length:8},(_,i)=>Math.round(Math.max(...k.filter((_,j)=>imSektor(j,i)))));
+const hoehenAus=roh=>{const k=glaette(roh).k;return Array.from({length:8},(_,i)=>Math.round(Math.max(...k.filter((_,j)=>imSektor(j,i)))))};
+// Aus der von Hand abgefahrenen, zittrigen Kontur werden gerade Dachkanten und senkrechte Wände. Gespeichert bleibt die Messung.
+// ecken: [Stelle im Raster, Höhe], wand: Stellen, nach denen die Kante senkrecht springt
+const ZITTERN=2;// Grad, so weit darf die gerade Kante von der Messung abweichen
+const glattSpeicher=new WeakMap();
+// Ein gerader First läuft am Himmel auf einem Großkreis
+function gerade(a,ha,b,hb,x){const w=(b-a)*STUFE*RAD;return w<=0?ha:Math.atan((Math.tan(ha*RAD)*Math.sin((b-x)*STUFE*RAD)+Math.tan(hb*RAD)*Math.sin((x-a)*STUFE*RAD))/Math.sin(w))/RAD}
+function glaette(roh){let r=glattSpeicher.get(roh);if(r)return r;const N=PUNKTE,um=j=>(j%N+N)%N,m=roh.map((_,j)=>[-1,0,1].map(d=>roh[um(j+d)]).sort((a,b)=>a-b)[1]);
+ // Wände: Hier ändert sich die Höhe auf kurzer Strecke stark. Der Sprung kommt an die Stelle der halben Höhe.
+ const steil=j=>Math.abs(m[um(j+1)]-m[um(j)])>STUFE*1.6?Math.sign(m[um(j+1)]-m[um(j)]):0,wand=new Set();let start=0;while(start<N&&steil(start-1))start++;
+ for(let j=start;j<start+N;j++){const s=steil(j);if(!s)continue;let e=j;while(e<start+N&&steil(e)===s)e++;const a=m[um(j)],b=m[um(e)];
+  if(Math.abs(b-a)>=6&&e-j<=8){let q=j;while(q<e-1&&(m[um(q+1)]-(a+b)/2)*s<0)q++;for(let x=j;x<=q;x++)m[um(x)]=a;for(let x=q+1;x<=e;x++)m[um(x)]=b;wand.add(um(q))}j=e-1}
+ // Ecken suchen: erst die Wände und mindestens alle 60° eine Stelle, dann dort teilen, wo die Gerade zu weit danebenliegt
+ let ecken=new Set([...wand].flatMap(q=>[q,um(q+1)]));if(!ecken.size)ecken.add(m.indexOf(Math.max(...m)));
+ for(let neu=true;neu;){neu=false;const l=[...ecken].sort((a,b)=>a-b);l.forEach((a,i)=>{const b=i+1<l.length?l[i+1]:l[0]+N;if(b-a<2)return;let weit=ZITTERN,wo=null;
+  for(let x=a+1;x<b;x++){const d=b-a>40?99-Math.abs(x-(a+b)/2):Math.abs(m[um(x)]-gerade(a,m[um(a)],b,m[um(b)],x));if(d>weit){weit=d;wo=x}}
+  if(wo!=null){ecken.add(um(wo));neu=true}})}
+ // Höhen der Ecken so ausgleichen, dass die Geraden mitten durch die Messung laufen
+ const l=[...ecken].sort((a,b)=>a-b),h=l.map(j=>m[j]),n=l.length;
+ for(let runde=0;runde<30&&n>1;runde++)for(let i=0;i<n;i++){let z=0,s=0;for(const[seite,q]of[[-1,(i+n-1)%n],[1,(i+1)%n]]){const w=um((l[q]-l[i])*seite)||N;if(seite<0?wand.has(l[q])&&w===1:wand.has(l[i])&&w===1)continue;
+   for(let x=seite<0?1:0;x<w;x++){const g=1-x/w;z+=g*(m[um(l[i]+seite*x)]-h[q]*(1-g));s+=g*g}}if(s)h[i]=Math.max(0,z/s)}
+ const k=[...m];l.forEach((a,i)=>{const b=i+1<n?l[i+1]:l[0]+N,hb=h[(i+1)%n];for(let x=a;x<b;x++)k[um(x)]=gerade(a,h[i],b,hb,x)});
+ r={k,ecken:l.map((j,i)=>[j,h[i]]),wand};glattSpeicher.set(roh,r);return r}
 // Eine Richtung von Hand ändern: Dort ersetzt ein gerades Dach die abgefahrene Kontur
 function setzeRichtung(d,i,h){d.h[i]=h;if(d.kontur)d.kontur=d.kontur.map((x,j)=>imSektor(j,i)?Math.round(dach(d.h,j*STUFE)*10)/10:x)}
 // Lücken schließen: kleine gerade verbinden, in großen gilt weiter die alte Höhe
@@ -45,7 +67,7 @@ function fuelleKontur(k,alt){const r=[...k],da=k.map((x,j)=>x==null?-1:j).filter
  da.forEach((a,n)=>{const b=da[(n+1)%da.length],w=(b-a+PUNKTE)%PUNKTE||PUNKTE;for(let q=1;q<w;q++){const j=(a+q)%PUNKTE;r[j]=Math.round((w*STUFE<=15?k[a]+(k[b]-k[a])*q/w:alt(j*STUFE))*10)/10}});return r}
 // Ohne Kontur steht in jeder der acht Richtungen ein Dach mit geradem First.
 // Von der Mitte zur Seite wirkt ein gerader First etwas niedriger, daher der Kosinus.
-function horizont(az){const k=umriss.kontur;if(k){const x=((az%360+360)%360)/STUFE,j=Math.floor(x),f=x-j;return k[j%PUNKTE]*(1-f)+k[(j+1)%PUNKTE]*f}
+function horizont(az){const k=umriss.kontur&&glaette(umriss.kontur).k;if(k){const x=((az%360+360)%360)/STUFE,j=Math.floor(x),f=x-j;return k[j%PUNKTE]*(1-f)+k[(j+1)%PUNKTE]*f}
  return dach(umriss.h,az)}
 function dach(h,az){const i=Math.round(az/45)%8,d=((az-i*45+540)%360-180)*RAD;return Math.atan(Math.tan(Math.min(89,h[i])*RAD)*Math.cos(d))/RAD}
 // Stützstellen rundum, an den Hauskanten doppelt, damit die Stufen senkrecht bleiben
