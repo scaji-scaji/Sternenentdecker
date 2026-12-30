@@ -91,10 +91,10 @@ const GPSFEHLER={1:['Der Standort ist für diese Seite gesperrt. Erlaube ihn in 
 const gpsFehler=x=>GPSFEHLER[x?.code]||GPSFEHLER[2];
 const kmZwischen=(a,b)=>Math.hypot(a.lat-b.lat,(a.lon-b.lon)*Math.cos(b.lat*RAD))*111;
 async function ortung(){if(!navigator.geolocation)throw{code:2};
- const{coords:c}=await new Promise((ja,nein)=>navigator.geolocation.getCurrentPosition(ja,nein,{enableHighAccuracy:true,timeout:20000,maximumAge:60000})),hier={lat:+c.latitude.toFixed(3),lon:+c.longitude.toFixed(3)};
+ const{coords:c}=await new Promise((ja,nein)=>navigator.geolocation.getCurrentPosition(ja,nein,{enableHighAccuracy:true,timeout:20000,maximumAge:60000})),hier={lat:+c.latitude.toFixed(5),lon:+c.longitude.toFixed(5)};
  if(!App.imRahmen(hier.lat,hier.lon))throw{code:4};
  let nah=null;try{for(const x of await ladeListe()){const w=kmZwischen({lat:x[2],lon:x[3]},hier);if(!nah||w<nah.w-.01||w<nah.w+.01&&x[1].length<nah.x[1].length)nah={w,x}}}catch{}
- const name=nah&&nah.w<15?nah.x[1]:'';return{...hier,name:name?'Standort bei '+name:'Mein Standort',kurz:name||'Mein Standort'}}
+ const name=nah&&nah.w<15?nah.x[1]:'';return{...hier,streuung:(c.accuracy||0)/1000,name:name?'Standort bei '+name:'Mein Standort',kurz:name||'Mein Standort'}}
 async function gps(){const d=e,melde=t=>{const x=$('eGpsStand');if(x&&e===d)x.textContent=t},knopf=$('eGps');knopf.disabled=true;melde('Standort wird gesucht …');
  try{const lage=await ortung();if(e!==d||!dlg.open||SCHRITTE[s]!=='wo')return;nimmLage(lage)}
  catch(x){melde(gpsFehler(x).join(' ').trim())}finally{knopf.disabled=false}}
@@ -114,14 +114,24 @@ wahl.onclick=x=>{if(x.target===wahl){wahl.close();return}
  const b=x.target.closest('#oListe button');if(!b)return;
  if(b.dataset.ort){wahl.close();App.waehleOrt(b.dataset.ort);melde('')}
  else if(b.id==='oGps')nutzeStandort(b);
+ else if(b.id==='oJa'||b.id==='oNein')antwort[b.id]();
  // Eine angefangene Einrichtung nicht überschreiben, sie steht dort zum Fortsetzen in der Liste
  else{wahl.close();App.ansicht('einrichten','oben');Geraete.bereich('orte');if(!merken.lies('entwurfOrt'))$('ortNeu').click()}};
-// Steht man an einem gespeicherten Ort, gilt dieser, denn dort sind die Hindernisse schon eingetragen
+// Steht man an einem gespeicherten Ort, gilt dieser, denn dort sind die Hindernisse schon eingetragen. Eine Dachkante passt aber nur wenige Meter weit.
+// Ist die gespeicherte Lage grob (aus der Ortssuche oder bis Version 2.0 geortet) oder die Ortung ungenau, fragt die App nach.
+const AM_ORT=.05,FRAGEN_BIS=1;// km
+const grob=p=>[p.lat,p.lon].every(x=>Math.abs(x-+x.toFixed(3))<1e-9);
+let antwort=null;
 async function nutzeStandort(knopf){const lauf=++suchlauf;knopf.disabled=true;$('oStand').textContent='Standort wird gesucht …';
  try{const lage=await ortung();if(lauf!==suchlauf)return;
-  const l=Object.values(App.orte()),schnell=schnellOrt(),da=l.filter(p=>p.id!==schnell&&kmZwischen(p,lage)<.3).sort((a,b)=>kmZwischen(a,lage)-kmZwischen(b,lage))[0];
-  const p=da?(da.bis?{...da,bis:Math.max(da.bis,Date.now()+3*TAG)}:da):angenommen(l.length?jetztId():'ort-'+Date.now().toString(36),lage,l.length?3:0);
-  wahl.close();if(p!==da)App.speichereOrt(p);App.waehleOrt(p.id);melde('')}
+  const l=Object.values(App.orte()),schnell=schnellOrt(),nah=l.filter(p=>p.id!==schnell).map(p=>({p,km:kmZwischen(p,lage)})).sort((a,b)=>a.km-b.km);
+  const da=nah.find(x=>x.km<AM_ORT&&!grob(x.p)),frage=nah.find(x=>x.km<(grob(x.p)?FRAGEN_BIS:Math.min(FRAGEN_BIS,lage.streuung)));
+  const nimm=(p,neu)=>{wahl.close();if(neu)App.speichereOrt(p);App.waehleOrt(p.id);melde('')};
+  const dort=(p,mehr)=>{const neu={...p,...mehr,...(p.bis?{bis:Math.max(p.bis,Date.now()+3*TAG)}:{})};nimm(neu,!!(mehr||p.bis))};
+  const woanders=()=>nimm(angenommen(l.length?jetztId():'ort-'+Date.now().toString(36),lage,l.length?3:0),true);
+  if(da)dort(da.p);else if(!frage)woanders();
+  else{const p=frage.p;antwort={oJa:()=>dort(p,grob(p)&&lage.streuung<=AM_ORT?{lat:lage.lat,lon:lage.lon}:null),oNein:woanders};$('oStand').textContent='';
+   $('oListe').innerHTML=`<p id="oFrage">Bist du gerade bei „${esc(p.name)}“?</p><div class="punkte" role="group" aria-labelledby="oFrage">${zeile('id="oJa"','ort','Ja, diesen Ort nehmen','Mit den Hindernissen, die du dort eingetragen hast')}${zeile('id="oNein"','gps','Nein, ich bin woanders','Gilt drei Tage, mit fast freier Sicht ringsum')}</div>`;$('oJa').focus()}}
  catch(x){if(lauf===suchlauf)$('oStand').textContent=gpsFehler(x)[0]}finally{knopf.disabled=false}}
 
 // ---- Abgefahrene Dachkante ----

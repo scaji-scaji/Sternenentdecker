@@ -572,3 +572,15 @@ test.describe('Behoben in Version 2.0', () => {
     expect(t.split('. ').find(s => s.includes('fragt die Karte bei Open-Meteo'))).toContain('Bilder der Wolkenkarte');
   });
 });
+
+test.describe('Behoben in Version 2.0.1', () => {
+  test('Der eigene Standort wird auf wenige Meter genau gespeichert, nicht auf 100 m gerundet', async ({ app, page }) => {
+    await app.oeffne();
+    await page.evaluate(() => { navigator.geolocation.getCurrentPosition = ja => ja({ coords: { latitude: 50.941278, longitude: 6.958281, accuracy: 8 } }); });
+    await page.locator('#ortKnopf').click();
+    await page.locator('#oGps').click();
+    await expect(page.locator('#ortswahl')).toBeHidden();
+    const l = Object.values(await app.gespeichert('orte'));
+    expect(l[1]).toMatchObject({ lat: 50.94128, lon: 6.95828 });
+  });
+});
