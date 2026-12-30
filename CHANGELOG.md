@@ -1,5 +1,11 @@
 # Änderungen am Sternenentdecker
 
+## Version 1.31.1
+30. Dezember 2026, Himmel am Tag
+
+- Behoben: Der Ablauf bis zur Dunkelheit kommt jetzt auch, wenn noch ein Himmelsobjekt gewählt ist, und auch dann, wenn sich die App direkt bei „Himmel“ öffnet.
+- Geändert: Am Tag beginnt die Stundenskala bei der jetzigen Uhrzeit statt erst bei Sonnenuntergang. „Jetzt“ zeigt den Himmel von diesem Moment auch am Tag.
+
 ## Version 1.31
 30. Dezember 2026, Vom Abend bis zur Dunkelheit
 

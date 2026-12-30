@@ -479,6 +479,41 @@ test.describe('Ausrichten am Tag', () => {
   });
 });
 
+test.describe('Behoben in Version 1.31.1', () => {
+  // Wie auf dem Handy: Um 9 Uhr öffnet die App wieder dort, wo sie vorher mit gewähltem Neptun offen war
+  const mitNeptun = async (app, page, ansicht) => {
+    const jetzt = Date.parse('2026-12-30T09:08:00+01:00'), mt = Date.parse('2026-12-30T12:00:00+01:00');
+    await app.oeffne({ jetzt: '2026-12-30T09:08:00+01:00', daten: { ...MIT_ORT, stand: { zeit: jetzt - 60e3, app: { ansicht, modus: 'nacht', d: 0, mt, t: mt + 4.5 * 36e5, az: 220, hoehe: 40, wahl: 'Neptune', roll: 0 } } } });
+    return page.evaluate(() => uhr(nacht(0).dunkelVon) + ' Uhr');
+  };
+  test('Der Ablauf bis zur Dunkelheit kommt auch mit gewähltem Objekt', async ({ app, page }) => {
+    const dunkel = await mitNeptun(app, page, 'heute');
+    await app.bereich('himmel');
+    await expect(page.locator('#uhr')).toHaveText(dunkel);
+    await expect(page.locator('#kartenInfo')).toContainText('Neptun');
+  });
+  test('Der Ablauf kommt auch, wenn sich die App direkt bei „Himmel“ öffnet', async ({ app, page }) => {
+    const dunkel = await mitNeptun(app, page, 'himmel');
+    await expect(page.locator('#uhr')).toHaveText(dunkel);
+  });
+  test('Am Tag beginnt die Stundenskala bei der jetzigen Uhrzeit', async ({ app, page }) => {
+    await app.oeffne({ jetzt: '2026-12-30T13:05:00+01:00' });
+    await page.clock.pauseAt(new Date('2026-12-30T13:06:00+01:00'));
+    await app.bereich('himmel');
+    await page.clock.runFor(5000);
+    const regler = page.locator('#zeit');
+    await regler.focus(); await regler.press('Home'); await page.clock.runFor(100);
+    await expect(page.locator('#uhr')).toHaveText('13:06 Uhr');
+    await regler.press('End'); await page.clock.runFor(100);
+    await expect(page.locator('#uhr')).toHaveText(await page.evaluate(() => uhr(nacht(0).bis)) + ' Uhr');
+    await page.locator('#jetzt').click(); await page.clock.runFor(100);
+    await expect(page.locator('#uhr')).toHaveText('13:06 Uhr');
+    // Morgen beginnt die Skala wie gewohnt bei Sonnenuntergang
+    await page.locator('#nachher').click(); await page.clock.runFor(100);
+    await expect(page.locator('#uhr')).toHaveText(await page.evaluate(() => uhr(nacht(1).von)) + ' Uhr');
+  });
+});
+
 test.describe('Ohne Touchscreen', () => {
   test.use({ isMobile: false, hasTouch: false });
   test('gibt es nur „Foto auswählen“, denn die Kamera lässt sich dort nicht öffnen', async ({ app, page }) => {

@@ -554,7 +554,7 @@ test.describe('Himmel', () => {
     expect(await blick(page)).toEqual(vorher);
   });
 
-  test('Kein Ablauf im Dunkeln, mit gewähltem Ziel und bei reduzierter Bewegung', async ({ app, page }) => {
+  test('Kein Ablauf im Dunkeln, bei gezeigter Uhrzeit und bei reduzierter Bewegung', async ({ app, page }) => {
     await app.oeffne({ jetzt: '2026-12-28T20:10:00+01:00' });
     await app.bereich('himmel');
     await expect(page.locator('#uhr')).toHaveText('20:10 Uhr');
