@@ -553,3 +553,22 @@ test.describe('Ohne Touchscreen', () => {
     await expect(page.getByText('Foto aufnehmen', { exact: true })).toBeHidden();
   });
 });
+
+test.describe('Behoben in Version 2.0', () => {
+  test('Skizzen leuchten bei Rotlicht rot, nicht gelb', async ({ app, page }) => {
+    await app.oeffne();
+    await page.evaluate(() => document.querySelector('[data-rot]').click());
+    // Helle Fläche mitten im Bildfeld, wie der Kern eines Kugelhaufens oder der Mond
+    await page.evaluate(() => { Infobox.oeffne('M13', 0); document.querySelector('#infobox figure svg').insertAdjacentHTML('beforeend', '<circle r="60" fill="#fff"/>'); });
+    const bild = (await page.locator('#infobox figure svg').first().screenshot()).toString('base64');
+    const [r, g, b] = await page.evaluate(async d => { const i = new Image(); i.src = 'data:image/png;base64,' + d; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d'); x.drawImage(i, 0, 0); return [...x.getImageData(i.width / 2, i.height / 2, 1, 1).data]; }, bild);
+    expect(r).toBeGreaterThan(120);
+    expect(g).toBeLessThan(r / 2.5); expect(b).toBeLessThan(r / 2.5);
+  });
+  test('Der Datenschutztext sagt, wann die Karte bei Open-Meteo nachfragt', async ({ app, page }) => {
+    await app.oeffne();
+    const t = await page.locator('p.klein', { hasText: 'keine Cookies' }).textContent();
+    // „Nur wenn sie fehlen“ stand hinter dem Sonnenbild und bezog sich damit auf das Falsche
+    expect(t.split('. ').find(s => s.includes('fragt die Karte bei Open-Meteo'))).toContain('Bilder der Wolkenkarte');
+  });
+});

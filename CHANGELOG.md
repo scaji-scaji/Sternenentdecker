@@ -1,5 +1,16 @@
 # Änderungen am Sternenentdecker
 
+## Version 2.0
+30. Dezember 2026, Mondkarte, Milchstraße und echte Skizzen
+
+- Neu: 18 Glanzstücke haben eigene Okularskizzen, zum Beispiel der Orionnebel mit seinen Flügeln, der Ringnebel und die Plejaden mit ihren echten Sternen. Der Mond zeigt sein wirkliches Gesicht mit den Schatten der gewählten Uhrzeit.
+- Neu: Bei Planeten zeigt eine Lupe neben dem Bildfeld, worauf du achten kannst: Saturns Ringe in ihrer jetzigen Neigung, die Phase der Venus und Jupiters Wolkenbänder mit Monden, Schatten und Großem Roten Fleck.
+- Neu: Die Milchstraße liegt als zartes Band auf der Himmelskarte. Bei Mondlicht und aufgehelltem Himmel ist sie blasser.
+- Neu: Mondkarte: Öffne unter „Mond“ die Karte und tippe auf Krater, Berge und Täler. Was an der Schattengrenze liegt, ist hervorgehoben. 38 Ziele kannst du abhaken, und mit den Pfeilen siehst du die nächsten Nächte.
+- Neu: Unter „Termine“ steht, wann der Schatten eines Mondes über Jupiter zieht und wann der Große Rote Fleck zu uns zeigt. Gezeigt wird nur, was an deinem Ort zu sehen ist.
+- Neu: Die App öffnet auch ohne Internet, sobald du sie einmal mit Empfang geöffnet hast. Ob es geklappt hat, steht unter „Einrichten“ bei „Startbildschirm und offline“.
+- Behoben: Die Skizzen leuchten bei Rotlicht nicht mehr gelb, sondern rot.
+
 ## Version 1.34.1
 30. Dezember 2026, Himmel wieder zu sehen
 

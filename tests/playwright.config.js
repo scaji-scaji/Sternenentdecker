@@ -20,6 +20,8 @@ module.exports = defineConfig({
     locale: 'de-DE',
     timezoneId: 'Europe/Berlin',
     screenshot: 'only-on-failure',
+    // Sonst gingen Abrufe an den nachgestellten Diensten vorbei. offline.spec.js erlaubt ihn ausdrücklich.
+    serviceWorkers: 'block',
   },
   webServer: {
     command: `python3 -m http.server ${PORT}`,

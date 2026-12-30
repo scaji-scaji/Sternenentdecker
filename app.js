@@ -150,6 +150,7 @@ function karte(){const W=cv.clientWidth,H=cv.clientHeight,d=Math.min(2,devicePix
  // Mit Kamera scheint das echte Bild durch. Am Tag ist es hell, dann braucht der Himmel mehr Deckung.
  if(z.kam){const h=hor(matrix(Date.now()),koerper('Sun',Date.now()))[1];cx.clearRect(0,0,W,H);cx.globalAlpha=h>0?.68:h>-10?.6:.5;cx.fillRect(0,0,W,H);cx.globalAlpha=1}else cx.fillRect(0,0,W,H);
  if(film&&!rot)abendhimmel(cx,W,H,sonne,pe);
+ if(!istTag())milchstrasse(cx,W,H,S,m,c,re,ob,F,rot,ein(-11,-17));
  const wahl=ALLE.find(o=>o.id===z.wahl);
  // Figuren
  cx.lineWidth=1.2;if(!istTag())for(const f of LINIE3){const hell=wahl?.id===f.id&&wahl.bild;cx.strokeStyle=hell?F.akz:F.leise;cx.globalAlpha=(hell?1:z.kam?.6:.38)*ein(-9,-14);cx.beginPath();for(const l of f.p){let vor=null;for(const v of l){const p=pv(v);if(p&&vor)cx.lineTo(...p);else if(p)cx.moveTo(...p);vor=p}}cx.stroke()}
@@ -198,6 +199,16 @@ function karte(){const W=cv.clientWidth,H=cv.clientHeight,d=Math.min(2,devicePix
  if(istTag())b='Sonne: '+(sonne[1]<0?'unter dem Horizont':richtung(sonne[0])+', '+Math.round(sonne[1])+'° hoch'+(frei(sonne)?'':', verdeckt'));
  zeitband();const w=wolke(z.t);$('blick').textContent=b+(w!=null?' · '+Math.round(w)+' % Wolken':'');
  document.querySelectorAll('#richtung button').forEach((x,i)=>x.setAttribute('aria-pressed',i<8?z.hoehe<78&&Math.round(z.az/45)%8===i:z.hoehe>=78))}
+// Milchstraße: grobes Bild, für jeden Bildpunkt zurück zur Stelle am Himmel gerechnet und weich vergrößert. Mond und heller Himmel lassen sie verblassen.
+let milch=null,milchBild=null;
+function milchstrasse(cx,W,H,S,m,c,re,ob,F,rot,da){const mond=hor(m,koerper('Moon',z.t))[1],al=da*(z.kam?.7:1)*({hell:.4,dorf:.7,dunkel:1}[platz.himmel]??.7)*(1-.7*Math.max(0,Math.sin(mond*RAD))**.5*nacht(z.n).hell);if(al<.02)return;
+ milch??=Uint8Array.from([...MILCHSTRASSE.matchAll(/([a-p])(\d*)/g)].flatMap(q=>Array(+q[2]||1).fill(q[1].charCodeAt(0)-97)));
+ const G=5,b=Math.ceil(W/G)+1,h=Math.ceil(H/G)+1;milchBild??=document.createElement('canvas');if(milchBild.width!==b||milchBild.height!==h){milchBild.width=b;milchBild.height=h}
+ const x=milchBild.getContext('2d'),d=x.createImageData(b,h),f=parseInt((rot?F.ink:'#d6e4ea').slice(1),16);
+ for(let j=0,k=0;j<h;j++)for(let i=0;i<b;i++,k+=4){const X=(i*G-W/2)/S,Y=(H/2-j*G)/S,q=X*X+Y*Y,l=z.kam?1/Math.sqrt(1+q):1/(4+q),n=z.kam?l:(4-q)*l,g=z.kam?l:4*l,o=c[2]*n+(re[2]*X+ob[2]*Y)*g;if(o<-.05)continue;
+  const nord=c[1]*n+(re[1]*X+ob[1]*Y)*g,west=-(c[0]*n+(re[0]*X+ob[0]*Y)*g),v=m.map(r=>r[0]*nord+r[1]*west+r[2]*o),ra=(Math.atan2(v[1],v[0])/RAD+360)%360/1.5,de=(Math.asin(Math.max(-1,Math.min(1,v[2])))/RAD+90)/1.5,r0=Math.floor(ra),d0=Math.min(119,Math.floor(de)),fr=ra-r0,fd=de-d0,w=(r,e)=>milch[(d0+e)*240+(r0+r)%240];
+  d.data[k]=f>>16;d.data[k+1]=f>>8&255;d.data[k+2]=f&255;d.data[k+3]=((w(0,0)*(1-fr)+w(1,0)*fr)*(1-fd)+(w(0,1)*(1-fr)+w(1,1)*fr)*fd)*7*al}
+ x.putImageData(d,0,0);cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';cx.drawImage(milchBild,-G/2,-G/2,b*G,h*G)}
 // Bildpunkte je Bogenmaß in der Mitte der Karte. Mit Kamera so groß wie im Kamerabild, z.passung gleicht aus, was am Handy anders ist.
 const massstab=()=>z.kam?z.kam()*(z.passung||1):cv.clientHeight/1.5*z.zoom;
 // Bahn des gewählten Ziels mit Uhrzeiten, fünf Stunden vor und nach der gezeigten Zeit
@@ -427,8 +438,22 @@ function zeigeHighlights(){const l=highlights(30),n0=mittag(0),nr=t=>Math.max(0,
  const liste=f=>l.map((e,i)=>e.phase==null&&!e.dunkel&&f(e)?nah(e,i):'').join(''),frei=liste(e=>!verdeckt(e)),dunkel=l.filter(e=>e.dunkel).map(e=>e.dunkel);
  const phasen=l.map((e,i)=>e.phase==null?'':`<button type="button" data-i="${i}">${mondSvg([0,90,179.9,270][e.phase],[0,.5,1,.5][e.phase])}<b>${teile(e.t,{day:'numeric',month:'short'})}</b><span>${e.titel}</span></button>`).filter(Boolean).slice(0,4).join('');
  $('highlights').innerHTML=`<div class="phasen" role="group" aria-label="Mondphasen">${phasen}</div>${dunkel.length?`<p class="klein">Dunkle Abende für Galaxien und Nebel: ${dunkel.join(' und ')}</p>`:''}${frei?'<h2>Nächste Wochen</h2>'+kasten(frei):''}${zu?`<details class="verdeckt"><summary><b>An deinem Ort verdeckt</b><span class="r">${zu===1?'1 Termin':zu+' Termine'}</span></summary>${kasten(liste(verdeckt))}</details>`:''}`;
+ if(jetztAnsicht==='termine')zeigeJupiter();
  $('highlights').onclick=x=>{const b=x.target.closest('[data-i]');if(!b)return;const e=l[b.dataset.i];z.wahl=null;if(e.az!=null){z.az=e.az;z.hoehe=Math.max(passend(e.az),Math.min(80,e.alt))}setzeNacht(e.n??nr(e.t),e.ohneZeit?undefined:e.t);z.gezeigt=!e.ohneZeit;e.az!=null?zumHimmel():ansicht('heute','oben')};
  $('spaeter').innerHTML=kasten(spaeter().map(e=>ev(e,null,teile(e.t,{day:'numeric',month:'short'})+'<br><small>'+teile(e.t,{year:'numeric'})+(e.zeit?', '+uhr(e.t):'')+'</small>')).join(''))}
+
+// Jupiter-Ereignisse der nächsten 30 Nächte, solange Jupiter am Ort frei steht. Schatten einzeln, der häufige Fleck in einer Zeile zum Aufklappen.
+// Nacht für Nacht in kleinen Schritten, damit die Seite auf langsamen Handys nicht stockt.
+let jupiterLauf=0;
+function zeigeJupiter(){const lauf=++jupiterLauf,l=[];let n=0;(function weiter(){if(lauf!==jupiterLauf)return;const los=performance.now();while(n<30){l.push(...jupiterNacht(n++).filter(e=>(e.bis??e.t)>Date.now()));if(n<30&&performance.now()-los>30)return void setTimeout(weiter)}jupiterListe(l)})()}
+function jupiterListe(l){const s=l.filter(e=>e.art==='schatten'),f=l.filter(e=>e.art==='fleck'),wo=e=>richtung(e.az)+', '+Math.round(e.alt)+'° hoch';
+ const zeile=(kopf,titel,klein,innen)=>`<details class="ev"><summary><span class="d">${kopf}</span><span><b>${titel}</b><small>${klein}</small></span></summary><div class="innen">${innen}</div></details>`,knopf=e=>`<button type="button" data-info="Jupiter" data-n="${e.n}">Infos zu Jupiter</button><button type="button" data-jup="${e.n}" data-t="${e.t}">Am Himmel zeigen</button>`;
+ const schatten=e=>zeile(datum(e.t)+'<br><small>'+uhr(e.t)+' Uhr</small>','Schatten '+e.wessen,wo(e),`<p>Ein kleiner schwarzer Punkt wandert über Jupiter, ${schattenText(e)}. Nimm ab etwa 100-facher Vergrößerung und warte auf ruhige Luft.</p>${knopf(e)}`),erste=s.slice(0,3),rest=s.slice(3);
+ $('jupiterTermine').innerHTML=l.length?`<h2>Jupiter im Teleskop</h2><div class="kasten evs">${erste.map(schatten).join('')}${f.length?zeile(datum(f[0].t)+'<br><small>'+uhr(f[0].t)+' Uhr</small>','Großer Roter Fleck','Der nächste von '+f.length+(f.length===1?' Termin':' Terminen'),`<p>Zu diesen Zeiten zeigt der Fleck genau zu uns. Etwa 50 Minuten davor und danach ist er noch gut zu sehen. Er wirkt blass lachsfarben.</p><ul class="jup">${f.map(e=>`<li><b>${datum(e.t)}</b><span>${uhr(e.t)} Uhr, ${wo(e)}</span></li>`).join('')}</ul>${knopf(f[0])}`):''}</div>${rest.length?`<details class="verdeckt"><summary><b>Weitere Schatten</b><span class="r">${rest.length===1?'1 Termin':rest.length+' Termine'}</span></summary><div class="kasten evs">${rest.map(schatten).join('')}</div></details>`:''}`:'';
+ $('jupiterTermine').onclick=x=>{const b=x.target.closest('[data-jup]');if(b)window.App.zeige(+b.dataset.jup,+b.dataset.t,'Jupiter')}}
+
+// Rechnet auf dem Handy einen Moment, deshalb erst, wenn „Termine“ offen ist
+beiAnsicht.termine=()=>{if(!istTag())setTimeout(()=>{if(jetztAnsicht==='termine')zeigeJupiter()},30)};
 
 // ---- Horizont ----
 const HOEHENTEXT='Eine Faust am ausgestreckten Arm sind etwa 10°. Alles unterhalb dieser Höhe blendet die App aus.';
