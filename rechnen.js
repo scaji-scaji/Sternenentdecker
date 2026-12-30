@@ -30,6 +30,8 @@ const matrix=ms=>A.Rotation_EQJ_HOR(A.MakeTime(new Date(ms)),ORT).rot;
 function hor(m,v){const x=m[0][0]*v[0]+m[1][0]*v[1]+m[2][0]*v[2],y=m[0][1]*v[0]+m[1][1]*v[1]+m[2][1]*v[2],z=m[0][2]*v[0]+m[1][2]*v[1]+m[2][2]*v[2];
  return[(Math.atan2(-y,x)/RAD+360)%360,Math.asin(Math.max(-1,Math.min(1,z)))/RAD]}
 function koerper(b,ms){const e=A.Equator(b,A.MakeTime(new Date(ms)),ORT,false,true).vec;return norm([e.x,e.y,e.z])}
+// Brennweite in Bildpunkten für ein Kamerabild der Größe b x h: Hauptkamera bei 1×, rund 25 mm auf Kleinbild
+const brennweite=(b,h)=>25/43.27*Math.hypot(b,h);
 // Oberkante der Hindernisse. Wurde die Dachkante mit dem Handy abgefahren, gilt diese Kontur: alle 1,5° eine Höhe, ab Norden nach Osten.
 const STUFE=1.5,PUNKTE=360/STUFE;
 // Zieht die Kontur von einem Blickpunkt [Azimut, Höhe] zum nächsten. Wer zurückfährt, überschreibt.

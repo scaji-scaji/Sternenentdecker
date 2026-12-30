@@ -422,7 +422,8 @@ test.describe('Himmelsrichtung bei „Handy folgen“', () => {
 test.describe('Boden bei „Handy folgen“', () => {
   // Gemeldet am 29.12.2026: Zwischen 1° unter und 1° über dem Horizont waren Himmel und Boden vertauscht
   test('Der Boden bleibt unten, auch wenn die Kamera genau zum Horizont zeigt', async ({ app, page }) => {
-    await app.oeffne(); await app.bereich('himmel');
+    // Die Landschaft steht nur an Orten ohne gemessene Höhen
+    await app.oeffne({ daten: { orte: { [ORT.id]: { ...ORT, geschaetzt: true } }, ort: ORT.id } }); await app.bereich('himmel');
     await page.evaluate(() => { window.sensor = setInterval(() => dispatchEvent(new DeviceOrientationEvent('deviceorientationabsolute', { alpha: 180, beta: 90, gamma: 0, absolute: true })), 50); });
     await page.locator('#folgen').click();
     await expect(page.locator('#bLeiste')).toBeVisible();

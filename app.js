@@ -139,23 +139,28 @@ const cv=$('karte'),cx=cv.getContext('2d');let ziele=[],figuren=[];
 const enu=(az,alt)=>[Math.sin(az*RAD)*Math.cos(alt*RAD),Math.cos(az*RAD)*Math.cos(alt*RAD),Math.sin(alt*RAD)];
 const STERN3=STERNE.map(s=>[vek(s[0],s[1]),s[2],s[3]]),NAME3=STERNNAMEN.map(s=>[s[0],vek(s[1],s[2])]),LINIE3=FIGUREN.map(f=>({...f,v:vek(f.ra,f.dec),p:f.l.map(l=>l.map(c=>vek(...c)))}));
 function karte(){const W=cv.clientWidth,H=cv.clientHeight,d=Math.min(2,devicePixelRatio||1);if(!W)return;if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=W*d;cv.height=H*d}cx.setTransform(d,0,0,d,0,0);
- const folge=z.blick,m=matrix(z.t),c=folge?folge.c:enu(z.az,z.hoehe),re=folge?folge.re:[Math.cos(z.az*RAD),-Math.sin(z.az*RAD),0],ob=folge?folge.ob:[-Math.sin(z.hoehe*RAD)*Math.sin(z.az*RAD),-Math.sin(z.hoehe*RAD)*Math.cos(z.az*RAD),Math.cos(z.hoehe*RAD)],S=H/1.5*z.zoom;
+ const folge=z.blick,m=matrix(z.t),c=folge?folge.c:enu(z.az,z.hoehe),re=folge?folge.re:[Math.cos(z.az*RAD),-Math.sin(z.az*RAD),0],ob=folge?folge.ob:[-Math.sin(z.hoehe*RAD)*Math.sin(z.az*RAD),-Math.sin(z.hoehe*RAD)*Math.cos(z.az*RAD),Math.cos(z.hoehe*RAD)],S=massstab();
  const F={ink:farbe('ink'),leise:farbe('leise'),linie:farbe('linie'),mond:farbe('mond'),akz:farbe('akzent'),boden:farbe('boden')},rot=document.documentElement.classList.contains('rot');
- const pe=(e,min=-.3)=>{const k=e[0]*c[0]+e[1]*c[1]+e[2]*c[2];if(k<min&&min===-.3)return null;const f=2/(1+Math.max(k,-.99999));return[W/2+S*f*(e[0]*re[0]+e[1]*re[1]+e[2]*re[2]),H/2-S*f*(e[0]*ob[0]+e[1]*ob[1]+e[2]*ob[2])]};
+ const pe=(e,min=-.3)=>{const k=e[0]*c[0]+e[1]*c[1]+e[2]*c[2];if(z.kam&&k<.1)return null;if(k<min&&min===-.3)return null;const f=z.kam?1/k:2/(1+Math.max(k,-.99999));return[W/2+S*f*(e[0]*re[0]+e[1]*re[1]+e[2]*re[2]),H/2-S*f*(e[0]*ob[0]+e[1]*ob[1]+e[2]*ob[2])]};
  const pv=v=>pe(enu(...hor(m,v))),drin=p=>p&&p[0]>-20&&p[0]<W+20&&p[1]>-20&&p[1]<H+20;
  const sonne=hor(m,koerper('Sun',z.t)),g=cx.createLinearGradient(0,0,0,H),film=!istTag()&&!folge;
  // In der Dämmerung erscheint alles nach und nach: ab Sonnenhöhe a zu ahnen, ab b ganz da
  const ein=(a,b)=>film?Math.max(0,Math.min(1,(a-sonne[1])/(a-b))):1;
- g.addColorStop(0,farbe('himmel1'));g.addColorStop(1,farbe('himmel2'));cx.fillStyle=g;cx.fillRect(0,0,W,H);
+ g.addColorStop(0,farbe('himmel1'));g.addColorStop(1,farbe('himmel2'));cx.fillStyle=g;
+ // Mit Kamera scheint das echte Bild durch. Am Tag ist es hell, dann braucht der Himmel mehr Deckung.
+ if(z.kam){const h=hor(matrix(Date.now()),koerper('Sun',Date.now()))[1];cx.clearRect(0,0,W,H);cx.globalAlpha=h>0?.68:h>-10?.6:.5;cx.fillRect(0,0,W,H);cx.globalAlpha=1}else cx.fillRect(0,0,W,H);
  if(film&&!rot)abendhimmel(cx,W,H,sonne,pe);
  const wahl=ALLE.find(o=>o.id===z.wahl);
  // Figuren
- cx.lineWidth=1.2;if(!istTag())for(const f of LINIE3){const hell=wahl?.id===f.id&&wahl.bild;cx.strokeStyle=hell?F.akz:F.leise;cx.globalAlpha=(hell?1:.38)*ein(-9,-14);cx.beginPath();for(const l of f.p){let vor=null;for(const v of l){const p=pv(v);if(p&&vor)cx.lineTo(...p);else if(p)cx.moveTo(...p);vor=p}}cx.stroke()}
+ cx.lineWidth=1.2;if(!istTag())for(const f of LINIE3){const hell=wahl?.id===f.id&&wahl.bild;cx.strokeStyle=hell?F.akz:F.leise;cx.globalAlpha=(hell?1:z.kam?.6:.38)*ein(-9,-14);cx.beginPath();for(const l of f.p){let vor=null;for(const v of l){const p=pv(v);if(p&&vor)cx.lineTo(...p);else if(p)cx.moveTo(...p);vor=p}}cx.stroke()}
  cx.globalAlpha=1;
  const lim=istTag()?-9:film?5.6-Math.max(0,sonne[1]+15)*.66:5.6;for(const[v,mag,bv]of STERN3){if(mag>Math.min(4.7,lim))continue;const p=pv(v);if(!drin(p))continue;cx.globalAlpha=Math.min(1,1.15-mag*.13)*Math.min(1,(lim-mag)/.9);cx.fillStyle=rot?F.ink:bv>1.1?'#ffd2a8':bv<0.05?'#d5e6ff':'#fffaf0';cx.beginPath();cx.arc(p[0],p[1],Math.max(.7,3.5-mag*.62),0,7);cx.fill()}
  cx.globalAlpha=1;ziele=[];figuren=[];const belegt=[];
  const text=(s,p,col,gr,dy=0,fett=400,pflicht=false,kontur=false)=>{cx.font=fett+' '+gr+'px "Nunito Sans",sans-serif';const w=cx.measureText(s).width,x=Math.max(w/2+4,Math.min(W-w/2-4,p[0])),y=p[1]+dy,b=[x-w/2-3,y-gr,x+w/2+3,y+4];if(!pflicht&&belegt.some(q=>b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1]))return null;belegt.push(b);cx.textAlign='center';if(kontur){cx.strokeStyle=F.boden;cx.lineWidth=4;cx.lineJoin='round';cx.strokeText(s,x,y)}cx.fillStyle=col;cx.fillText(s,x,y);return b};
- const frei=h=>h[1]>horizont(h[0]),ueber=h=>z.durch||folge?h[1]>0:frei(h);
+ // Folgt die Karte dem Handy, stehen Häuser und Bäume nur an eingerichteten Orten da und erst, wenn die Himmelsrichtung bekannt ist
+ const hindernisse=folge?!z.kam&&!folge.offen&&!z.durch&&(!!umriss.kontur||!umriss.geschaetzt):true;
+ const frei=h=>h[1]>horizont(h[0]),ueber=h=>z.durch||!hindernisse?h[1]>0:frei(h);
+ if(z.kam&&wahl&&!istTag()&&!folge.offen)zielbahn(wahl,pe,text,F,W,H);
  if(istTag())sonnenweg(pe,drin,text,F,sonne);else{
  // Mond und Planeten
  for(const o of PLAN_OBJ){const h=hor(m,koerper(o.koerper,z.t)),p=pe(enu(...h));if(!drin(p)||!ueber(h)||(o.id==='Neptune'&&z.wahl!==o.id))continue;const da=o.id==='Moon'?film?.55+.45*ein(2,-8):1:Math.max(z.wahl===o.id?.5:0,ein(SONNE_MAX[o.id]+2,SONNE_MAX[o.id]-1));if(!da)continue;cx.globalAlpha=da;
@@ -177,34 +182,43 @@ function karte(){const W=cv.clientWidth,H=cv.clientHeight,d=Math.min(2,devicePix
  // Durch diesen Punkt darf die Kurve nicht laufen, denn er liegt im Bild unendlich weit draußen. Deshalb rückt sie notfalls um 0,02° zur Seite.
  const rand=(f,al,stil=F.boden)=>{const hinten=-Math.asin(Math.max(-1,Math.min(1,c[2])))/RAD,d=f((Math.atan2(c[0],c[1])/RAD+540)%360)-hinten,ruck=Math.abs(d)<.01?.02:0;
   cx.beginPath();if(d+ruck>0)cx.rect(-50,-50,W+100,H+100);for(const az of RUNDUM){const p=pe(enu(az,f(az)+ruck),-1);az?cx.lineTo(...p):cx.moveTo(...p)}cx.closePath();cx.globalAlpha=al;cx.fillStyle=stil;cx.fill('evenodd');cx.globalAlpha=1};
- if(folge)landschaft(cx,pe,rand,W,H,re,ob,rot,farbe('grund'));else{const boden=film&&!rot&&platz.umgebung!=='haeuser'?misch(F.boden,'#5d7355',tageslicht(sonne[1])):F.boden;z.durch?rand(()=>-1,1,boden):rand(horizont,1,boden)}
+ if(z.kam){}else if(folge){if(hindernisse)rand(horizont,1,rot?'#1c0401':'#143840');landschaft(cx,pe,rand,W,H,re,ob,rot,farbe('grund'))}else{const boden=film&&!rot&&platz.umgebung!=='haeuser'?misch(F.boden,'#5d7355',tageslicht(sonne[1])):F.boden;z.durch?rand(()=>-1,1,boden):rand(horizont,1,boden)}
  // Die Warnung gilt der Sonne von jetzt, auch wenn das Zeitband eine andere Uhrzeit zeigt
  const echt=folge&&z.fest?hor(matrix(Date.now()),koerper('Sun',Date.now())):sonne;
+ if(hindernisse){cx.globalAlpha=z.durch?.3:1;if(platz.umgebung==='haeuser')(umriss.kontur?haeuserzeile:haeuser)(cx,pe,z.az,rot,film?sonne[1]:null);else if(platz.umgebung==='baeume')baeume(cx,pe,z.az,rot,film?sonne[1]:null)}cx.globalAlpha=1;
+ // Die Warnung liegt über den Häusern, denn der Kompass kann danebenliegen
  if(folge&&echt[1]>0){const p=pe(enu(...echt));if(drin(p)){cx.fillStyle=F.mond;cx.beginPath();cx.arc(p[0],p[1],15,0,7);cx.fill();text(z.fest?'Sonne jetzt: nicht hineinschauen':'Sonne: nicht hineinschauen',p,F.ink,14,34,700,true,true)}}
- if(!folge){cx.globalAlpha=z.durch?.3:1;if(platz.umgebung==='haeuser')(umriss.kontur?haeuserzeile:haeuser)(cx,pe,z.az,rot,film?sonne[1]:null);else if(platz.umgebung==='baeume')baeume(cx,pe,z.az,rot,film?sonne[1]:null)}cx.globalAlpha=1;
- if(umriss.lampe!=null&&!folge&&!istTag()){const la=Math.max(5,Math.min(16,horizont(umriss.lampe)-2)),p=pe(enu(umriss.lampe,la)),u=pe(enu(umriss.lampe,-8));if(drin(p)){cx.globalAlpha=ein(-3,-6);const g=cx.createRadialGradient(p[0],p[1],2,p[0],p[1],H*.2);g.addColorStop(0,rot?'rgba(255,90,60,.5)':'rgba(255,226,160,.55)');g.addColorStop(.3,rot?'rgba(255,60,30,.14)':'rgba(255,216,140,.16)');g.addColorStop(1,'rgba(255,200,120,0)');cx.fillStyle=g;cx.fillRect(p[0]-H*.2,p[1]-H*.2,H*.4,H*.4);cx.globalAlpha=1;
+ if(umriss.lampe!=null&&hindernisse&&!istTag()){const la=Math.max(5,Math.min(16,horizont(umriss.lampe)-2)),p=pe(enu(umriss.lampe,la)),u=pe(enu(umriss.lampe,-8));if(drin(p)){cx.globalAlpha=ein(-3,-6);const g=cx.createRadialGradient(p[0],p[1],2,p[0],p[1],H*.2);g.addColorStop(0,rot?'rgba(255,90,60,.5)':'rgba(255,226,160,.55)');g.addColorStop(.3,rot?'rgba(255,60,30,.14)':'rgba(255,216,140,.16)');g.addColorStop(1,'rgba(255,200,120,0)');cx.fillStyle=g;cx.fillRect(p[0]-H*.2,p[1]-H*.2,H*.4,H*.4);cx.globalAlpha=1;
   cx.strokeStyle=rot?'#3a0800':'#0b1418';cx.lineWidth=4;cx.beginPath();cx.moveTo(...u);cx.lineTo(p[0],p[1]);cx.stroke();cx.fillStyle=rot?'#3a0800':'#0b1418';cx.beginPath();cx.moveTo(p[0]-9,p[1]-7);cx.lineTo(p[0],p[1]-15);cx.lineTo(p[0]+9,p[1]-7);cx.fill();cx.fillStyle=F.mond;cx.beginPath();cx.moveTo(p[0]-7,p[1]-7);cx.lineTo(p[0]+7,p[1]-7);cx.lineTo(p[0]+5,p[1]+6);cx.lineTo(p[0]-5,p[1]+6);cx.fill();text('Lampe',p,F.ink,13,24,600,true,true)}}
  if(!folge?.offen)for(let i=0;i<8;i++){const p=pe(enu(i*45,folge?-3:1));if(drin(p))text(RICHTUNG_LANG[i],[p[0],Math.min(H-(folge?10:60),p[1])],F.ink,14,0,700,true,true)}
  if(z.film)filmtext(W,F);
- if(folge)zielkreuz(W,H,F,wahl,m,c,re,ob,pe,echt);
+ if(folge)zielkreuz(W,H,F,wahl,m,c,re,ob,pe,echt,hindernisse);
  $('uhr').textContent=uhr(z.t)+' Uhr';let b='Blick nach '+(z.hoehe>=78?'oben':richtung(z.az));
  if(wahl&&!z.film){const h=hor(m,wahl.v3||koerper(wahl.koerper,z.t));b=wahl.name+': '+(h[1]<0?'unter dem Horizont':richtung(h[0])+', '+Math.round(h[1])+'° hoch'+(frei(h)?'':', von Häusern verdeckt'))}
  if(istTag())b='Sonne: '+(sonne[1]<0?'unter dem Horizont':richtung(sonne[0])+', '+Math.round(sonne[1])+'° hoch'+(frei(sonne)?'':', verdeckt'));
  zeitband();const w=wolke(z.t);$('blick').textContent=b+(w!=null?' · '+Math.round(w)+' % Wolken':'');
  document.querySelectorAll('#richtung button').forEach((x,i)=>x.setAttribute('aria-pressed',i<8?z.hoehe<78&&Math.round(z.az/45)%8===i:z.hoehe>=78))}
+// Bildpunkte je Bogenmaß in der Mitte der Karte. Mit Kamera so groß wie im Kamerabild, z.passung gleicht aus, was am Handy anders ist.
+const massstab=()=>z.kam?z.kam()*(z.passung||1):cv.clientHeight/1.5*z.zoom;
+// Bahn des gewählten Ziels mit Uhrzeiten, fünf Stunden vor und nach der gezeigten Zeit
+let bahn=null;
+function zielbahn(o,pe,text,F,W,H){const mitte=Math.round(z.t/STD)*STD,schluessel=[o.id,mitte,platz.lat,platz.lon].join();
+ if(bahn?.schluessel!==schluessel)bahn={schluessel,l:Array.from({length:61},(_,i)=>mitte+(i-30)*10*MIN).map(t=>[t,...hor(matrix(t),o.v3||koerper(o.koerper,t))])};
+ const l=bahn.l.map(([t,az,h])=>[t,h>0?pe(enu(az,h)):null]);cx.beginPath();let vor=false;for(const[,p]of l){if(p)vor?cx.lineTo(...p):cx.moveTo(...p);vor=!!p}cx.strokeStyle=F.akz;cx.lineWidth=2.5;cx.globalAlpha=.85;cx.stroke();cx.globalAlpha=1;
+ for(const[t,p]of l)if(p&&t%STD===0&&p[0]>32&&p[0]<W-32&&p[1]>20&&p[1]<H&&Math.abs(t-z.t)>12*MIN){cx.fillStyle=F.akz;cx.beginPath();cx.arc(p[0],p[1],4.5,0,7);cx.fill();text(+teile(t,{hour:'2-digit'}).slice(0,2)+' Uhr',p,F.ink,14,-12,700,true,true)}}
 // Weg der Sonne über den Himmel, mit Uhrzeiten. Was hinter Hindernissen liegt, überdecken sie danach.
 function sonnenweg(pe,drin,text,F,sonne){const S=tagS(),rund=t=>+teile(t,{hour:'2-digit'}).slice(0,2);
  cx.strokeStyle=F.akz;cx.lineWidth=2;cx.setLineDash([3,6]);cx.beginPath();let vor=false;for(const x of S.s){const p=x.alt>0?pe(enu(x.az,x.alt)):null;if(p)vor?cx.lineTo(...p):cx.moveTo(...p);vor=!!p}cx.stroke();cx.setLineDash([]);
  if(sonne[1]>0){const p=pe(enu(...sonne));if(drin(p)){const g=cx.createRadialGradient(p[0],p[1],10,p[0],p[1],42);g.addColorStop(0,'rgba(255,214,90,.75)');g.addColorStop(1,'rgba(255,230,150,0)');cx.fillStyle=g;cx.fillRect(p[0]-42,p[1]-42,84,84);cx.fillStyle='#ffc21a';cx.strokeStyle='#fff';cx.lineWidth=2;cx.beginPath();cx.arc(p[0],p[1],14,0,7);cx.fill();cx.stroke();ziele.push([p,'Sun',text('Sonne',p,F.ink,15,34,700,true,true)])}}
  for(const x of S.s){if(x.alt<1||x.t%STD||rund(x.t)%2)continue;const p=pe(enu(x.az,x.alt));if(!drin(p)||Math.abs(x.t-z.t)<40*MIN)continue;cx.fillStyle=F.akz;cx.beginPath();cx.arc(p[0],p[1],4,0,7);cx.fill();text(rund(x.t)+' Uhr',p,F.ink,13,-10,600,false,true)}}
 // Folgt die Karte dem Handy: Kreis in der Mitte, Pfeil zum gewählten Objekt
-function zielkreuz(W,H,F,wahl,m,c,re,ob,pe,sonne){const x=W/2,y=H/2;
+function zielkreuz(W,H,F,wahl,m,c,re,ob,pe,sonne,hindernisse){const x=W/2,y=H/2;
  // Am Tag ist außer dem Mond nichts sicher zu erkennen, und die Suche danach führt den Blick leicht in die Sonne
  // Bei verstellter Uhrzeit stehen die Ziele am echten Himmel woanders, dann lässt sich nichts ausrichten
  const peilbar=(id,e)=>!z.fest&&(sonne[1]<-1||id==='Moon'&&winkel(e,enu(...sonne))>=20);
  cx.strokeStyle=F.ink;cx.lineWidth=1.5;cx.globalAlpha=.8;cx.beginPath();cx.arc(x,y,26,0,7);for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){cx.moveTo(x+a*26,y+b*26);cx.lineTo(x+a*36,y+b*36)}cx.stroke();cx.globalAlpha=1;
  let b=null;for(const[p,id]of ziele){const d=Math.hypot(p[0]-x,p[1]-y);if(d<46&&(!b||d<b.d))b={d,id}}for(const[name,v]of NAME3){const h=hor(m,v),p=h[1]>0&&winkel(enu(...h),c)<12&&pe(enu(...h));if(!p)continue;const d=Math.hypot(p[0]-x,p[1]-y);if(d<46&&(!b||d<b.d))b={d,stern:{name,v3:v}}}const mitte=b&&(b.stern||ALLE.find(o=>o.id===b.id));let w=null;
- if(wahl){const e=enu(...hor(m,wahl.v3||koerper(wahl.koerper,z.t))),d=winkel(e,c),dx=e[0]*re[0]+e[1]*re[1]+e[2]*re[2],dy=e[0]*ob[0]+e[1]*ob[1]+e[2]*ob[2],a=Math.atan2(dx,dy);w={name:wahl.name,d,peilbar:peilbar(wahl.id,e),wohin:['oben','rechts oben','rechts','rechts unten','unten','links unten','links','links oben'][(Math.round(a/RAD/45)+8)%8]};
+ if(wahl){const wo=hor(m,wahl.v3||koerper(wahl.koerper,z.t)),e=enu(...wo),d=winkel(e,c),dx=e[0]*re[0]+e[1]*re[1]+e[2]*re[2],dy=e[0]*ob[0]+e[1]*ob[1]+e[2]*ob[2],a=Math.atan2(dx,dy);w={name:wahl.name,d,verdeckt:hindernisse&&wo[1]>0&&wo[1]<=horizont(wo[0]),peilbar:peilbar(wahl.id,e),wohin:['oben','rechts oben','rechts','rechts unten','unten','links unten','links','links oben'][(Math.round(a/RAD/45)+8)%8]};
   if(d>4&&!z.blick.offen){cx.save();cx.translate(x,y);cx.rotate(a);cx.fillStyle=F.akz;cx.beginPath();cx.moveTo(0,-66);cx.lineTo(13,-44);cx.lineTo(-13,-44);cx.fill();cx.restore()}}
  // Hellster Anhaltspunkt im Umkreis, falls der Kompass daneben liegt
  let nah=null;for(const q of[...NAME3.map(([name,v])=>({name,v3:v})),...PLAN_OBJ.filter(o=>!['Uranus','Neptune'].includes(o.id))]){const h=hor(m,q.v3||koerper(q.koerper,z.t));if(h[1]<3||!peilbar(q.id,enu(...h)))continue;const d=winkel(enu(...h),c);if(d<25&&(!nah||d<nah.d))nah={q,d}}
@@ -219,9 +233,11 @@ function landschaft(cx,pe,rand,W,H,re,ob,rot,grund){const p=pe(enu(z.az,0),-1),l
  const vorn=f=>az=>Math.abs((az-z.az+540)%360-180)<90?f(az):-1;
  cx.fillStyle=rot?lauf(-.3,0,'rgba(90,20,8,0)','rgba(90,20,8,.4)'):lauf(-.3,0,'rgba(84,158,164,0)','rgba(84,158,164,.4)');cx.fillRect(0,0,W,H);
  rand(vorn(HUEGEL[0]),1,rot?'#2a0602':lauf(-.05,.05,'#2b5f68','#1f4c55'));rand(vorn(HUEGEL[1]),1,rot?'#1c0401':lauf(-.03,.08,'#1b444c','#143840'));rand(vorn(HUEGEL[2]),1,rot?grund:lauf(0,.55,'#0f2d33','#0a2026',grund))}
+// So weit seitlich der Blickrichtung wird gezeichnet. Schaut man steil nach oben, ist auch zu sehen, was hinter einem steht.
+const weite=()=>z.hoehe>25?181:112;
 // Baumreihe auf der Horizontlinie: Laubkronen und Fichten im Wechsel, Aussehen erfunden
 function baeume(cx,pe,blick,rot,sonnenhoehe=null){const k=sonnenhoehe==null?0:tageslicht(sonnenhoehe),farben=rot?['#1c0300','#260500','#150200']:['#0f2a20','#143326','#0b211a'].map((f,i)=>misch(f,['#4c7a4b','#5b8a52','#3f6b45'][i],k));
- for(let i=0;i<180;i++){const az=i*2+((i*37)%10)/8,h=horizont(az);if(h<3||Math.abs((az-blick+540)%360-180)>112)continue;
+ for(let i=0;i<180;i++){const az=i*2+((i*37)%10)/8,h=horizont(az);if(h<3||Math.abs((az-blick+540)%360-180)>weite())continue;
   const hoch=h*(.86+((i*53)%14)/100),b=Math.min(3.4,1.1+h*.09),P=(da,a)=>pe(enu(az+da/Math.max(.3,Math.cos(a*RAD)),a),-.98);cx.fillStyle=farben[i%3];cx.beginPath();
   if(i%3===1){cx.moveTo(...P(0,hoch));for(let k=1;k<=4;k++){cx.lineTo(...P(b*k/4,hoch*(1-k*.2)));cx.lineTo(...P(b*k/6,hoch*(1-k*.2)))}cx.lineTo(...P(b/3,-3));cx.lineTo(...P(-b/3,-3));for(let k=4;k>=1;k--){cx.lineTo(...P(-b*k/6,hoch*(1-k*.2)));cx.lineTo(...P(-b*k/4,hoch*(1-k*.2)))}}
   else{for(let k=0;k<=14;k++){const w=k/14*Math.PI*2,r=1+.12*Math.sin(w*5+i);const p=P(Math.sin(w)*b*r,hoch*.72+Math.cos(w)*hoch*.27*r);k?cx.lineTo(...p):cx.moveTo(...p)}cx.closePath();const u=P(-b*.2,hoch*.6),v=P(b*.2,hoch*.6),q=P(b*.25,-3),s=P(-b*.25,-3);cx.moveTo(...u);cx.lineTo(...v);cx.lineTo(...q);cx.lineTo(...s)}
@@ -233,7 +249,7 @@ function haeuser(cx,pe,blick,rot,sonnenhoehe=null){
  const licht=sonnenhoehe==null||rot?0:tageslicht(sonnenhoehe),taghell=(f,g)=>licht?f.map((x,i)=>misch(x,g[i%g.length],licht)):f;
  let wand=rot?['#210400','#2a0600','#1b0300']:['#3b4a4d','#4a4743','#34454d','#4b423f'],dach=rot?['#3a0a02','#310800']:['#5b3430','#4d2f2f','#653b32','#45303a'],fensterhell=rot?'#ff5a38':istTag()?'#a9cbd8':'#ffd68f',dunkel=licht?misch('#111f26','#54707c',licht):rot?'#0c0100':'#111f26',hell=licht?'#ffd68f':fensterhell,kante=rot?'#7a1c0c':'#a0685a',rahmen=rot?'#4a0e04':'#8d918a';
  wand=taghell(wand,['#a9b3ae','#c2b7a4','#9fb0b3','#c4b0a2']);dach=taghell(dach,['#a2604f','#8f564b','#b06a55','#86606a']);
- umriss.h.forEach((h,i)=>{if(h<2||Math.abs((i*45-blick+540)%360-180)>112)return;
+ umriss.h.forEach((h,i)=>{if(h<2||Math.abs((i*45-blick+540)%360-180)>weite())return;
   const t=Math.tan(Math.min(80,h)*RAD),D=Math.max(3.2,Math.min(45,6.4/t)),k=D*Math.tan(h*RAD)/6.4,halb=D*Math.tan(22.5*RAD),n=Math.max(1,Math.round(halb*2/11)),b=halb*2/n;
   const P=(x,y)=>{const q=Math.hypot(x,D);return pe([0,0,0].map((_,j)=>{const a=i*45*RAD+Math.atan(x/D),v=Math.atan(y/q);return j===0?Math.sin(a)*Math.cos(v):j===1?Math.cos(a)*Math.cos(v):Math.sin(v)}),-.98)};
   const flaeche=(x0,y0,x1,y1,f)=>{cx.beginPath();const m=6;for(let j=0;j<=m;j++){const p=P(x0+(x1-x0)*j/m,y1);j?cx.lineTo(...p):cx.moveTo(...p)}for(let j=1;j<m;j++)cx.lineTo(...P(x1,y1+(y0-y1)*j/m));for(let j=m;j>=0;j--)cx.lineTo(...P(x0+(x1-x0)*j/m,y0));for(let j=1;j<m;j++)cx.lineTo(...P(x0,y0+(y1-y0)*j/m));cx.closePath();cx.fillStyle=f;cx.fill()};
@@ -265,14 +281,14 @@ function haeuserzeile(cx,pe,blick,rot,sonnenhoehe=null){const licht=sonnenhoehe=
  const senkrecht=(a,h)=>[0,.25,.5,.75,1].map(t=>P(a,-3+(h+3)*t));
  hausliste().forEach((haus,nr)=>{const breit=haus.b-haus.a,mitte=(haus.a+haus.b)/2*STUFE;
   // Hinter dem Betrachter lässt sich nichts zeichnen, dort nur den sichtbaren Teil nehmen
-  const p=haus.p.filter(([a])=>Math.abs((a-blick+540)%360-180)<=112);if(p.length<2)return;const ha=haus.p[0][1],hb=haus.p.at(-1)[1],tief=Math.min(ha,hb),dach=h=>Math.min(6,Math.max(1.2,h*.24));
+  const p=haus.p.filter(([a])=>Math.abs((a-blick+540)%360-180)<=weite());if(p.length<2)return;const ha=haus.p[0][1],hb=haus.p.at(-1)[1],tief=Math.min(ha,hb),dach=h=>Math.min(6,Math.max(1.2,h*.24));
   // Die Traufe läuft gerade von Wand zu Wand. Bei einem Giebel bleibt darüber die Dachfläche.
   const traufe=(a,h)=>Math.max(0,Math.min(h-Math.min(1,h*.3),gerade(haus.a,Math.max(0,ha-dach(ha)),haus.b,Math.max(0,hb-dach(hb)),a/STUFE)));
   const oben=p.map(([a,h])=>P(a,h)),rinne=p.map(([a,h])=>P(a,traufe(a,h))),[a0,h0]=p[0],[a1,h1]=p.at(-1);
   flaeche([...oben,...senkrecht(a1,h1).reverse(),...[...p].reverse().map(([a])=>P(a,-3)),...senkrecht(a0,h0)],waende[nr%4]);flaeche([...oben,...[...rinne].reverse()],ziegel[nr%3]);
   linie(rinne,dunkel,2.5);linie(senkrecht(a0,h0),dunkel,1.5);linie(senkrecht(a1,h1),dunkel,1.5);linie(oben,kante,2);
   // Fenster in gleichmäßigen Spalten, nur wo sie unter die Traufe passen
-  const spalten=Math.floor(breit*STUFE/4.2);for(let n=0;n<spalten;n++){const a=(haus.a+(n+.5)/spalten*breit)*STUFE;if(Math.abs((a-blick+540)%360-180)>108)continue;const x=a/STUFE,u=Math.floor(x),platzOben=Math.min(...[-1,0,1,2].map(d=>{const q=haus.p[Math.max(0,Math.min(haus.p.length-1,u-haus.a+d))];return traufe(...q)}));
+  const spalten=Math.floor(breit*STUFE/4.2);for(let n=0;n<spalten;n++){const a=(haus.a+(n+.5)/spalten*breit)*STUFE;if(Math.abs((a-blick+540)%360-180)>weite()-4)continue;const x=a/STUFE,u=Math.floor(x),platzOben=Math.min(...[-1,0,1,2].map(d=>{const q=haus.p[Math.max(0,Math.min(haus.p.length-1,u-haus.a+d))];return traufe(...q)}));
    for(let q=0,h=1.5;h+2.9<platzOben;h+=5.2,q++){const s=nr*5+n*7,an=(s+q*3)%10<3&&(sonnenhoehe==null||sonnenhoehe<-1.5-((s+q*5)%11)*.7),k=1/Math.max(.3,Math.cos(h*RAD)),kasten=(r,farbe)=>flaeche([P(a-(.8+r)*k,h-r),P(a+(.8+r)*k,h-r),P(a+(.8+r)*k,h+2.2+r),P(a-(.8+r)*k,h+2.2+r)],farbe);kasten(.15,rahmen);kasten(0,an?hell:dunkel)}}})}
 let bild=0;const male=()=>{bild||(bild=requestAnimationFrame(()=>{bild=0;karte()}))};
 const passend=az=>Math.min(62,Math.max(34,horizontWeich(az)+22));
@@ -380,8 +396,8 @@ const spreize=()=>{const[a,b]=[...finger.values()];return Math.hypot(a.x-b.x,a.y
 for(const n of['touchstart','touchmove'])cv.addEventListener(n,e=>{if(e.cancelable)e.preventDefault()},{passive:false});
 cv.onpointerdown=e=>{if(!finger.size)weg=uebersprungen?99:0;finger.set(e.pointerId,{x:e.clientX,y:e.clientY});try{cv.setPointerCapture(e.pointerId)}catch{}if(finger.size===2){abstand=spreize();weg=99}};
 cv.onpointermove=e=>{const f=finger.get(e.pointerId);if(!f)return;const dx=e.clientX-f.x,dy=e.clientY-f.y;f.x=e.clientX;f.y=e.clientY;weg+=Math.abs(dx)+Math.abs(dy);if(weg<12)return;
- if(finger.size===2){const n=spreize();if(abstand>0)z.zoom=Math.max(.7,Math.min(4,z.zoom*n/abstand));abstand=n}
- const grad=86/cv.clientHeight/z.zoom/finger.size;if(z.blick){window.Bewegung.schiebe(-dx*grad/Math.max(.25,Math.cos(z.hoehe*RAD)));return}z.hoehe=Math.max(5,Math.min(88,z.hoehe+dy*grad));z.az=(z.az-dx*grad/Math.max(.25,Math.cos(z.hoehe*RAD))+720)%360;male()};
+ if(finger.size===2){const n=spreize();if(abstand>0){if(z.kam){z.passung=Math.max(.6,Math.min(1.7,(z.passung||1)*n/abstand));merken.setz('kameraPassung',z.passung)}else z.zoom=Math.max(.7,Math.min(4,z.zoom*n/abstand))}abstand=n}
+ const grad=(z.kam?1/massstab()/RAD:86/cv.clientHeight/z.zoom)/finger.size;if(z.blick){window.Bewegung.schiebe(-dx*grad/Math.max(.25,Math.cos(z.hoehe*RAD)));return}z.hoehe=Math.max(5,Math.min(88,z.hoehe+dy*grad));z.az=(z.az-dx*grad/Math.max(.25,Math.cos(z.hoehe*RAD))+720)%360;male()};
 // Was liegt unter dem Finger? Zuerst der Name, dann das nächste Objekt, dann die Linien eines Sternbilds.
 function getroffen(x,y){const name=ziele.find(([,,b])=>b&&x>=b[0]-3&&x<=b[2]+3&&y>=b[1]-3&&y<=b[3]+3);if(name)return name[1];
  const naechstes=(l,weite,f)=>{let b=null;for(const q of l){const d=f(q);if(d<weite&&(!b||d<b[0]))b=[d,q]}return b&&b[1]};
@@ -453,7 +469,9 @@ function start(){for(const[id,d]of Object.entries(merken.lies('orte')||{})){cons
  // Wolken auffrischen, wenn man zurückkommt oder wieder Netz hat
  for(const n of['visibilitychange','online'])(n==='online'?window:document).addEventListener(n,()=>{if(!document.hidden)ladeWetter()});setInterval(ladeWetter,20*MIN)}
 // Schnittstelle für die anderen Dateien
-window.App={gewaehlt:()=>ALLE.find(o=>o.id===z.wahl),blicke(b){z.blick=b;z.az=(Math.atan2(b.c[0],b.c[1])/RAD+360)%360;z.hoehe=Math.asin(Math.max(-1,Math.min(1,b.c[2])))/RAD;male()},
+window.App={
+ // Kamera hinter dem Himmel: f liefert die Brennweite in Bildpunkten, null schaltet zurück
+ kamera(f){z.kam=f;const p=merken.lies('kameraPassung');z.passung=Number.isFinite(p)&&p>=.6&&p<=1.7?p:1;male()},gewaehlt:()=>ALLE.find(o=>o.id===z.wahl),blicke(b){z.blick=b;z.az=(Math.atan2(b.c[0],b.c[1])/RAD+360)%360;z.hoehe=Math.asin(Math.max(-1,Math.min(1,b.c[2])))/RAD;male()},
  // Bei „Handy folgen“ läuft die Uhrzeit mit, bis man sie am Zeitband verstellt. Das Band liegt dann in der unteren Leiste.
  uhrStellen(){if(z.fest||zug||rollt)return;z.t=Date.now();male()},folgeAn(){rollt=0;zug=null;z.fest=false;$('bLeiste').prepend(zb);const v={t:z.t,n:z.n,zoom:z.zoom};if(z.n)setzeNacht(0);z.zoom=1.5;z.t=Date.now();return v},folgeAus(v){rollt=0;zug=null;z.fest=false;$('bJetzt').hidden=true;$('bPruefen').hidden=false;cv.after(zb);z.blick=null;z.zoom=v.zoom;z.hoehe=Math.max(passend(z.az),Math.min(80,z.hoehe));setzeNacht(v.n,v.t);male()},stand:()=>({ansicht:jetztAnsicht,modus:z.modus,d:z.d,mt:nacht(z.n).mt,t:z.film?z.film.bis:z.blick||Math.abs(z.t-Date.now())<15*MIN?null:z.t,um:z.um,live:z.live,ganz:z.ganz,az:z.film?.az??z.az,hoehe:z.film?.hoehe??z.hoehe,wahl:z.wahl,gezeigt:!!z.gezeigt,roll:document.documentElement.scrollTop||document.body.scrollTop}),
  setzeStand(s){if(istTag()){if(s.modus==='tag')setzeTag(+s.d||0,Number.isFinite(s.t)?s.t:undefined);ansicht(s.ansicht,'oben');rolle(+s.roll||0);return}let n=0;while(n<29&&nacht(n).mt<s.mt)n++;z.live=s.live===true;z.um=Number.isFinite(s.um)?s.um:null;z.ganz=s.ganz===true;z.wahl=ALLE.some(o=>o.id===s.wahl)?s.wahl:null;setzeNacht(n,Number.isFinite(s.t)?s.t:undefined);if(Number.isFinite(s.az)&&Number.isFinite(s.hoehe)){z.az=s.az;z.hoehe=s.hoehe}z.gezeigt=s.gezeigt===true;ansicht(s.ansicht,'oben');rolle(+s.roll||0);if(s.ansicht==='himmel')abendablauf()},listeNeu(){if(z.t!=null)zeigeListe()},trefferZahl:()=>treffer,orte:()=>orte,waehleOrt,lesePlatz,imRahmen,speichereOrt(p){orte={...orte,[p.id]:p};const ok=merken.setz('orte',orte);if(p.id===platz.id)wende();return ok},loescheOrt(id){const{[id]:_,...rest}=orte;orte=rest;merken.setz('orte',orte);if(platz.id===id)waehleOrt(null)},jupitermonde,modus:()=>z.modus,setzeModus,setzeTag,tagNr:()=>z.d,TAGE,nachtNr:()=>istTag()?ersterSonnentag()+z.d:jetztAnsicht==='heute'||jetztAnsicht==='himmel'?z.n:0,fenster:()=>jetztAnsicht==='planen'?Plan.fenster:'ganz',
