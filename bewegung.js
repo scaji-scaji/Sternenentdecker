@@ -2,7 +2,7 @@
 // Die Himmelsrichtung kommt aus dem Kompass, während das Handy flach und ruhig liegt. Danach führt der Drehsensor sie weiter.
 {
 const $=i=>document.getElementById(i),{esc}=App,dlg=$('bewegHilfe');
-let an=false,glatt=null,daz=0,dalt=0,letzte=0,absolut=null,kompass=null,frage=0,bildNr=0,uhrNr=0,wach=null,nah=null,zielOk=false,vorher=null,gesetzt=false,letztes=null,gepeilt=0,pruefNr=0,spur=[],drehsensor=false,stoerung=0,stern=null,pause=false;
+let an=false,glatt=null,daz=0,dalt=0,letzte=0,absolut=null,kompass=null,frage=0,bildNr=0,uhrNr=0,wach=null,nah=null,zielOk=false,vorher=null,gesetzt=false,letztes=null,gepeilt=0,pruefNr=0,spur=[],drehsensor=false,stoerung=0,stern=null,pause=false,fuer=null,messort=null;
 // Missweisung in Grad (Ost positiv), an das World Magnetic Model für 2027 angepasst, in Mitteleuropa auf etwa 1° genau
 const missweisung=(lat,lon)=>{const a=(lat-49)/10,o=(lon-10)/10;return 4.07+.71*a+2.69*o+.06*a*a+1.01*a*o-.24*o*o};
 const RUHE=400,ALT=5*60e3;// ms
@@ -36,9 +36,9 @@ function peileAndroid(e){const neu=unterschied(e),still=ruhig(e),flach=Math.abs(
  if(still&&flach){const erst=!gepeilt;gepeilt=Date.now();if(erst){stoerung=0;return neu}return(kompass+dreh(neu,kompass)*.1+360)%360}
  if(!gepeilt)return neu;// vorläufig: ganz nach dem Kompass
  if(still)stoerung=Math.max(stoerung,Math.abs(dreh(neu,kompass)));return kompass}
-function blick(){const m=missweisung(platz.lat,platz.lon)+daz;let c=drehe(glatt.c,m),ob=drehe(glatt.ob,m),re=norm(kreuz(c,ob));ob=kreuz(re,c);
+function blick(){const o=messort||platz,m=missweisung(o.lat,o.lon)+daz;let c=drehe(glatt.c,m),ob=drehe(glatt.ob,m),re=norm(kreuz(c,ob));ob=kreuz(re,c);
  if(dalt){const k=Math.cos(dalt*RAD),s=Math.sin(dalt*RAD),alt=c;c=norm(c.map((v,i)=>v*k+ob[i]*s));ob=norm(ob.map((v,i)=>v*k-alt[i]*s))}return{c,re,ob}}
-function zeichne(){bildNr=0;if(!an||!glatt)return;const b=bekannt(),schub=versatz();$('bZustand').textContent=b?schub||hinweis():'webkitCompassHeading'in(letztes||{})?'Himmelsrichtung noch unbekannt: Halte das Handy kurz flach und ruhig.':'Dieses Handy meldet keine Himmelsrichtung. Schiebe die Karte, bis sie passt.';$('bLeiste').classList.toggle('offen',!b);App.blicke({...blick(),offen:!b})}
+function zeichne(){bildNr=0;if(!an||!glatt)return;if(fuer){fuer(blick());return}const b=bekannt(),schub=versatz();$('bZustand').textContent=b?schub||hinweis():'webkitCompassHeading'in(letztes||{})?'Himmelsrichtung noch unbekannt: Halte das Handy kurz flach und ruhig.':'Dieses Handy meldet keine Himmelsrichtung. Schiebe die Karte, bis sie passt.';$('bLeiste').classList.toggle('offen',!b);App.blicke({...blick(),offen:!b})}
 // Ist Norden bekannt? Bis dahin zeigt das iPhone irgendwohin, und jede Richtungsangabe wäre geraten.
 const bekannt=()=>!!absolut||kompass!=null||gesetzt;
 // Der Drehsensor läuft langsam davon, deshalb ab und zu neu abgleichen
@@ -54,15 +54,20 @@ function nachBild({mitte,wahl,anhalt}){if(!an)return;if(!bekannt())anhalt=null;n
 const HOEHE_MAX=5;
 function ausrichten(){const o=zielOk&&App.gewaehlt()||nah;if(!o)return;const h=hor(matrix(Date.now()),o.v3||koerper(o.koerper,Date.now())),b=App.stand();gesetzt=true;stern={name:o.name,t:Date.now()};daz+=((h[0]-b.az+540)%360)-180;dalt=Math.max(-HOEHE_MAX,Math.min(HOEHE_MAX,dalt+h[1]-b.hoehe));zeichne()}
 const warte=ms=>new Promise(r=>setTimeout(r,ms));
-async function starte(){if(an)return;const nr=++frage;an=true;glatt=null;absolut=null;drehsensor=false;stoerung=0;stern=null;pause=false;kompass=null;letzte=0;daz=dalt=0;gesetzt=false;letztes=null;gepeilt=0;spur=[];$('folgen').disabled=true;
+async function starte(){if(await horche()){vorher=App.folgeAn();document.documentElement.classList.add('folgt');$('bLeiste').hidden=false;$('bWeg').textContent='';
+ clearInterval(uhrNr);uhrNr=setInterval(()=>App.uhrStellen(),10000);await wachhalten();zeichne()}}
+const wachhalten=async()=>{try{const w=await navigator.wakeLock?.request('screen');if(an)wach=w;else w?.release()}catch{}};
+// Für die Dachkante: Jede neue Lage geht an f statt an die Himmelskarte. Liefert false, wenn keine Daten ankommen.
+async function messe(f,ort){if(an)stopp();fuer=f;messort=ort;if(!await horche())return false;wachhalten();zeichne();return true}
+// Wie sicher ist die Himmelsrichtung? 'gut' nach dem Abgleich, 'flach' fehlt er noch, 'keine' ohne Kompass
+const kompassStand=()=>gepeilt||absolut&&!drehsensor?'gut':absolut||'webkitCompassHeading'in(letztes||{})?'flach':'keine';
+async function horche(){if(an)return false;const nr=++frage;an=true;glatt=null;absolut=null;drehsensor=false;stoerung=0;stern=null;pause=false;kompass=null;letzte=0;daz=dalt=0;gesetzt=false;letztes=null;gepeilt=0;spur=[];$('folgen').disabled=true;
  // Das iPhone fragt um Erlaubnis. Die Frage muss direkt auf den Tipp folgen.
  try{await window.DeviceOrientationEvent?.requestPermission?.()}catch{}
- if(nr!==frage)return;for(const n of['deviceorientationabsolute','deviceorientation'])addEventListener(n,lage);
- for(let i=0;i<20&&!letzte;i++)await warte(150);$('folgen').disabled=false;if(nr!==frage)return;
- if(!letzte){stopp();dlg.showModal();return}
- vorher=App.folgeAn();document.documentElement.classList.add('folgt');$('bLeiste').hidden=false;$('bWeg').textContent='';
- clearInterval(uhrNr);uhrNr=setInterval(()=>App.uhrStellen(),10000);try{wach=await navigator.wakeLock?.request('screen')}catch{}zeichne()}
-function stopp(){frage++;const lief=vorher;an=false;vorher=null;for(const n of['deviceorientationabsolute','deviceorientation'])removeEventListener(n,lage);clearInterval(uhrNr);wach?.release?.().catch(()=>{});wach=null;$('folgen').disabled=false;$('bLeiste').hidden=true;document.documentElement.classList.remove('folgt');if(lief)App.folgeAus(lief)}
+ if(nr!==frage)return false;for(const n of['deviceorientationabsolute','deviceorientation'])addEventListener(n,lage);
+ for(let i=0;i<20&&!letzte;i++)await warte(150);$('folgen').disabled=false;if(nr!==frage)return false;
+ if(!letzte){stopp();dlg.showModal();return false}return true}
+function stopp(){frage++;fuer=messort=null;const lief=vorher;an=false;vorher=null;for(const n of['deviceorientationabsolute','deviceorientation'])removeEventListener(n,lage);clearInterval(uhrNr);wach?.release?.().catch(()=>{});wach=null;$('folgen').disabled=false;$('bLeiste').hidden=true;document.documentElement.classList.remove('folgt');if(lief)App.folgeAus(lief)}
 // ---- Richtung prüfen: zeigt, was der Sensor meldet, damit sich ein Fehler eingrenzen lässt ----
 const grad=x=>Math.round((x%360+360)%360)+'°',pr=$('richtungHilfe');
 function werte(){const e=letztes;if(!e)return[];const h=e.webkitCompassHeading,g=e.webkitCompassAccuracy,ios='webkitCompassHeading'in e,mw=missweisung(platz.lat,platz.lon),{ob,c}=achsen(e.alpha-(kompass??0),e.beta,e.gamma,0),b=App.stand();
@@ -78,6 +83,6 @@ $('folgen').onclick=starte;$('bEnde').onclick=stopp;$('bAusrichten').onclick=aus
 // Im Hintergrund ruht der Drehsensor und zählt danach vielleicht ab einer anderen Richtung. Die alte Ausrichtung gilt dann nicht mehr.
 document.addEventListener('visibilitychange',()=>{if(an&&document.hidden&&drehsensor){daz=dalt=0;gesetzt=false;stern=glatt=kompass=null;gepeilt=0;spur=[];pause=true}
  if(an&&!document.hidden&&vorher)navigator.wakeLock?.request('screen').then(w=>wach=w).catch(()=>{})});
-window.Bewegung={an:()=>an&&!!vorher,stopp,nachBild,achsen,peile,missweisung,schiebe(x){if(!bekannt())gesetzt=true;daz+=x;zeichne()}};
+window.Bewegung={messe,kompassStand,an:()=>an&&!!vorher,stopp,nachBild,achsen,peile,missweisung,schiebe(x){if(!bekannt())gesetzt=true;daz+=x;zeichne()}};
 
 }

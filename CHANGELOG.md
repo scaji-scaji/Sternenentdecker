@@ -1,5 +1,13 @@
 # Änderungen am Sternenentdecker
 
+## Version 1.32
+30. Dezember 2026, Dachkante mit dem Handy abfahren
+
+- Neu: „Dachkante abfahren“ beim Einrichten eines Ortes: Du drehst dich einmal im Kreis und folgst mit dem Fadenkreuz im Kamerabild den Dächern und Bäumen. Die App misst Richtung und Höhe und macht nebenbei acht Fotos. Kamerabild und Fotos bleiben auf deinem Handy.
+- Neu: Die App rechnet dann mit der echten Dachkante statt mit acht geraden Dächern. Auch die Karte unter „Himmel“ zeigt sie.
+- Neu: Auf der Seite „Passt der Rundblick?“ fährst du einzelne Stellen noch einmal ab oder drehst alles ein Stück, falls der Kompass danebenlag.
+- Geändert: Die Höhen von Hand einzutragen geht weiterhin. Beim Einrichten wählst du, was dir lieber ist.
+
 ## Version 1.31.1
 30. Dezember 2026, Himmel am Tag
 
