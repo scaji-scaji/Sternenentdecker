@@ -497,6 +497,86 @@ test.describe('Himmel', () => {
     await expect(page.locator('#bLeiste')).toBeHidden();
   });
 
+  const minuten = t => { const [h, m] = t.match(/\d+/g).map(Number); return ((h + 12) % 24) * 60 + m; };
+  // Ablauf bis zur Dunkelheit: Die Uhr des Browsers steht, damit jeder Moment genau prüfbar ist
+  const amNachmittag = async (app, page, rest = {}) => {
+    await app.oeffne({ jetzt: '2026-12-28T15:00:00+01:00', ...rest });
+    await page.clock.pauseAt(new Date(app.welt.jetzt + 60e3));
+    return page.evaluate(() => uhr(nacht(0).dunkelVon ?? nacht(0).s.reduce((a, b) => b.sonne < a.sonne ? b : a).t) + ' Uhr');
+  };
+  const blick = page => page.evaluate(() => { const s = App.stand(); return [s.az, s.hoehe]; });
+
+  test('„Himmel“ läuft am Tag in 2,5 Sekunden bis zur Dunkelheit ab, aber nur einmal am Tag', async ({ app, page }) => {
+    const dunkel = await amNachmittag(app, page), vorher = await blick(page);
+    await app.bereich('himmel');
+    await expect(page.locator('#uhr')).toHaveText('15:01 Uhr');
+    await page.clock.runFor(1200);
+    const mitte = minuten(await page.locator('#uhr').textContent());
+    expect(mitte).toBeGreaterThan(minuten('15:20')); expect(mitte).toBeLessThan(minuten(dunkel));
+    await page.clock.runFor(1500);
+    await expect(page.locator('#uhr')).toHaveText(dunkel);
+    await page.clock.runFor(2000);
+    await expect(page.locator('#uhr')).toHaveText(dunkel);
+    expect(await blick(page)).toEqual(vorher);
+    // Beim zweiten Öffnen bleibt alles, wie es war
+    await app.bereich('heute'); await app.bereich('himmel');
+    await page.clock.runFor(100);
+    await expect(page.locator('#uhr')).toHaveText(dunkel);
+  });
+
+  test('Antippen überspringt den Ablauf und wählt dabei nichts aus', async ({ app, page }) => {
+    const dunkel = await amNachmittag(app, page), vorher = await blick(page);
+    await app.bereich('himmel');
+    await page.clock.runFor(800);
+    // Genau dort tippen, wo danach Saturn steht
+    const [x, y] = await page.evaluate(() => {
+      const s = App.stand(), t = nacht(0).dunkelVon, [az, h] = hor(matrix(t), koerper('Saturn', t)), r = document.getElementById('karte').getBoundingClientRect(), S = r.height / 1.5;
+      const v = (a, b) => [Math.sin(a * RAD) * Math.cos(b * RAD), Math.cos(a * RAD) * Math.cos(b * RAD), Math.sin(b * RAD)], mal = (p, q) => p.reduce((k, w, i) => k + w * q[i], 0);
+      const e = v(az, h), f = 2 / (1 + mal(e, v(s.az, s.hoehe)));
+      return [r.x + r.width / 2 + S * f * mal(e, v(s.az + 90, 0)), r.y + r.height / 2 - S * f * mal(e, v(s.az, s.hoehe + 90))];
+    });
+    await page.mouse.click(x, y);
+    await page.clock.runFor(100);
+    await expect(page.locator('#uhr')).toHaveText(dunkel);
+    await expect(page.locator('#kartenInfo')).toBeHidden();
+    expect(await blick(page)).toEqual(vorher);
+    await page.mouse.click(x, y);
+    await expect(page.locator('#kartenInfo')).toContainText('Saturn');
+  });
+
+  test('Schließt man die App mitten im Ablauf, geht es bei Dunkelheit weiter', async ({ app, page }) => {
+    const dunkel = await amNachmittag(app, page), vorher = await blick(page);
+    await app.bereich('himmel');
+    await page.clock.runFor(700);
+    await page.reload();
+    await page.clock.runFor(200);
+    await expect(page.locator('#uhr')).toHaveText(dunkel);
+    expect(await blick(page)).toEqual(vorher);
+  });
+
+  test('Kein Ablauf im Dunkeln, mit gewähltem Ziel und bei reduzierter Bewegung', async ({ app, page }) => {
+    await app.oeffne({ jetzt: '2026-12-28T20:10:00+01:00' });
+    await app.bereich('himmel');
+    await expect(page.locator('#uhr')).toHaveText('20:10 Uhr');
+    let dunkel = await amNachmittag(app, page);
+    await page.evaluate(() => App.zeige(0, nacht(0).mt + 11 * 36e5, 'Saturn')); await app.bereich('heute'); await app.bereich('himmel');
+    await page.clock.runFor(1000);
+    await expect(page.locator('#uhr')).toHaveText('23:00 Uhr');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    dunkel = await amNachmittag(app, page);
+    await app.bereich('himmel');
+    await page.clock.runFor(50);
+    await expect(page.locator('#uhr')).toHaveText(dunkel);
+  });
+
+  test('Ablauf auch in hellen Sommernächten im Norden und mit Rotlicht', async ({ app, page }) => {
+    const dunkel = await amNachmittag(app, page, { jetzt: '2027-06-21T14:00:00+02:00', daten: { orte: { [ORT.id]: { ...ORT, lat: 60, umgebung: 'baeume' } }, ort: ORT.id, rot: true } });
+    expect(await page.evaluate(() => nacht(0).dunkelVon)).toBeUndefined();
+    await app.bereich('himmel');
+    for (let i = 0; i < 9; i++) await page.clock.runFor(500);
+    await expect(page.locator('#uhr')).toHaveText(dunkel);
+  });
+
   // Zieht am Zeitband und hält am Ende kurz an, damit kein Schwung entsteht
   const ziehe = async (page, weite) => {
     const b = await page.locator('#zeitband').boundingBox(), y = b.y + b.height / 2, x = b.x + b.width / 2 - weite / 2;
@@ -504,7 +584,6 @@ test.describe('Himmel', () => {
     await page.evaluate(() => new Promise(r => { const t = performance.now(), w = () => performance.now() - t > 150 ? r() : setTimeout(w, 20); w(); }));
     await page.mouse.up();
   };
-  const minuten = t => { const [h, m] = t.match(/\d+/g).map(Number); return ((h + 12) % 24) * 60 + m; };
 
   test('Das Zeitband verstellt die Uhrzeit auf die Minute und bleibt in der Nacht', async ({ app, page }) => {
     await app.oeffne({ jetzt: '2026-12-29T20:10:00+01:00' });
