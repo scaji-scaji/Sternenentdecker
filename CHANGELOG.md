@@ -1,5 +1,11 @@
 # Änderungen am Sternenentdecker
 
+## Version 1.31
+30. Dezember 2026, Vom Abend bis zur Dunkelheit
+
+- Neu: Öffnest du „Himmel“, solange es noch hell ist, läuft der Abend in knapp drei Sekunden bis zur Dunkelheit ab. Der Blick beginnt beim Sonnenuntergang und schwenkt dann zur gewohnten Richtung. Die Karte bleibt beim Beginn der Dunkelheit stehen. Das passiert einmal am Tag, Antippen überspringt es.
+- Geändert: In der Dämmerung zeigt die Karte Abendfarben, und Planeten, Sterne und Sternbilder erscheinen nach und nach. In den Häusern gehen die Fenster an. Das siehst du auch, wenn du die Stundenskala zum Abend oder Morgen ziehst.
+
 ## Version 1.30
 29. Dezember 2026, Uhrzeit am Himmel stufenlos verstellen
 

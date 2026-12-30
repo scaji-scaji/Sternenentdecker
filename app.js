@@ -143,31 +143,33 @@ function karte(){const W=cv.clientWidth,H=cv.clientHeight,d=Math.min(2,devicePix
  const F={ink:farbe('ink'),leise:farbe('leise'),linie:farbe('linie'),mond:farbe('mond'),akz:farbe('akzent'),boden:farbe('boden')},rot=document.documentElement.classList.contains('rot');
  const pe=(e,min=-.3)=>{const k=e[0]*c[0]+e[1]*c[1]+e[2]*c[2];if(k<min&&min===-.3)return null;const f=2/(1+Math.max(k,-.99999));return[W/2+S*f*(e[0]*re[0]+e[1]*re[1]+e[2]*re[2]),H/2-S*f*(e[0]*ob[0]+e[1]*ob[1]+e[2]*ob[2])]};
  const pv=v=>pe(enu(...hor(m,v))),drin=p=>p&&p[0]>-20&&p[0]<W+20&&p[1]>-20&&p[1]<H+20;
- const sonne=hor(m,koerper('Sun',z.t)),g=cx.createLinearGradient(0,0,0,H),tag=folge?0:Math.max(0,Math.min(1,(sonne[1]+14)/14)),film=z.film&&!istTag()&&!folge,ein=(a,b)=>film?Math.max(0,Math.min(1,(a-sonne[1])/(a-b))):1;
+ const sonne=hor(m,koerper('Sun',z.t)),g=cx.createLinearGradient(0,0,0,H),film=!istTag()&&!folge;
+ // In der Dämmerung erscheint alles nach und nach: ab Sonnenhöhe a zu ahnen, ab b ganz da
+ const ein=(a,b)=>film?Math.max(0,Math.min(1,(a-sonne[1])/(a-b))):1;
  g.addColorStop(0,farbe('himmel1'));g.addColorStop(1,farbe('himmel2'));cx.fillStyle=g;cx.fillRect(0,0,W,H);
- if(film)abendhimmel(cx,W,H,sonne,pe,rot);else if(tag&&!istTag()){cx.globalAlpha=tag*.55;const q=cx.createLinearGradient(0,0,0,H);q.addColorStop(0,F.linie);q.addColorStop(1,F.akz);cx.fillStyle=q;cx.fillRect(0,0,W,H);cx.globalAlpha=1}
+ if(film&&!rot)abendhimmel(cx,W,H,sonne,pe);
  const wahl=ALLE.find(o=>o.id===z.wahl);
  // Figuren
  cx.lineWidth=1.2;if(!istTag())for(const f of LINIE3){const hell=wahl?.id===f.id&&wahl.bild;cx.strokeStyle=hell?F.akz:F.leise;cx.globalAlpha=(hell?1:.38)*ein(-9,-14);cx.beginPath();for(const l of f.p){let vor=null;for(const v of l){const p=pv(v);if(p&&vor)cx.lineTo(...p);else if(p)cx.moveTo(...p);vor=p}}cx.stroke()}
  cx.globalAlpha=1;
- const lim=istTag()?-9:film?4.7-Math.max(0,sonne[1]+14)*.62:4.7-tag*4;for(const[v,mag,bv]of STERN3){if(mag>lim)continue;const p=pv(v);if(!drin(p))continue;cx.globalAlpha=Math.min(1,1.15-mag*.13)*(film?Math.min(1,(lim-mag)/.9):1);cx.fillStyle=rot?F.ink:bv>1.1?'#ffd2a8':bv<0.05?'#d5e6ff':'#fffaf0';cx.beginPath();cx.arc(p[0],p[1],Math.max(.7,3.5-mag*.62),0,7);cx.fill()}
- cx.globalAlpha=1;ziele=[];figuren=[];const belegt=[];let blass=1;
+ const lim=istTag()?-9:film?5.6-Math.max(0,sonne[1]+15)*.66:5.6;for(const[v,mag,bv]of STERN3){if(mag>Math.min(4.7,lim))continue;const p=pv(v);if(!drin(p))continue;cx.globalAlpha=Math.min(1,1.15-mag*.13)*Math.min(1,(lim-mag)/.9);cx.fillStyle=rot?F.ink:bv>1.1?'#ffd2a8':bv<0.05?'#d5e6ff':'#fffaf0';cx.beginPath();cx.arc(p[0],p[1],Math.max(.7,3.5-mag*.62),0,7);cx.fill()}
+ cx.globalAlpha=1;ziele=[];figuren=[];const belegt=[];
  const text=(s,p,col,gr,dy=0,fett=400,pflicht=false,kontur=false)=>{cx.font=fett+' '+gr+'px "Nunito Sans",sans-serif';const w=cx.measureText(s).width,x=Math.max(w/2+4,Math.min(W-w/2-4,p[0])),y=p[1]+dy,b=[x-w/2-3,y-gr,x+w/2+3,y+4];if(!pflicht&&belegt.some(q=>b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1]))return null;belegt.push(b);cx.textAlign='center';if(kontur){cx.strokeStyle=F.boden;cx.lineWidth=4;cx.lineJoin='round';cx.strokeText(s,x,y)}cx.fillStyle=col;cx.fillText(s,x,y);return b};
  const frei=h=>h[1]>horizont(h[0]),ueber=h=>z.durch||folge?h[1]>0:frei(h);
  if(istTag())sonnenweg(pe,drin,text,F,sonne);else{
  // Mond und Planeten
- for(const o of PLAN_OBJ){const h=hor(m,koerper(o.koerper,z.t)),p=pe(enu(...h));if(!drin(p)||!ueber(h)||(o.id==='Neptune'&&z.wahl!==o.id))continue;const da=o.id==='Moon'?film?.55+.45*ein(2,-8):1:ein(SONNE_MAX[o.id]+2,SONNE_MAX[o.id]-2);if(!da)continue;blass=da;cx.globalAlpha=da;
+ for(const o of PLAN_OBJ){const h=hor(m,koerper(o.koerper,z.t)),p=pe(enu(...h));if(!drin(p)||!ueber(h)||(o.id==='Neptune'&&z.wahl!==o.id))continue;const da=o.id==='Moon'?film?.55+.45*ein(2,-8):1:Math.max(z.wahl===o.id?.5:0,ein(SONNE_MAX[o.id]+2,SONNE_MAX[o.id]-1));if(!da)continue;cx.globalAlpha=da;
   if(o.id==='Moon'){const r=11,ph=nacht(z.n).phase*RAD,sp=pe(enu(sonne[0],sonne[1]))||[p[0]+(((sonne[0]-h[0]+540)%360)-180)*3,p[1]+200],w=Math.atan2(sp[1]-p[1],sp[0]-p[0]),k=-Math.cos(ph)*r;
    cx.globalAlpha=.14*da;cx.fillStyle=F.mond;cx.beginPath();cx.arc(p[0],p[1],26,0,7);cx.fill();cx.globalAlpha=da;cx.save();cx.translate(...p);cx.rotate(w);cx.fillStyle=F.linie;cx.beginPath();cx.arc(0,0,r,0,7);cx.fill();cx.fillStyle=F.mond;cx.beginPath();cx.arc(0,0,r,-Math.PI/2,Math.PI/2);cx.ellipse(0,0,Math.abs(k),r,0,Math.PI/2,-Math.PI/2,k<0);cx.fill();cx.restore()}
   else{cx.fillStyle=rot?F.ink:o.id==='Mars'?'#ff9068':o.id==='Uranus'?'#a8e6da':F.mond;cx.beginPath();cx.arc(p[0],p[1],{Venus:6,Jupiter:5.5,Mars:4.5,Saturn:4.5,Mercury:3}[o.id]||2.5,0,7);cx.fill();if(o.id==='Saturn'){cx.strokeStyle=F.mond;cx.lineWidth=1.5;cx.beginPath();cx.ellipse(p[0],p[1],9,3,-.35,0,7);cx.stroke()}}
   ziele.push([p,o.id,text(o.name,p,F.ink,15,o.id==='Moon'?30:22,700)])}
  // Lohnende Teleskopobjekte dieser Nacht
- blass=cx.globalAlpha=ein(-11,-15);if(blass)
+ cx.globalAlpha=ein(-11,-15);if(cx.globalAlpha)
  for(const r of liste.filter(r=>!r.o.koerper&&!r.o.bild).slice(0,22)){const h=hor(m,r.o.v3),p=pe(enu(...h));if(!drin(p)||!ueber(h)||r.o.id===z.wahl)continue;cx.strokeStyle=F.akz;cx.lineWidth=1.4;cx.beginPath();if(r.o.kat==='galaxien')cx.ellipse(p[0],p[1],6.5,3,-.5,0,7);else cx.arc(p[0],p[1],4.5,0,7);cx.stroke();ziele.push([p,r.o.id,text(r.o.name.length>18?r.o.id.replace(/^NGC/,'NGC '):r.o.name,p,F.akz,13,18)])}
- blass=cx.globalAlpha=ein(-7,-11);if(blass)for(const[n,v]of NAME3){const h=hor(m,v),p=pe(enu(...h));if(drin(p)&&ueber(h)&&(!tag||film)&&!ziele.some(q=>q[1]===n))text(n,p,F.ink,13,-8)}
- blass=cx.globalAlpha=ein(-10,-14);if(blass)for(const f of LINIE3){if(!BILDER[f.id])continue;for(const l of f.p){let vor=null;for(const v of l){const q=hor(m,v),p=ueber(q)?pe(enu(...q)):null;if(p&&vor)figuren.push([vor,p,f.id]);vor=p}}const h=hor(m,f.v),p=pe(enu(...h));if(drin(p)&&ueber(h))ziele.push([p,f.id,text(f.name,p,F.leise,14,0,600)])}
+ cx.globalAlpha=ein(-7,-11);if(cx.globalAlpha)for(const[n,v]of NAME3){const h=hor(m,v),p=pe(enu(...h));if(drin(p)&&ueber(h)&&!ziele.some(q=>q[1]===n))text(n,p,F.ink,13,-8)}
+ cx.globalAlpha=ein(-10,-14);if(cx.globalAlpha)for(const f of LINIE3){if(!BILDER[f.id])continue;for(const l of f.p){let vor=null;for(const v of l){const q=hor(m,v),p=ueber(q)?pe(enu(...q)):null;if(p&&vor)figuren.push([vor,p,f.id]);vor=p}}const h=hor(m,f.v),p=pe(enu(...h));if(drin(p)&&ueber(h))ziele.push([p,f.id,text(f.name,p,F.leise,14,0,600)])}
  }
- blass=cx.globalAlpha=1;
+ cx.globalAlpha=1;
  // Auswahl
  if(!istTag()&&wahl&&!wahl.bild){const v=wahl.v3||koerper(wahl.koerper,z.t),h=hor(m,v),p=pe(enu(...h));if(drin(p)&&ueber(h)){cx.strokeStyle=F.akz;cx.lineWidth=2.5;cx.beginPath();cx.arc(p[0],p[1],19,0,7);cx.stroke();if(!wahl.koerper)text(wahl.name,p,F.akz,15,36,700,true)}}
  // Hindernisse rund um den Beobachtungsplatz
@@ -175,15 +177,15 @@ function karte(){const W=cv.clientWidth,H=cv.clientHeight,d=Math.min(2,devicePix
  // Durch diesen Punkt darf die Kurve nicht laufen, denn er liegt im Bild unendlich weit draußen. Deshalb rückt sie notfalls um 0,02° zur Seite.
  const rand=(f,al,stil=F.boden)=>{const hinten=-Math.asin(Math.max(-1,Math.min(1,c[2])))/RAD,d=f((Math.atan2(c[0],c[1])/RAD+540)%360)-hinten,ruck=Math.abs(d)<.01?.02:0;
   cx.beginPath();if(d+ruck>0)cx.rect(-50,-50,W+100,H+100);for(const az of RUNDUM){const p=pe(enu(az,f(az)+ruck),-1);az?cx.lineTo(...p):cx.moveTo(...p)}cx.closePath();cx.globalAlpha=al;cx.fillStyle=stil;cx.fill('evenodd');cx.globalAlpha=1};
- if(folge)landschaft(cx,pe,rand,W,H,re,ob,rot,farbe('grund'));else if(z.durch)rand(()=>-1,1);else rand(horizont,1);
+ if(folge)landschaft(cx,pe,rand,W,H,re,ob,rot,farbe('grund'));else{const boden=film&&!rot&&platz.umgebung!=='haeuser'?misch(F.boden,'#5d7355',tageslicht(sonne[1])):F.boden;z.durch?rand(()=>-1,1,boden):rand(horizont,1,boden)}
  // Die Warnung gilt der Sonne von jetzt, auch wenn das Zeitband eine andere Uhrzeit zeigt
  const echt=folge&&z.fest?hor(matrix(Date.now()),koerper('Sun',Date.now())):sonne;
  if(folge&&echt[1]>0){const p=pe(enu(...echt));if(drin(p)){cx.fillStyle=F.mond;cx.beginPath();cx.arc(p[0],p[1],15,0,7);cx.fill();text(z.fest?'Sonne jetzt: nicht hineinschauen':'Sonne: nicht hineinschauen',p,F.ink,14,34,700,true,true)}}
- if(!folge){cx.globalAlpha=z.durch?.3:1;if(platz.umgebung==='haeuser')haeuser(cx,pe,z.az,rot,film?sonne[1]:null);else if(platz.umgebung==='baeume')baeume(cx,pe,z.az,rot)}cx.globalAlpha=1;
- if(umriss.lampe!=null&&!folge&&!istTag()){const la=Math.max(5,Math.min(16,horizont(umriss.lampe)-2)),p=pe(enu(umriss.lampe,la)),u=pe(enu(umriss.lampe,-8));if(drin(p)){const g=cx.createRadialGradient(p[0],p[1],2,p[0],p[1],H*.2);g.addColorStop(0,rot?'rgba(255,90,60,.5)':'rgba(255,226,160,.55)');g.addColorStop(.3,rot?'rgba(255,60,30,.14)':'rgba(255,216,140,.16)');g.addColorStop(1,'rgba(255,200,120,0)');cx.fillStyle=g;cx.fillRect(p[0]-H*.2,p[1]-H*.2,H*.4,H*.4);
+ if(!folge){cx.globalAlpha=z.durch?.3:1;if(platz.umgebung==='haeuser')haeuser(cx,pe,z.az,rot,film?sonne[1]:null);else if(platz.umgebung==='baeume')baeume(cx,pe,z.az,rot,film?sonne[1]:null)}cx.globalAlpha=1;
+ if(umriss.lampe!=null&&!folge&&!istTag()){const la=Math.max(5,Math.min(16,horizont(umriss.lampe)-2)),p=pe(enu(umriss.lampe,la)),u=pe(enu(umriss.lampe,-8));if(drin(p)){cx.globalAlpha=ein(-3,-6);const g=cx.createRadialGradient(p[0],p[1],2,p[0],p[1],H*.2);g.addColorStop(0,rot?'rgba(255,90,60,.5)':'rgba(255,226,160,.55)');g.addColorStop(.3,rot?'rgba(255,60,30,.14)':'rgba(255,216,140,.16)');g.addColorStop(1,'rgba(255,200,120,0)');cx.fillStyle=g;cx.fillRect(p[0]-H*.2,p[1]-H*.2,H*.4,H*.4);cx.globalAlpha=1;
   cx.strokeStyle=rot?'#3a0800':'#0b1418';cx.lineWidth=4;cx.beginPath();cx.moveTo(...u);cx.lineTo(p[0],p[1]);cx.stroke();cx.fillStyle=rot?'#3a0800':'#0b1418';cx.beginPath();cx.moveTo(p[0]-9,p[1]-7);cx.lineTo(p[0],p[1]-15);cx.lineTo(p[0]+9,p[1]-7);cx.fill();cx.fillStyle=F.mond;cx.beginPath();cx.moveTo(p[0]-7,p[1]-7);cx.lineTo(p[0]+7,p[1]-7);cx.lineTo(p[0]+5,p[1]+6);cx.lineTo(p[0]-5,p[1]+6);cx.fill();text('Lampe',p,F.ink,13,24,600,true,true)}}
  if(!folge?.offen)for(let i=0;i<8;i++){const p=pe(enu(i*45,folge?-3:1));if(drin(p))text(RICHTUNG_LANG[i],[p[0],Math.min(H-(folge?10:60),p[1])],F.ink,14,0,700,true,true)}
- if(film)filmtext(W,F,sonne);
+ if(z.film)filmtext(W,F);
  if(folge)zielkreuz(W,H,F,wahl,m,c,re,ob,pe,echt);
  $('uhr').textContent=uhr(z.t)+' Uhr';let b='Blick nach '+(z.hoehe>=78?'oben':richtung(z.az));
  if(wahl){const h=hor(m,wahl.v3||koerper(wahl.koerper,z.t));b=wahl.name+': '+(h[1]<0?'unter dem Horizont':richtung(h[0])+', '+Math.round(h[1])+'° hoch'+(frei(h)?'':', von Häusern verdeckt'))}
@@ -218,7 +220,7 @@ function landschaft(cx,pe,rand,W,H,re,ob,rot,grund){const p=pe(enu(z.az,0),-1),l
  cx.fillStyle=rot?lauf(-.3,0,'rgba(90,20,8,0)','rgba(90,20,8,.4)'):lauf(-.3,0,'rgba(84,158,164,0)','rgba(84,158,164,.4)');cx.fillRect(0,0,W,H);
  rand(vorn(HUEGEL[0]),1,rot?'#2a0602':lauf(-.05,.05,'#2b5f68','#1f4c55'));rand(vorn(HUEGEL[1]),1,rot?'#1c0401':lauf(-.03,.08,'#1b444c','#143840'));rand(vorn(HUEGEL[2]),1,rot?grund:lauf(0,.55,'#0f2d33','#0a2026',grund))}
 // Baumreihe auf der Horizontlinie: Laubkronen und Fichten im Wechsel, Aussehen erfunden
-function baeume(cx,pe,blick,rot){const farben=rot?['#1c0300','#260500','#150200']:['#0f2a20','#143326','#0b211a'];
+function baeume(cx,pe,blick,rot,sonnenhoehe=null){const k=sonnenhoehe==null?0:tageslicht(sonnenhoehe),farben=rot?['#1c0300','#260500','#150200']:['#0f2a20','#143326','#0b211a'].map((f,i)=>misch(f,['#4c7a4b','#5b8a52','#3f6b45'][i],k));
  for(let i=0;i<180;i++){const az=i*2+((i*37)%10)/8,h=horizont(az);if(h<3||Math.abs((az-blick+540)%360-180)>112)continue;
   const hoch=h*(.86+((i*53)%14)/100),b=Math.min(3.4,1.1+h*.09),P=(da,a)=>pe(enu(az+da/Math.max(.3,Math.cos(a*RAD)),a),-.98);cx.fillStyle=farben[i%3];cx.beginPath();
   if(i%3===1){cx.moveTo(...P(0,hoch));for(let k=1;k<=4;k++){cx.lineTo(...P(b*k/4,hoch*(1-k*.2)));cx.lineTo(...P(b*k/6,hoch*(1-k*.2)))}cx.lineTo(...P(b/3,-3));cx.lineTo(...P(-b/3,-3));for(let k=4;k>=1;k--){cx.lineTo(...P(-b*k/6,hoch*(1-k*.2)));cx.lineTo(...P(-b*k/4,hoch*(1-k*.2)))}}
@@ -227,8 +229,8 @@ function baeume(cx,pe,blick,rot){const farben=rot?['#1c0300','#260500','#150200'
 // Häuser rund um den Platz. Gerechnet wird in Metern auf einer Wand im Abstand D, damit Dächer, Fenster und
 // Kanten perspektivisch stimmen. Der First liegt genau auf horizont(az). Das Aussehen ist erfunden.
 function haeuser(cx,pe,blick,rot,sonnenhoehe=null){
- // Im Abendfilm sind die Wände am Tag heller, und in der Dämmerung geht ein Fenster nach dem anderen an
- const licht=sonnenhoehe==null||rot?0:Math.max(0,Math.min(1,(sonnenhoehe+9)/13)),taghell=(f,g)=>licht?f.map((x,i)=>misch(x,g[i%g.length],licht)):f;
+ // Bei Tageslicht sind die Wände heller, und in der Dämmerung geht ein Fenster nach dem anderen an
+ const licht=sonnenhoehe==null||rot?0:tageslicht(sonnenhoehe),taghell=(f,g)=>licht?f.map((x,i)=>misch(x,g[i%g.length],licht)):f;
  let wand=rot?['#210400','#2a0600','#1b0300']:['#3b4a4d','#4a4743','#34454d','#4b423f'],dach=rot?['#3a0a02','#310800']:['#5b3430','#4d2f2f','#653b32','#45303a'],fensterhell=rot?'#ff5a38':istTag()?'#a9cbd8':'#ffd68f',dunkel=licht?misch('#111f26','#54707c',licht):rot?'#0c0100':'#111f26',hell=licht?'#ffd68f':fensterhell,kante=rot?'#7a1c0c':'#a0685a',rahmen=rot?'#4a0e04':'#8d918a';
  wand=taghell(wand,['#a9b3ae','#c2b7a4','#9fb0b3','#c4b0a2']);dach=taghell(dach,['#a2604f','#8f564b','#b06a55','#86606a']);
  umriss.h.forEach((h,i)=>{if(h<2||Math.abs((i*45-blick+540)%360-180)>112)return;
@@ -260,32 +262,40 @@ function ansicht(a,von){if(z.blick)window.Bewegung.stopp();document.querySelecto
  for(const[k,id]of Object.entries(ANSICHTEN))$(id).hidden=k!==a;document.querySelectorAll('#tabs button').forEach(b=>b.dataset.a===a?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
  beiAnsicht[a]?.();beiAnsicht.immer?.();if(a==='himmel')male();rolle(von||gleich?0:rollstand[a]||0)}
 const zumHimmel=()=>{zeigeInfo();ansicht('himmel','oben')};
-$('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;filmEnde();ansicht(b.dataset.a);if(b.dataset.a==='himmel')abendfilm()};
-// ---- Abendfilm: Ist es beim Öffnen von „Himmel“ noch hell, läuft der Himmel von jetzt bis zur Dunkelheit ----
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;ansicht(b.dataset.a);if(b.dataset.a==='himmel')abendablauf()};
+// ---- Himmelsfarben in der Dämmerung ----
 const misch=(a,b,k)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-k)+parseInt(b.slice(i,i+2),16)*k).toString(16).padStart(2,'0')).join('');
-// Himmelsfarben nach Sonnenhöhe: oben, Mitte, am Horizont
-const ABENDFARBEN=[[14,'#3b8ac6','#79b8df','#cfe8f2'],[5,'#4283b6','#86b4d0','#f0dcb4'],[0,'#355f8e','#8f94ad','#f5b27a'],[-4,'#223f68','#6d6787','#e08a68'],[-8,'#12283f','#34486a','#8f6470'],[-12,'#0a1b27','#17394b','#33566a'],[-15,'#06161d','#113440','#1b5260']];
-function abendhimmel(cx,W,H,sonne,pe,rot){if(rot)return;const h=sonne[1];let i=ABENDFARBEN.findIndex(f=>h>=f[0]);let f;
- if(i===0)f=ABENDFARBEN[0].slice(1);else if(i<0)f=ABENDFARBEN.at(-1).slice(1);else{const a=ABENDFARBEN[i-1],b=ABENDFARBEN[i],k=(a[0]-h)/(a[0]-b[0]);f=[1,2,3].map(j=>misch(a[j],b[j],k))}
- const g=cx.createLinearGradient(0,0,0,H*.86);g.addColorStop(0,f[0]);g.addColorStop(.55,f[1]);g.addColorStop(1,f[2]);cx.fillStyle=g;cx.fillRect(0,0,W,H);
- // Schein über der Stelle, an der die Sonne steht oder untergegangen ist
- const p=pe(enu(sonne[0],Math.max(-1,h)),-.95),s=Math.max(0,Math.min(1,(h+13)/11));if(p&&s){const r=H*(.75+.25*s),q=cx.createRadialGradient(p[0],p[1],4,p[0],p[1],r);q.addColorStop(0,`rgba(255,${h>3?238:190},${h>3?190:120},${.75*s})`);q.addColorStop(.35,`rgba(255,${h>3?225:150},${h>3?170:100},${.28*s})`);q.addColorStop(1,'rgba(255,170,120,0)');cx.fillStyle=q;cx.fillRect(0,0,W,H)}
- if(p&&h>-2){cx.fillStyle=misch('#ff9a4a','#fff6d8',Math.max(0,Math.min(1,h/9)));cx.beginPath();cx.arc(p[0],pe(enu(...sonne),-.95)[1],13,0,7);cx.fill()}}
-function filmtext(W,F,sonne){const h=sonne[1],N=nacht(z.n),l=[[-.8,99,'Sonnenuntergang um '+uhr(N.su)+' Uhr'],[-6.5,-1.2,'Die Dämmerung beginnt'],[-12.5,-7,'Die ersten Sterne erscheinen'],[-99,-13.2,'Dunkel ab '+uhr(z.film.bis)+' Uhr']].find(x=>h>=x[0]&&h<x[1]);if(!l)return;
- const k=Math.min(1,Math.min(h-l[0],l[1]-h)/.7),a=l[0]===-99?Math.min(1,(l[1]-h)/.7)*z.film.rest:k;cx.globalAlpha=Math.max(0,a);cx.font='700 17px "Nunito Sans",sans-serif';cx.textAlign='center';const b=cx.measureText(l[2]).width+28;cx.fillStyle='rgba(4,17,23,.88)';cx.beginPath();cx.roundRect(W/2-b/2,14,b,34,17);cx.fill();cx.fillStyle='#f4efdf';cx.fillText(l[2],W/2,37);cx.globalAlpha=1}
-const FILM_MS=9000,NACHKLANG=1800,weich=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
-// Helles Tageslicht läuft schnell durch, die Dämmerung bekommt die meiste Zeit
-function abendfilm(jetzt=Date.now()){const N=nacht(0),bis=N.dunkelVon;if(istTag()||z.n!==0||z.wahl||!bis||jetzt>bis-10*MIN)return;
- const k=240,t=i=>jetzt+(bis-jetzt)*i/k,hoehe=Array.from({length:k},(_,i)=>koerperHoehe(t(i+.5))),hell=hoehe.filter(h=>h>4).length,g=hoehe.map(h=>{const d=weich((h-2)/4);return 1-d+d*Math.min(1,.4*(k-hell)/Math.max(1,hell))}),sum=[0];g.forEach(x=>sum.push(sum.at(-1)+x));
- const s0=hor(matrix(jetzt),koerper('Sun',jetzt)),su=hor(matrix(N.su),koerper('Sun',N.su));
- z.film={von:jetzt,bis,az0:(s0[0]+su[0])/2,az1:z.az,h1:z.hoehe,start:performance.now(),rest:1,zeit(u){const w=u*sum.at(-1);let i=0;while(i<k-1&&sum[i+1]<w)i++;return t(i+(w-sum[i])/g[i])}};
- const lauf=n=>{if(!z.film)return;filmBild(n-z.film.start);if(z.film)requestAnimationFrame(lauf)};if(!window.FILMHAND)requestAnimationFrame(lauf)}
-function filmBild(ms){const f=z.film,u=Math.min(1,ms/FILM_MS),e=u<.08?u*u/.16/.96:(u-.04)/.96;z.t=u>=1?f.bis:f.zeit(Math.min(1,e));f.rest=Math.max(0,1-Math.max(0,ms-FILM_MS-NACHKLANG+500)/500);
- // Der Blick beginnt beim Sonnenuntergang und schwenkt in der Dämmerung zur gewohnten Richtung
- const s=weich((u-.45)/.5),d=(f.az1-f.az0+540)%360-180;z.az=(f.az0+d*s+360)%360;z.hoehe=passend(f.az0)*(1-s)+f.h1*s;if(ms>=FILM_MS+NACHKLANG)return filmEnde();karte()}
-function filmEnde(){if(!z.film)return;const f=z.film;z.film=null;z.t=f.bis;z.az=f.az1;z.hoehe=f.h1;male()}
-for(const n of['pointerdown','keydown'])document.addEventListener(n,()=>filmEnde(),true);
-window.Film={abendfilm,filmBild};
+// 0 = Nacht, 1 = Tag, für Häuser, Bäume und Boden
+const tageslicht=h=>Math.max(0,Math.min(1,(h+9)/13));
+// Je Sonnenhöhe: Farbe oben, in der Mitte und unten. Die letzte Zeile entspricht --himmel1 und --himmel2, damit der Übergang zur Nacht nicht springt.
+const DAEMMERUNG=[[14,'#3b8ac6','#79b8df','#cfe8f2'],[5,'#4283b6','#86b4d0','#f0dcb4'],[0,'#355f8e','#8f94ad','#f5b27a'],[-4,'#223f68','#6d6787','#e08a68'],[-8,'#12283f','#34486a','#8f6470'],[-12,'#0a1b27','#17394b','#33566a'],[-15,'#06161d','#12363f','#1b5260']];
+function abendhimmel(cx,W,H,sonne,pe){const h=sonne[1];if(h<=-15)return;const i=DAEMMERUNG.findIndex(f=>h>=f[0]),b=DAEMMERUNG[i],a=DAEMMERUNG[i-1]||b,k=a===b?0:(a[0]-h)/(a[0]-b[0]),f=[1,2,3].map(j=>misch(a[j],b[j],k));
+ const g=cx.createLinearGradient(0,0,0,H*(h>-8?.86:.86+.14*(-8-h)/7));g.addColorStop(0,f[0]);g.addColorStop(.55,f[1]);g.addColorStop(1,f[2]);cx.fillStyle=g;cx.fillRect(0,0,W,H);
+ // Schein über der Stelle, an der die Sonne steht oder untergegangen ist, davor die Sonne selbst
+ const p=pe(enu(sonne[0],Math.max(-1,h)),-.95),s=Math.max(0,Math.min(1,(h+13)/11));if(!p)return;
+ if(s){const q=cx.createRadialGradient(p[0],p[1],4,p[0],p[1],H*(.75+.25*s)),w=Math.max(0,Math.min(1,(h+1)/6)),rgb=[255,Math.round(170+60*w),Math.round(110+70*w)].join();q.addColorStop(0,`rgba(${rgb},${.75*s})`);q.addColorStop(.35,`rgba(${rgb},${.28*s})`);q.addColorStop(1,`rgba(${rgb},0)`);cx.fillStyle=q;cx.fillRect(0,0,W,H)}
+ if(h>-2){const q=pe(enu(...sonne),-.95);cx.fillStyle=misch('#ff9a4a','#fff6d8',Math.max(0,Math.min(1,h/9)));cx.beginPath();cx.arc(q[0],q[1],13,0,7);cx.fill()}}
+// ---- Bis zur Dunkelheit ----
+// Ist es beim ersten Öffnen von „Himmel“ an einem Tag noch hell, läuft der Himmel in kurzer Zeit von jetzt bis zur Dunkelheit.
+// Der Blick beginnt beim Sonnenuntergang und schwenkt zur gewohnten Richtung. Jede Berührung überspringt den Ablauf.
+const ABLAUF_MS=2500,HINWEIS_MS=1500,weich=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
+// Im hohen Norden wird es im Sommer nicht dunkel, dann endet der Ablauf zur dunkelsten Zeit
+const dunkelAb=N=>N.dunkelVon??N.s.reduce((a,b)=>b.sonne<a.sonne?b:a).t;
+function abendablauf(){const N=nacht(0),jetzt=Date.now(),bis=dunkelAb(N);if(istTag()||z.n||z.wahl||z.blick||jetzt>bis-10*MIN||merken.lies('ablauf')===N.mt)return;merken.setz('ablauf',N.mt);
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches){stelle(bis);return}
+ // Helles Tageslicht läuft schnell durch, die Dämmerung bekommt die meiste Zeit
+ const k=120,t=i=>jetzt+(bis-jetzt)*i/k,hoehe=Array.from({length:k},(_,i)=>koerperHoehe(t(i+.5))),hell=hoehe.filter(h=>h>4).length,g=hoehe.map(h=>{const d=weich((h-2)/4);return 1-d+d*Math.min(1,.4*(k-hell)/Math.max(1,hell))}),sum=[0];g.forEach(x=>sum.push(sum.at(-1)+x));
+ const su=hor(matrix(N.su),koerper('Sun',N.su))[0],dreh=Math.max(-70,Math.min(70,(z.az-su+540)%360-180));
+ const f=z.film={von:jetzt,bis,az:z.az,hoehe:z.hoehe,dreh,ganz:N.dunkelVon!=null,ms:0,zeit(u){const w=u*sum.at(-1);let i=0;while(i<k-1&&sum[i+1]<w)i++;return t(i+(w-sum[i])/g[i])}};
+ let start=null;const lauf=n=>{if(z.film!==f)return;ablaufBild(n-(start??=n));if(z.film)requestAnimationFrame(lauf)};ablaufBild(0);requestAnimationFrame(lauf)}
+function ablaufBild(ms){const f=z.film,u=Math.min(1,ms/ABLAUF_MS),s=weich((u-.35)/.65);if(ms>=ABLAUF_MS+HINWEIS_MS)return ablaufEnde();f.ms=ms;z.t=u<1?f.zeit(u):f.bis;
+ z.az=(f.az-f.dreh*(1-s)+360)%360;z.hoehe=passend(z.az)*(1-s)+f.hoehe*s;karte()}
+function filmtext(W,F){const f=z.film,ms=f.ms-ABLAUF_MS,a=Math.max(0,Math.min(1,(ms+400)/300,(HINWEIS_MS-ms)/400));if(!a)return;const s=(f.ganz?'Dunkel ab ':'Am dunkelsten gegen ')+uhr(f.bis)+' Uhr';
+ cx.globalAlpha=a;cx.font='700 17px "Nunito Sans",sans-serif';cx.textAlign='center';const b=cx.measureText(s).width+28;cx.fillStyle=F.boden;cx.fillRect(W/2-b/2,14,b,34);cx.fillStyle=F.ink;cx.fillText(s,W/2,37);cx.globalAlpha=1}
+function ablaufEnde(){const f=z.film;if(!f)return;z.film=null;z.t=f.bis;z.az=f.az;z.hoehe=f.hoehe;male()}
+// Wer während des Ablaufs auf die Karte tippt, will ihn überspringen und nichts auswählen
+let uebersprungen=false;
+for(const n of['pointerdown','keydown'])document.addEventListener(n,()=>{uebersprungen=!!z.film&&z.film.ms<ABLAUF_MS;ablaufEnde()},true);
 // Leiste auf der Karte zum gewählten Objekt
 function zeigeInfo(){if(istTag()){$('kartenInfo').hidden=false;$('kartenInfo').innerHTML='<button type="button" class="haupt" data-info="Sun">Infos zur Sonne</button>';return}const o=ALLE.find(x=>x.id===z.wahl),k=$('kartenInfo');k.hidden=!o;if(!o)return;const r=liste.find(x=>x.o.id===o.id),fav=window.Plan?.hat(o.id);
  k.innerHTML=`<button type="button" class="haupt" data-info="${o.id}">Infos: ${esc(o.name)}</button>${r?`<button type="button" data-beste="1">Beste Zeit ${uhr(r.best.t)}</button>`:''}<button type="button" data-plan="${o.id}" aria-pressed="${!!fav}" aria-label="${fav?'Nicht mehr merken':'Merken'}">${fav?'★':'☆'}</button>`}
@@ -302,14 +312,14 @@ $('vorher').onclick=()=>istTag()?setzeTag(z.d-1):setzeNacht(Math.max(0,z.n-1),an
 const andereNacht=d=>nacht(Math.max(0,Math.min(29,z.n+d))).mt+(z.t-nacht(z.n).mt);
 $('zuHeute').onclick=()=>{z.wahl=null;setzeNacht(0)};
 // Tag wählen: ohne Uhrzeit gilt heute die jetzige, sonst der höchste Stand der Sonne
-function setzeTag(d,t){rollt=0;z.d=Math.max(0,Math.min(TAGE-1,d|0));const S=tagS(),[a,b]=spanne(),jetzt=Date.now(),r=$('zeit'),da=jetzt>a&&jetzt<b;r.min=0;r.max=(b-a)/MIN;
+function setzeTag(d,t){rollt=0;z.film=null;z.d=Math.max(0,Math.min(TAGE-1,d|0));const S=tagS(),[a,b]=spanne(),jetzt=Date.now(),r=$('zeit'),da=jetzt>a&&jetzt<b;r.min=0;r.max=(b-a)/MIN;
  z.t=Math.max(a,Math.min(b,t??(da?jetzt:S.best?.t??S.hoch.t)));r.value=(z.t-a)/MIN;$('jetzt').hidden=!da;const h=hor(matrix(z.t),koerper('Sun',z.t));z.az=h[0];z.hoehe=Math.max(34,Math.min(70,h[1]));alles()}
 // Umschalten zwischen Tag (nur Sonne, helles Design) und Nacht. Rotlicht gibt es nur in der Nacht.
 function modusKlassen(){const w=document.documentElement.classList;w.toggle('tag',istTag());w.toggle('rot',!istTag()&&!!merken.lies('rot'));zeigeRot();document.querySelector('meta[name=theme-color]').content=istTag()?'#e6f2f9':'#0d2a33';
  for(const b of document.querySelectorAll('#modus button'))b.setAttribute('aria-pressed',b.dataset.modus===z.modus)}
 function setzeModus(m,merke=true){m=m==='tag'?'tag':'nacht';if(m===z.modus)return;if(z.blick)window.Bewegung.stopp();z.modus=m;if(merke)merken.setz('modus',m);z.wahl=null;window.Plan?.teil('fav');modusKlassen();istTag()?setzeTag(0):setzeNacht(0);beiAnsicht[jetztAnsicht]?.();rolle(0)}
 document.addEventListener('click',e=>{const m=e.target.closest('button[data-modus]')?.dataset.modus;if(m){setzeModus(m);if(m==='nacht'&&e.target.closest('#abendHinweis'))ansicht('heute','oben')}});
-function setzeNacht(n,t){rollt=0;z.n=n;if(istTag())return setzeTag(z.d,t);const N=nacht(n),r=$('zeit');r.min=0;r.max=(N.bis-N.von)/MIN;
+function setzeNacht(n,t){rollt=0;z.film=null;z.n=n;if(istTag())return setzeTag(z.d,t);const N=nacht(n),r=$('zeit');r.min=0;r.max=(N.bis-N.von)/MIN;
  const jetzt=Date.now();z.t=t??(n===0&&jetzt>N.von&&jetzt<N.bis?jetzt:Math.max(N.mt+8*STD,N.su+1.5*STD));z.t=Math.max(N.von,Math.min(N.bis,z.t));r.value=(z.t-N.von)/MIN;$('jetzt').hidden=n!==0||jetzt<N.von||jetzt>N.bis;alles()}
 function alles(){const N=nacht(z.n);rechne();kopf(N);naechte();leiste(N);verlauf(N);zeigeListe();if(istTag()){$('hDatum').textContent=datumLang(tagS().mt);$('vorher').disabled=!z.d;$('nachher').disabled=z.d>=TAGE-1}else{$('hDatum').textContent=z.n?datumLang(N.mt):'Heute, '+teile(N.mt,{day:'numeric',month:'long'});$('vorher').disabled=!z.n;$('nachher').disabled=z.n>=29}$('zuHeute').hidden=!z.n;zeigeInfo();male();beiAenderung.forEach(f=>f())}
 $('naechte').onclick=e=>{const b=e.target.closest('button');if(b){z.wahl=null;z.auf={};z.alles=false;setzeNacht(+b.dataset.n)}};
@@ -342,7 +352,7 @@ $('richtung').onclick=e=>{const i=e.target.dataset.i;if(i==null)return;z.zoom=1;
 const finger=new Map();let weg=0,abstand=0;
 const spreize=()=>{const[a,b]=[...finger.values()];return Math.hypot(a.x-b.x,a.y-b.y)};
 for(const n of['touchstart','touchmove'])cv.addEventListener(n,e=>{if(e.cancelable)e.preventDefault()},{passive:false});
-cv.onpointerdown=e=>{if(!finger.size)weg=0;finger.set(e.pointerId,{x:e.clientX,y:e.clientY});try{cv.setPointerCapture(e.pointerId)}catch{}if(finger.size===2){abstand=spreize();weg=99}};
+cv.onpointerdown=e=>{if(!finger.size)weg=uebersprungen?99:0;finger.set(e.pointerId,{x:e.clientX,y:e.clientY});try{cv.setPointerCapture(e.pointerId)}catch{}if(finger.size===2){abstand=spreize();weg=99}};
 cv.onpointermove=e=>{const f=finger.get(e.pointerId);if(!f)return;const dx=e.clientX-f.x,dy=e.clientY-f.y;f.x=e.clientX;f.y=e.clientY;weg+=Math.abs(dx)+Math.abs(dy);if(weg<12)return;
  if(finger.size===2){const n=spreize();if(abstand>0)z.zoom=Math.max(.7,Math.min(4,z.zoom*n/abstand));abstand=n}
  const grad=86/cv.clientHeight/z.zoom/finger.size;if(z.blick){window.Bewegung.schiebe(-dx*grad/Math.max(.25,Math.cos(z.hoehe*RAD)));return}z.hoehe=Math.max(5,Math.min(88,z.hoehe+dy*grad));z.az=(z.az-dx*grad/Math.max(.25,Math.cos(z.hoehe*RAD))+720)%360;male()};
@@ -419,7 +429,7 @@ function start(){for(const[id,d]of Object.entries(merken.lies('orte')||{})){cons
 // Schnittstelle für die anderen Dateien
 window.App={gewaehlt:()=>ALLE.find(o=>o.id===z.wahl),blicke(b){z.blick=b;z.az=(Math.atan2(b.c[0],b.c[1])/RAD+360)%360;z.hoehe=Math.asin(Math.max(-1,Math.min(1,b.c[2])))/RAD;male()},
  // Bei „Handy folgen“ läuft die Uhrzeit mit, bis man sie am Zeitband verstellt. Das Band liegt dann in der unteren Leiste.
- uhrStellen(){if(z.fest||zug||rollt)return;z.t=Date.now();male()},folgeAn(){rollt=0;zug=null;z.fest=false;$('bLeiste').prepend(zb);const v={t:z.t,n:z.n,zoom:z.zoom};if(z.n)setzeNacht(0);z.zoom=1.5;z.t=Date.now();return v},folgeAus(v){rollt=0;zug=null;z.fest=false;$('bJetzt').hidden=true;$('bPruefen').hidden=false;cv.after(zb);z.blick=null;z.zoom=v.zoom;z.hoehe=Math.max(passend(z.az),Math.min(80,z.hoehe));setzeNacht(v.n,v.t);male()},stand:()=>({ansicht:jetztAnsicht,modus:z.modus,d:z.d,mt:nacht(z.n).mt,t:z.blick||Math.abs(z.t-Date.now())<15*MIN?null:z.t,um:z.um,live:z.live,ganz:z.ganz,az:z.az,hoehe:z.hoehe,wahl:z.wahl,roll:document.documentElement.scrollTop||document.body.scrollTop}),
+ uhrStellen(){if(z.fest||zug||rollt)return;z.t=Date.now();male()},folgeAn(){rollt=0;zug=null;z.fest=false;$('bLeiste').prepend(zb);const v={t:z.t,n:z.n,zoom:z.zoom};if(z.n)setzeNacht(0);z.zoom=1.5;z.t=Date.now();return v},folgeAus(v){rollt=0;zug=null;z.fest=false;$('bJetzt').hidden=true;$('bPruefen').hidden=false;cv.after(zb);z.blick=null;z.zoom=v.zoom;z.hoehe=Math.max(passend(z.az),Math.min(80,z.hoehe));setzeNacht(v.n,v.t);male()},stand:()=>({ansicht:jetztAnsicht,modus:z.modus,d:z.d,mt:nacht(z.n).mt,t:z.film?z.film.bis:z.blick||Math.abs(z.t-Date.now())<15*MIN?null:z.t,um:z.um,live:z.live,ganz:z.ganz,az:z.film?.az??z.az,hoehe:z.film?.hoehe??z.hoehe,wahl:z.wahl,roll:document.documentElement.scrollTop||document.body.scrollTop}),
  setzeStand(s){if(istTag()){if(s.modus==='tag')setzeTag(+s.d||0,Number.isFinite(s.t)?s.t:undefined);ansicht(s.ansicht,'oben');rolle(+s.roll||0);return}let n=0;while(n<29&&nacht(n).mt<s.mt)n++;z.live=s.live===true;z.um=Number.isFinite(s.um)?s.um:null;z.ganz=s.ganz===true;z.wahl=ALLE.some(o=>o.id===s.wahl)?s.wahl:null;setzeNacht(n,Number.isFinite(s.t)?s.t:undefined);if(Number.isFinite(s.az)&&Number.isFinite(s.hoehe)){z.az=s.az;z.hoehe=s.hoehe}ansicht(s.ansicht,'oben');rolle(+s.roll||0)},listeNeu(){if(z.t!=null)zeigeListe()},trefferZahl:()=>treffer,orte:()=>orte,waehleOrt,lesePlatz,imRahmen,speichereOrt(p){orte={...orte,[p.id]:p};const ok=merken.setz('orte',orte);if(p.id===platz.id)wende();return ok},loescheOrt(id){const{[id]:_,...rest}=orte;orte=rest;merken.setz('orte',orte);if(platz.id===id)waehleOrt(null)},jupitermonde,modus:()=>z.modus,setzeModus,setzeTag,tagNr:()=>z.d,TAGE,nachtNr:()=>istTag()?ersterSonnentag()+z.d:jetztAnsicht==='heute'||jetztAnsicht==='himmel'?z.n:0,fenster:()=>jetztAnsicht==='planen'?Plan.fenster:'ganz',
  // Unter „Heute“ gewählte Zeit der Nacht n: [Beginn, Ende, Name für die Infobox] oder null
  heuteZeit(n){if(jetztAnsicht!=='heute'||istTag()||n!==z.n)return null;const N=nacht(n),t=wahlzeit(N),f=zeitraum();return t!=null?{fenster:[[t-5*MIN,t+5*MIN]],name:z.live&&laeuft(N)?'Jetzt':'Gewählte Zeit'}:f?{fenster:f,name:'Beste klare Zeit'}:null},auffrischen(){zeigeInfo();beiAnsicht[jetztAnsicht]?.();beiAnsicht.immer?.()},esc,merken,wolke,wolkenNacht,wolkenwort,wolkenfarbe,holeJson,wetterOrt,mondSvg,KAT,suche,beiAenderung,beiAnsicht,ansicht,rolle,aktuell:()=>jetztAnsicht,
