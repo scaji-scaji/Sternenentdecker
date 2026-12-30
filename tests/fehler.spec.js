@@ -515,6 +515,33 @@ test.describe('Behoben in Version 1.31.1', () => {
   });
 });
 
+test.describe('Behoben in Version 1.34.1: Karte schwarz nach „Handy folgen“', () => {
+  const hoehe = page => page.evaluate(() => App.stand().hoehe);
+  test('Lädt die App bei „Handy folgen“ mit flach liegendem Handy neu, zeigt die Karte wieder den Himmel', async ({ app, page }) => {
+    await app.oeffne({ jetzt: '2026-12-30T12:44:00+01:00' });
+    await app.bereich('himmel');
+    await page.evaluate(() => { window.sensor = setInterval(() => dispatchEvent(new DeviceOrientationEvent('deviceorientationabsolute', { alpha: 180, beta: 10, gamma: 0, absolute: true })), 50); });
+    await page.locator('#folgen').click();
+    await expect(page.locator('#bLeiste')).toBeVisible();
+    // Der Blick geht jetzt in den Boden
+    await page.clock.runFor(1000);
+    await page.evaluate(() => window.Stand.sichern()); await page.clock.runFor(300);
+    await page.reload();
+    await expect(page.locator('#vHimmel')).toBeVisible();
+    await page.clock.runFor(5000);
+    expect(await hoehe(page)).toBeGreaterThanOrEqual(34);
+  });
+  test('Auch ein schon gespeicherter Blick in den Boden wird beim Öffnen berichtigt', async ({ app, page }) => {
+    const jetzt = '2026-12-30T12:44:00+01:00', mt = Date.parse('2026-12-30T12:00:00+01:00');
+    await app.oeffne({ jetzt, daten: { ...MIT_ORT, stand: { zeit: Date.parse(jetzt) - 60e3, app: { ansicht: 'himmel', modus: 'nacht', d: 0, mt, t: null, az: 183, hoehe: -80, wahl: null, roll: 0 } } } });
+    await page.clock.runFor(5000);
+    expect(await hoehe(page)).toBeGreaterThanOrEqual(34);
+    // In der Kartenmitte ist Himmel, nicht die Farbe des Bodens
+    const [mitte, boden] = await page.evaluate(() => { const c = document.getElementById('karte'), d = c.getContext('2d').getImageData(c.width >> 1, c.height >> 2, 1, 1).data; return ['#' + [...d].slice(0, 3).map(x => x.toString(16).padStart(2, '0')).join(''), getComputedStyle(document.documentElement).getPropertyValue('--boden').trim()]; });
+    expect(mitte).not.toBe(boden);
+  });
+});
+
 test.describe('Ohne Touchscreen', () => {
   test.use({ isMobile: false, hasTouch: false });
   test('gibt es nur „Foto auswählen“, denn die Kamera lässt sich dort nicht öffnen', async ({ app, page }) => {

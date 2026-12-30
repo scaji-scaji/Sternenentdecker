@@ -1,5 +1,10 @@
 # Änderungen am Sternenentdecker
 
+## Version 1.34.1
+30. Dezember 2026, Himmel wieder zu sehen
+
+- Behoben: War die App zuletzt bei „Handy folgen“ offen und zeigte das Handy nach unten, blieb die Karte unter „Himmel“ danach schwarz, denn der Blick ging weiter in den Boden. Jetzt siehst du wieder den Himmel.
+
 ## Version 1.34
 30. Dezember 2026, Kamera hinter dem Himmel
 
