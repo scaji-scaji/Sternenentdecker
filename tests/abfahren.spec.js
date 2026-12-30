@@ -141,3 +141,32 @@ test('Ohne Touchscreen führt die Einrichtung direkt zu den Höhen von Hand', as
   await expect(page.locator('#eInhalt [data-vonhand]')).toBeVisible();
   await k.close();
 });
+
+test('Aus einer zittrigen Messung werden gerade Kanten und eine senkrechte Wand', async ({ app, page }) => {
+  await app.oeffne();
+  const r = await page.evaluate(() => {
+    // Haus mit 35° bis 120°, daneben ein Giebel, sonst flach. Die Wand ist beim Abfahren über 4,5° verschliffen.
+    const echt = az => az < 60 ? 12 : az < 120 ? 35 : az < 160 ? 12 : az < 180 ? 12 + (az - 160) * .7 : az < 200 ? 26 - (az - 180) * .7 : 12;
+    const roh = Array.from({ length: 240 }, (_, j) => (echt(j * 1.5 - 1.5) + echt(j * 1.5) + echt((j * 1.5 + 1.5) % 360)) / 3 + .8 * Math.sin(j * 1.9) + .5 * Math.sin(j * .8));
+    const g = glaette(roh), daneben = g.k.map((h, j) => Math.abs(h - echt(j * 1.5))).filter((_, j) => ![40, 80].some(w => Math.abs(j - w) <= 1));
+    umriss = { ...umriss, kontur: roh };
+    return { ecken: g.ecken.length, waende: [...g.wand].map(q => q * 1.5), daneben: Math.max(...daneben), haus: horizont(90), davor: horizont(125) };
+  });
+  expect(r.ecken).toBeLessThan(18);
+  expect(r.waende).toHaveLength(2);
+  expect(Math.abs(r.waende[0] - 60)).toBeLessThanOrEqual(3); expect(Math.abs(r.waende[1] - 120)).toBeLessThanOrEqual(3);
+  expect(r.daneben).toBeLessThan(3);
+  expect(Math.abs(r.haus - 35)).toBeLessThan(1.5); expect(Math.abs(r.davor - 12)).toBeLessThan(2);
+});
+
+test('Jede Messung ergibt eine brauchbare Kante und eine Karte ohne Fehler', async ({ app, page }) => {
+  await app.oeffne(); await app.bereich('himmel');
+  const schlecht = await page.evaluate(() => {
+    let s = 7; const zufall = () => (s = s * 16807 % 2147483647) / 2147483647, reihen = [Array(240).fill(0), Array(240).fill(85), Array.from({ length: 240 }, (_, j) => j % 2 * 60), Array.from({ length: 240 }, (_, j) => j < 120 ? 5 : 50), Array.from({ length: 240 }, (_, j) => j === 0 ? 40 : 3)];
+    for (let n = 0; n < 60; n++) { let h = 20; reihen.push(Array.from({ length: 240 }, () => h = zufall() < .04 ? zufall() * 80 : Math.max(0, Math.min(85, h + (zufall() - .5) * 4)))); }
+    const cx = document.createElement('canvas').getContext('2d'), alt = umriss, r = [];
+    reihen.forEach((k, i) => { const g = glaette(k); if (g.k.length !== 240 || !g.k.every(h => Number.isFinite(h) && h >= 0 && h < 90)) r.push(i); umriss = { ...alt, kontur: k }; for (const b of [0, 100, 200, 300]) haeuserzeile(cx, v => [v[0] * 100, v[2] * 100], b, false); });
+    umriss = alt; return r;
+  });
+  expect(schlecht).toEqual([]);
+});

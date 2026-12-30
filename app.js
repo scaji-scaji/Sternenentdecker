@@ -250,16 +250,30 @@ function haeuser(cx,pe,blick,rot,sonnenhoehe=null){
    if(b>4&&s%3!==1){const c=x0+b*.45;flaeche(c-.1,traufe+(first-traufe)*.32,c+1,traufe+(first-traufe)*.72,rahmen);flaeche(c,traufe+(first-traufe)*.36,c+.9,traufe+(first-traufe)*.68,s%2&&(sonnenhoehe==null||sonnenhoehe<-5)?hell:dunkel)}
    const f=Math.max(1,Math.floor(b/2.5));for(let m=0;m<f;m++){const c=x0+b*(m+.5)/f;for(const[q,unten]of[[0,1.7],[1,-.7]]){const u=y(unten),o=y(unten+1.35),an=z0(m,q)<3&&(sonnenhoehe==null||sonnenhoehe<-1.5-((s*3+m*7+q*5)%11)*.7);
      flaeche(c-.62,u-.08,c+.62,o+.08,rahmen);flaeche(c-.52,u,c+.52,o,an?hell:dunkel);linie(c,u,c,o,rahmen,1.5);linie(c-.52,u+(o-u)*.62,c+.52,u+(o-u)*.62,rahmen,1.5)}}}})}
-// Häuser mit abgefahrener Dachkante: Dach, Kante und Fenster folgen der echten Kontur, die Fenster sind erfunden
+// Häuser mit abgefahrener Dachkante: First und Wände folgen der Messung, Farben, Traufen und Fenster sind erfunden
+let zeilenSpeicher=null;
+// Teilt die Kontur an Wänden und Senken in Häuser: Beginn und Ende im Raster, dazu die Höhe an beiden Seiten
+function hausliste(){if(zeilenSpeicher?.roh===umriss.kontur)return zeilenSpeicher.l;const{k,ecken,wand}=glaette(umriss.kontur),N=PUNKTE,n=ecken.length,um=j=>(j%N+N)%N,grenzen=new Set([...wand].map(q=>um(q+1)));
+ ecken.forEach(([j,h],i)=>{const v=ecken[(i+n-1)%n],w=ecken[(i+1)%n];if(!grenzen.has(j)&&!wand.has(j)&&h<v[1]-.5&&h<=w[1]-.5)grenzen.add(j)});if(!grenzen.size)grenzen.add(0);
+ const g=[...grenzen].sort((a,b)=>a-b),l=[];g.forEach((a,i)=>{const e=i+1<g.length?g[i+1]:g[0]+N,teile=Math.max(1,Math.round((e-a)*STUFE/32));
+  // Hinter einer Wand endet das Haus eine Stelle früher, sonst stoßen die Häuser aneinander
+  for(let q=0;q<teile;q++){const x=a+Math.round((e-a)*q/teile),y=a+Math.round((e-a)*(q+1)/teile),ende=wand.has(um(y-1))?y-1:y;if(ende>x)l.push({a:x,b:ende,p:Array.from({length:ende-x+1},(_,d)=>[(x+d)*STUFE,k[um(x+d)]])})}});
+ zeilenSpeicher={roh:umriss.kontur,l};return l}
 function haeuserzeile(cx,pe,blick,rot,sonnenhoehe=null){const licht=sonnenhoehe==null||rot?0:tageslicht(sonnenhoehe),f=(nacht,tag,r)=>rot?r:licht?misch(nacht,tag,licht):nacht;
- const wand=f('#3b4a4d','#b9b2a2','#210400'),ziegel=f('#5b3430','#a2604f','#3a0a02'),kante=f('#a0685a','#8f564b','#7a1c0c'),dunkel=f('#111f26','#54707c','#0c0100'),hell=rot?'#ff5a38':istTag()?'#a9cbd8':'#ffd68f',rahmen=f('#8d918a','#8d918a','#4a0e04');
- const P=(a,h)=>pe(enu(a,h),-.98),von=Math.ceil((blick-111)/STUFE),l=Array.from({length:Math.floor(222/STUFE)},(_,j)=>(von+j)*STUFE).map(a=>[a,horizont(a)]),traufe=h=>h-Math.min(5,h*.35);
- const flaeche=(p,farbe)=>{cx.beginPath();p.forEach((q,i)=>i?cx.lineTo(...q):cx.moveTo(...q));cx.closePath();cx.fillStyle=farbe;cx.fill()};
- flaeche([...l.map(([a,h])=>P(a,h)),...[...l].reverse().map(([a])=>P(a,-3))],wand);
- flaeche([...l.map(([a,h])=>P(a,h)),...[...l].reverse().map(([a,h])=>P(a,traufe(h)))],ziegel);
- for(let n=Math.ceil((blick-108)/4);n*4<blick+108;n++){const a=n*4,s=(n%90+90)%90;if((s*7)%5===0)continue;const oben=Math.min(...[-1.5,0,1.5].map(d=>traufe(horizont(a+d))));
-  for(let q=0,h=1.5;h+2.6<oben;h+=5.2,q++){const an=(s*7+q*3)%10<3&&(sonnenhoehe==null||sonnenhoehe<-1.5-((s*3+q*5)%11)*.7),k=1/Math.max(.3,Math.cos(h*RAD)),kasten=(r,farbe)=>flaeche([P(a-(.8+r)*k,h-r),P(a+(.8+r)*k,h-r),P(a+(.8+r)*k,h+2.2+r),P(a-(.8+r)*k,h+2.2+r)],farbe);kasten(.15,rahmen);kasten(0,an?hell:dunkel)}}
- cx.beginPath();l.forEach(([a,h],i)=>i?cx.lineTo(...P(a,h)):cx.moveTo(...P(a,h)));cx.strokeStyle=kante;cx.lineWidth=2;cx.stroke()}
+ const waende=[['#3b4a4d','#a9b3ae','#210400'],['#4a4743','#c2b7a4','#2a0600'],['#34454d','#9fb0b3','#1b0300'],['#4b423f','#c4b0a2','#260500']].map(x=>f(...x)),ziegel=[['#5b3430','#a2604f','#3a0a02'],['#4d2f2f','#8f564b','#310800'],['#653b32','#b06a55','#3a0a02']].map(x=>f(...x)),kante=f('#a0685a','#8f564b','#7a1c0c'),dunkel=f('#111f26','#54707c','#0c0100'),hell=rot?'#ff5a38':istTag()?'#a9cbd8':'#ffd68f',rahmen=rot?'#4a0e04':'#8d918a';
+ const P=(a,h)=>pe(enu(a,h),-.98),zug=p=>{cx.beginPath();p.forEach((q,i)=>i?cx.lineTo(...q):cx.moveTo(...q))},flaeche=(p,farbe)=>{zug(p);cx.closePath();cx.fillStyle=farbe;cx.fill()},linie=(p,farbe,w)=>{zug(p);cx.strokeStyle=farbe;cx.lineWidth=w;cx.stroke()};
+ const senkrecht=(a,h)=>[0,.25,.5,.75,1].map(t=>P(a,-3+(h+3)*t));
+ hausliste().forEach((haus,nr)=>{const breit=haus.b-haus.a,mitte=(haus.a+haus.b)/2*STUFE;
+  // Hinter dem Betrachter lässt sich nichts zeichnen, dort nur den sichtbaren Teil nehmen
+  const p=haus.p.filter(([a])=>Math.abs((a-blick+540)%360-180)<=112);if(p.length<2)return;const ha=haus.p[0][1],hb=haus.p.at(-1)[1],tief=Math.min(ha,hb),dach=h=>Math.min(6,Math.max(1.2,h*.24));
+  // Die Traufe läuft gerade von Wand zu Wand. Bei einem Giebel bleibt darüber die Dachfläche.
+  const traufe=(a,h)=>Math.max(0,Math.min(h-Math.min(1,h*.3),gerade(haus.a,Math.max(0,ha-dach(ha)),haus.b,Math.max(0,hb-dach(hb)),a/STUFE)));
+  const oben=p.map(([a,h])=>P(a,h)),rinne=p.map(([a,h])=>P(a,traufe(a,h))),[a0,h0]=p[0],[a1,h1]=p.at(-1);
+  flaeche([...oben,...senkrecht(a1,h1).reverse(),...[...p].reverse().map(([a])=>P(a,-3)),...senkrecht(a0,h0)],waende[nr%4]);flaeche([...oben,...[...rinne].reverse()],ziegel[nr%3]);
+  linie(rinne,dunkel,2.5);linie(senkrecht(a0,h0),dunkel,1.5);linie(senkrecht(a1,h1),dunkel,1.5);linie(oben,kante,2);
+  // Fenster in gleichmäßigen Spalten, nur wo sie unter die Traufe passen
+  const spalten=Math.floor(breit*STUFE/4.2);for(let n=0;n<spalten;n++){const a=(haus.a+(n+.5)/spalten*breit)*STUFE;if(Math.abs((a-blick+540)%360-180)>108)continue;const x=a/STUFE,u=Math.floor(x),platzOben=Math.min(...[-1,0,1,2].map(d=>{const q=haus.p[Math.max(0,Math.min(haus.p.length-1,u-haus.a+d))];return traufe(...q)}));
+   for(let q=0,h=1.5;h+2.9<platzOben;h+=5.2,q++){const s=nr*5+n*7,an=(s+q*3)%10<3&&(sonnenhoehe==null||sonnenhoehe<-1.5-((s+q*5)%11)*.7),k=1/Math.max(.3,Math.cos(h*RAD)),kasten=(r,farbe)=>flaeche([P(a-(.8+r)*k,h-r),P(a+(.8+r)*k,h-r),P(a+(.8+r)*k,h+2.2+r),P(a-(.8+r)*k,h+2.2+r)],farbe);kasten(.15,rahmen);kasten(0,an?hell:dunkel)}}})}
 let bild=0;const male=()=>{bild||(bild=requestAnimationFrame(()=>{bild=0;karte()}))};
 const passend=az=>Math.min(62,Math.max(34,horizontWeich(az)+22));
 function dreheZu(id){const o=ALLE.find(x=>x.id===id),h=hor(matrix(z.t),o.v3||koerper(o.koerper,z.t));z.az=h[0];z.hoehe=Math.max(passend(h[0]),Math.min(80,h[1]))}

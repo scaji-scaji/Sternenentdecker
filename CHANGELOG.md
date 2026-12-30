@@ -1,5 +1,11 @@
 # Änderungen am Sternenentdecker
 
+## Version 1.32.1
+30. Dezember 2026, Gerade Dachkanten
+
+- Geändert: Nach „Dachkante abfahren“ zeigt die App gerade Dachkanten und senkrechte Hauswände statt der zittrigen Linie. Auf der Karte unter „Himmel“ stehen einzelne Häuser. Schon abgefahrene Orte stellen sich von selbst um.
+- Geändert: Kleine Unebenheiten bis etwa 2°, zum Beispiel Schornsteine, fallen dabei weg. Ob ein Ziel verdeckt ist, rechnet die App mit den geraden Kanten.
+
 ## Version 1.32
 30. Dezember 2026, Dachkante mit dem Handy abfahren
 
