@@ -91,7 +91,7 @@ input[type=range]{touch-action:pan-y}
 .treffer{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;background:none;border-width:1px 0 0;border-radius:0;padding:10px 2px;min-height:48px}.treffer small{color:var(--leise);font-size:14px;flex:none}#eGewaehlt:not(:empty){margin:14px 0}#einrichtung summary b{font-size:17px}#einrichtung details{margin-top:18px}
 .knopf{display:inline-flex;align-items:center;border:1px solid var(--linie);background:var(--feld);border-radius:22px;min-height:44px;padding:0 16px;cursor:pointer;position:relative;overflow:hidden}.knopf.haupt{background:var(--ink)}.knopf input{position:absolute;inset:0;opacity:0;cursor:pointer}.knopf:focus-within{outline:3px solid var(--akzent);outline-offset:2px}
 /* Ohne Touchscreen öffnet „Foto aufnehmen“ nur dieselbe Dateiauswahl */
-@media not all and (any-pointer:coarse){.kamera{display:none}}
+@media not all and (any-pointer:coarse){.kamera{display:none}}@media (any-pointer:coarse){.ohneKamera{display:none}}
 #eInhalt .klein+.wahl{margin-top:12px}
 .foto{position:relative;width:fit-content;max-width:100%;margin:0 auto 10px;border-radius:14px;overflow:hidden;cursor:crosshair;touch-action:manipulation}.foto img{display:block;max-width:100%;max-height:46dvh}.foto i{position:absolute;left:0;right:0;border-top:2px dashed rgba(255,255,255,.75);pointer-events:none}.foto .kante{border-top:3px solid var(--akzent)}.foto span{position:absolute;left:8px;top:3px;font:600 13px/1.3 "Nunito Sans",sans-serif;font-style:normal;color:#fff;background:rgba(4,13,17,.75);border-radius:6px;padding:1px 7px}.rot .foto img{filter:grayscale(1) sepia(1) saturate(9) hue-rotate(-38deg) brightness(.45)}
 .hoehe{display:grid;grid-template-columns:1fr 52px;gap:10px;align-items:center}.hoehe output{font-weight:700;text-align:right;font-size:20px}
@@ -259,3 +259,11 @@ body>.kopf{position:sticky;top:0;z-index:4;background:var(--bg);padding-block:8p
 .folgt #zeitband{margin:0 -16px 4px;background:none}/* Beide Knöpfe tauschen den Platz, damit das Band beim Ziehen nicht springt */
 #bLeiste #bJetzt,#bLeiste #bPruefen{height:44px}#bUhr{display:inline-block;color:var(--ink);font-size:18px;margin-right:8px}
 #karte{height:clamp(280px,calc(100dvh - 396px),600px)}
+
+/* Dachkante abfahren: Kamerabild mit Fadenkreuz */
+#abfahren{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#000;color:var(--ink);overflow:hidden}#abfahren[open]{display:flex;flex-direction:column;justify-content:space-between}
+#kVideo,#kLinie{position:absolute;inset:0;width:100%;height:100%}#kVideo{object-fit:cover}.rot #kVideo{filter:grayscale(1) sepia(1) saturate(9) hue-rotate(-38deg) brightness(.45)}
+#abfahren .dkopf,#kLeiste{position:relative;background:color-mix(in srgb,var(--tief) 88%,transparent)}#kLeiste{padding:14px 18px max(16px,env(safe-area-inset-bottom));text-align:center}#kLeiste h2{font-size:23px;margin:0 0 4px}#kLeiste p{color:var(--leise)}#kLeiste .wahl{justify-content:center;margin:12px 0 0}#kPause{flex:1;min-height:52px;border-radius:26px}#kPause.haupt,#kFertig.haupt{background:var(--akzent);color:var(--tief);border-color:var(--akzent);font-weight:700}#kFertig{flex:1;min-height:52px;border-radius:26px}
+#kBalken{display:block;width:100%;height:10px;margin-top:12px;appearance:none;border:0;border-radius:5px;overflow:hidden;background:var(--feld)}#kBalken::-webkit-progress-bar{background:var(--feld)}#kBalken::-webkit-progress-value{background:var(--akzent)}#kBalken::-moz-progress-bar{background:var(--akzent)}
+#abfahren [hidden]{display:none}.streifen{display:block;width:100%;margin:14px 0 10px;border-radius:12px}.streifen text{fill:var(--ink);font-size:14px;font-weight:700;text-anchor:middle}
+.klein+.foto{margin-top:12px}

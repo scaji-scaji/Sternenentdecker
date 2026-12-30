@@ -181,7 +181,7 @@ function karte(){const W=cv.clientWidth,H=cv.clientHeight,d=Math.min(2,devicePix
  // Die Warnung gilt der Sonne von jetzt, auch wenn das Zeitband eine andere Uhrzeit zeigt
  const echt=folge&&z.fest?hor(matrix(Date.now()),koerper('Sun',Date.now())):sonne;
  if(folge&&echt[1]>0){const p=pe(enu(...echt));if(drin(p)){cx.fillStyle=F.mond;cx.beginPath();cx.arc(p[0],p[1],15,0,7);cx.fill();text(z.fest?'Sonne jetzt: nicht hineinschauen':'Sonne: nicht hineinschauen',p,F.ink,14,34,700,true,true)}}
- if(!folge){cx.globalAlpha=z.durch?.3:1;if(platz.umgebung==='haeuser')haeuser(cx,pe,z.az,rot,film?sonne[1]:null);else if(platz.umgebung==='baeume')baeume(cx,pe,z.az,rot,film?sonne[1]:null)}cx.globalAlpha=1;
+ if(!folge){cx.globalAlpha=z.durch?.3:1;if(platz.umgebung==='haeuser')(umriss.kontur?haeuserzeile:haeuser)(cx,pe,z.az,rot,film?sonne[1]:null);else if(platz.umgebung==='baeume')baeume(cx,pe,z.az,rot,film?sonne[1]:null)}cx.globalAlpha=1;
  if(umriss.lampe!=null&&!folge&&!istTag()){const la=Math.max(5,Math.min(16,horizont(umriss.lampe)-2)),p=pe(enu(umriss.lampe,la)),u=pe(enu(umriss.lampe,-8));if(drin(p)){cx.globalAlpha=ein(-3,-6);const g=cx.createRadialGradient(p[0],p[1],2,p[0],p[1],H*.2);g.addColorStop(0,rot?'rgba(255,90,60,.5)':'rgba(255,226,160,.55)');g.addColorStop(.3,rot?'rgba(255,60,30,.14)':'rgba(255,216,140,.16)');g.addColorStop(1,'rgba(255,200,120,0)');cx.fillStyle=g;cx.fillRect(p[0]-H*.2,p[1]-H*.2,H*.4,H*.4);cx.globalAlpha=1;
   cx.strokeStyle=rot?'#3a0800':'#0b1418';cx.lineWidth=4;cx.beginPath();cx.moveTo(...u);cx.lineTo(p[0],p[1]);cx.stroke();cx.fillStyle=rot?'#3a0800':'#0b1418';cx.beginPath();cx.moveTo(p[0]-9,p[1]-7);cx.lineTo(p[0],p[1]-15);cx.lineTo(p[0]+9,p[1]-7);cx.fill();cx.fillStyle=F.mond;cx.beginPath();cx.moveTo(p[0]-7,p[1]-7);cx.lineTo(p[0]+7,p[1]-7);cx.lineTo(p[0]+5,p[1]+6);cx.lineTo(p[0]-5,p[1]+6);cx.fill();text('Lampe',p,F.ink,13,24,600,true,true)}}
  if(!folge?.offen)for(let i=0;i<8;i++){const p=pe(enu(i*45,folge?-3:1));if(drin(p))text(RICHTUNG_LANG[i],[p[0],Math.min(H-(folge?10:60),p[1])],F.ink,14,0,700,true,true)}
@@ -250,6 +250,16 @@ function haeuser(cx,pe,blick,rot,sonnenhoehe=null){
    if(b>4&&s%3!==1){const c=x0+b*.45;flaeche(c-.1,traufe+(first-traufe)*.32,c+1,traufe+(first-traufe)*.72,rahmen);flaeche(c,traufe+(first-traufe)*.36,c+.9,traufe+(first-traufe)*.68,s%2&&(sonnenhoehe==null||sonnenhoehe<-5)?hell:dunkel)}
    const f=Math.max(1,Math.floor(b/2.5));for(let m=0;m<f;m++){const c=x0+b*(m+.5)/f;for(const[q,unten]of[[0,1.7],[1,-.7]]){const u=y(unten),o=y(unten+1.35),an=z0(m,q)<3&&(sonnenhoehe==null||sonnenhoehe<-1.5-((s*3+m*7+q*5)%11)*.7);
      flaeche(c-.62,u-.08,c+.62,o+.08,rahmen);flaeche(c-.52,u,c+.52,o,an?hell:dunkel);linie(c,u,c,o,rahmen,1.5);linie(c-.52,u+(o-u)*.62,c+.52,u+(o-u)*.62,rahmen,1.5)}}}})}
+// Häuser mit abgefahrener Dachkante: Dach, Kante und Fenster folgen der echten Kontur, die Fenster sind erfunden
+function haeuserzeile(cx,pe,blick,rot,sonnenhoehe=null){const licht=sonnenhoehe==null||rot?0:tageslicht(sonnenhoehe),f=(nacht,tag,r)=>rot?r:licht?misch(nacht,tag,licht):nacht;
+ const wand=f('#3b4a4d','#b9b2a2','#210400'),ziegel=f('#5b3430','#a2604f','#3a0a02'),kante=f('#a0685a','#8f564b','#7a1c0c'),dunkel=f('#111f26','#54707c','#0c0100'),hell=rot?'#ff5a38':istTag()?'#a9cbd8':'#ffd68f',rahmen=f('#8d918a','#8d918a','#4a0e04');
+ const P=(a,h)=>pe(enu(a,h),-.98),von=Math.ceil((blick-111)/STUFE),l=Array.from({length:Math.floor(222/STUFE)},(_,j)=>(von+j)*STUFE).map(a=>[a,horizont(a)]),traufe=h=>h-Math.min(5,h*.35);
+ const flaeche=(p,farbe)=>{cx.beginPath();p.forEach((q,i)=>i?cx.lineTo(...q):cx.moveTo(...q));cx.closePath();cx.fillStyle=farbe;cx.fill()};
+ flaeche([...l.map(([a,h])=>P(a,h)),...[...l].reverse().map(([a])=>P(a,-3))],wand);
+ flaeche([...l.map(([a,h])=>P(a,h)),...[...l].reverse().map(([a,h])=>P(a,traufe(h)))],ziegel);
+ for(let n=Math.ceil((blick-108)/4);n*4<blick+108;n++){const a=n*4,s=(n%90+90)%90;if((s*7)%5===0)continue;const oben=Math.min(...[-1.5,0,1.5].map(d=>traufe(horizont(a+d))));
+  for(let q=0,h=1.5;h+2.6<oben;h+=5.2,q++){const an=(s*7+q*3)%10<3&&(sonnenhoehe==null||sonnenhoehe<-1.5-((s*3+q*5)%11)*.7),k=1/Math.max(.3,Math.cos(h*RAD)),kasten=(r,farbe)=>flaeche([P(a-(.8+r)*k,h-r),P(a+(.8+r)*k,h-r),P(a+(.8+r)*k,h+2.2+r),P(a-(.8+r)*k,h+2.2+r)],farbe);kasten(.15,rahmen);kasten(0,an?hell:dunkel)}}
+ cx.beginPath();l.forEach(([a,h],i)=>i?cx.lineTo(...P(a,h)):cx.moveTo(...P(a,h)));cx.strokeStyle=kante;cx.lineWidth=2;cx.stroke()}
 let bild=0;const male=()=>{bild||(bild=requestAnimationFrame(()=>{bild=0;karte()}))};
 const passend=az=>Math.min(62,Math.max(34,horizontWeich(az)+22));
 function dreheZu(id){const o=ALLE.find(x=>x.id===id),h=hor(matrix(z.t),o.v3||koerper(o.koerper,z.t));z.az=h[0];z.hoehe=Math.max(passend(h[0]),Math.min(80,h[1]))}
@@ -404,7 +414,7 @@ function regler(){rundbild();const d=entwurf||umriss,an=!!entwurf,lampen=[['','n
 $('hoehenAendern').onclick=()=>{entwurf=structuredClone(umriss);$('gespeichert').textContent='';regler()};
 $('hoehenAbbrechen').onclick=()=>{entwurf=null;regler();$('gespeichert').textContent='Nichts geändert.'};
 $('hoehenSpeichern').onclick=()=>{const dies={...orte[platz.id],...entwurf,geschaetzt:false};entwurf=null;orte[platz.id]=dies;const ok=merken.setz('orte',orte);setzePlatz(dies);regler();alles();$('gespeichert').textContent=ok?'Gespeichert.':'Das Speichern hat nicht geklappt. Die Werte gelten nur, bis du die App schließt.'};
-$('regler').oninput=e=>{if(!entwurf)return;entwurf.h[+e.target.id.slice(1)]=+e.target.value;e.target.nextElementSibling.textContent=e.target.value+'°';rundbild()};
+$('regler').oninput=e=>{if(!entwurf)return;setzeRichtung(entwurf,+e.target.id.slice(1),+e.target.value);e.target.nextElementSibling.textContent=e.target.value+'°';rundbild()};
 $('lampe').onchange=e=>{if(!entwurf)return;entwurf.lampe=e.target.value===''?null:+e.target.value;rundbild()};
 const gueltig=h=>h&&Array.isArray(h.h)&&h.h.length===8&&h.h.every(x=>Number.isFinite(x)&&x>=0&&x<=90);
 // ---- Orte ----
@@ -412,7 +422,7 @@ let orte={},gewuenscht=null;
 const imRahmen=(lat,lon)=>Number.isFinite(lat)&&Number.isFinite(lon)&&lat>=34&&lat<=62&&lon>=-11&&lon<=32;
 // Gespeicherte Daten nie ungeprüft übernehmen
 function lesePlatz(id,d){if(!gueltig(d))return null;const p={...d,id};if(!imRahmen(p.lat,p.lon))return null;
- return{...p,name:String(p.name||'Ohne Namen').slice(0,60),h:[...p.h],lampe:Number.isFinite(p.lampe)?p.lampe:null,geschaetzt:!!p.geschaetzt,umgebung:['haeuser','baeume','feld'].includes(p.umgebung)?p.umgebung:'feld',himmel:HIMMEL[p.himmel]?p.himmel:'dorf',notiz:String(p.notiz||'').slice(0,500),fotos:p.fotos&&typeof p.fotos==='object'?{...p.fotos}:{}}}
+ return{...p,name:String(p.name||'Ohne Namen').slice(0,60),h:[...p.h],kontur:Array.isArray(p.kontur)&&p.kontur.length===PUNKTE&&p.kontur.every(x=>Number.isFinite(x)&&x>=0&&x<=90)?[...p.kontur]:null,lampe:Number.isFinite(p.lampe)?p.lampe:null,geschaetzt:!!p.geschaetzt,umgebung:['haeuser','baeume','feld'].includes(p.umgebung)?p.umgebung:'feld',himmel:HIMMEL[p.himmel]?p.himmel:'dorf',notiz:String(p.notiz||'').slice(0,500),fotos:p.fotos&&typeof p.fotos==='object'?{...p.fotos}:{}}}
 // Alles, was am Ort hängt, neu rechnen
 function wende(){const p=orte[gewuenscht]||Object.values(orte)[0]||START_ORT,neu=p.id!==platz.id;if(neu)entwurf=null;setzePlatz(p);wetterAusSpeicher();$('ortEinst').hidden=p===START_ORT;window.Plan?.neuerOrt(neu);
  $('ortName').textContent=p.name;$('ortTitel').textContent='Einstellungen für „'+p.name+'“';$('ortDaten').textContent=komma(p.lat,2)+'° N, '+komma(Math.abs(p.lon),2)+'° '+(p.lon<0?'W':'O')+(p===START_ORT?' (Mitte Deutschlands)':' ('+p.name+')');

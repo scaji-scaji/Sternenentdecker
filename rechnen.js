@@ -11,7 +11,7 @@ const START_ORT={id:'start',name:'Ort wählen',lat:51.16,lon:10.45,umgebung:'fel
 const HIMMEL={hell:[1,.85,.5],dorf:[1,1,1],dunkel:[1,1.15,1.4]};
 let platz=START_ORT,ORT=new A.Observer(START_ORT.lat,START_ORT.lon,120);
 const nachtSpeicher={};
-function setzePlatz(p){platz=p;ORT=new A.Observer(p.lat,p.lon,120);umriss={h:[...p.h],lampe:p.lampe??null,geschaetzt:!!p.geschaetzt};for(const k in nachtSpeicher)delete nachtSpeicher[k]}
+function setzePlatz(p){platz=p;ORT=new A.Observer(p.lat,p.lon,120);umriss={h:[...p.h],kontur:p.kontur??null,lampe:p.lampe??null,geschaetzt:!!p.geschaetzt};for(const k in nachtSpeicher)delete nachtSpeicher[k]}
 
 const teile=(ms,o)=>new Intl.DateTimeFormat('de-DE',{timeZone:'Europe/Berlin',...o}).format(ms);
 const uhr=ms=>teile(ms,{hour:'2-digit',minute:'2-digit'});
@@ -30,9 +30,24 @@ const matrix=ms=>A.Rotation_EQJ_HOR(A.MakeTime(new Date(ms)),ORT).rot;
 function hor(m,v){const x=m[0][0]*v[0]+m[1][0]*v[1]+m[2][0]*v[2],y=m[0][1]*v[0]+m[1][1]*v[1]+m[2][1]*v[2],z=m[0][2]*v[0]+m[1][2]*v[1]+m[2][2]*v[2];
  return[(Math.atan2(-y,x)/RAD+360)%360,Math.asin(Math.max(-1,Math.min(1,z)))/RAD]}
 function koerper(b,ms){const e=A.Equator(b,A.MakeTime(new Date(ms)),ORT,false,true).vec;return norm([e.x,e.y,e.z])}
-// Oberkante der Hindernisse: In jeder der acht Richtungen steht ein Dach mit geradem First.
+// Oberkante der Hindernisse. Wurde die Dachkante mit dem Handy abgefahren, gilt diese Kontur: alle 1,5° eine Höhe, ab Norden nach Osten.
+const STUFE=1.5,PUNKTE=360/STUFE;
+// Zieht die Kontur von einem Blickpunkt [Azimut, Höhe] zum nächsten. Wer zurückfährt, überschreibt.
+function zieheKontur(k,von,nach){const d=((nach[0]-von[0]+540)%360+360)%360-180;if(!d)return;
+ for(let j=Math.ceil(Math.min(von[0],von[0]+d)/STUFE);j<=Math.floor(Math.max(von[0],von[0]+d)/STUFE);j++)k[(j%PUNKTE+PUNKTE)%PUNKTE]=Math.round(Math.max(0,Math.min(85,von[1]+(nach[1]-von[1])*(j*STUFE-von[0])/d))*10)/10}
+const abstand=(a,b)=>Math.abs(((a-b+540)%360+360)%360-180),imSektor=(j,i)=>Math.round(j*STUFE/45)%8===i;
+// Höchste Stelle je Himmelsrichtung, für Listen und Regler
+const hoehenAus=k=>Array.from({length:8},(_,i)=>Math.round(Math.max(...k.filter((_,j)=>imSektor(j,i)))));
+// Eine Richtung von Hand ändern: Dort ersetzt ein gerades Dach die abgefahrene Kontur
+function setzeRichtung(d,i,h){d.h[i]=h;if(d.kontur)d.kontur=d.kontur.map((x,j)=>imSektor(j,i)?Math.round(dach(d.h,j*STUFE)*10)/10:x)}
+// Lücken schließen: kleine gerade verbinden, in großen gilt weiter die alte Höhe
+function fuelleKontur(k,alt){const r=[...k],da=k.map((x,j)=>x==null?-1:j).filter(j=>j>=0);if(!da.length)return null;
+ da.forEach((a,n)=>{const b=da[(n+1)%da.length],w=(b-a+PUNKTE)%PUNKTE||PUNKTE;for(let q=1;q<w;q++){const j=(a+q)%PUNKTE;r[j]=Math.round((w*STUFE<=15?k[a]+(k[b]-k[a])*q/w:alt(j*STUFE))*10)/10}});return r}
+// Ohne Kontur steht in jeder der acht Richtungen ein Dach mit geradem First.
 // Von der Mitte zur Seite wirkt ein gerader First etwas niedriger, daher der Kosinus.
-function horizont(az){const i=Math.round(az/45)%8,d=((az-i*45+540)%360-180)*RAD;return Math.atan(Math.tan(Math.min(89,umriss.h[i])*RAD)*Math.cos(d))/RAD}
+function horizont(az){const k=umriss.kontur;if(k){const x=((az%360+360)%360)/STUFE,j=Math.floor(x),f=x-j;return k[j%PUNKTE]*(1-f)+k[(j+1)%PUNKTE]*f}
+ return dach(umriss.h,az)}
+function dach(h,az){const i=Math.round(az/45)%8,d=((az-i*45+540)%360-180)*RAD;return Math.atan(Math.tan(Math.min(89,h[i])*RAD)*Math.cos(d))/RAD}
 // Stützstellen rundum, an den Hauskanten doppelt, damit die Stufen senkrecht bleiben
 const RUNDUM=Array.from({length:240},(_,i)=>i*1.5).flatMap(a=>a%45===22.5?[a-.01,a]:[a]);
 // Weicher Verlauf, nur für den Bildausschnitt der Himmelsansicht

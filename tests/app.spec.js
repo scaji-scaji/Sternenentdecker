@@ -46,6 +46,7 @@ test.describe('Erstes Öffnen', () => {
     await page.locator('[data-umgebung=feld]').click();
     await page.locator('[data-himmel=dunkel]').click();
     await weiter.click();
+    await page.locator('#eInhalt [data-vonhand]').click();
     for (const h of [5, 10, 20, 30, 45, 20, 10, 5]) { await page.locator(`#eInhalt [data-hoehe="${h}"]`).click(); await weiter.click(); }
     await weiter.click();
     await page.locator('#eInhalt [data-lampe="2"]').click();

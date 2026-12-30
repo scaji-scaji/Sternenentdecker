@@ -97,7 +97,7 @@ test.describe('Behoben in Version 1.15.1', () => {
 test.describe('Behoben in Version 1.16.1', () => {
   // Chrome ab Android 14 zeigt bei accept="image/*" nur die Galerie. Die Kamera kommt nur mit capture.
   test('Beim Einrichten lassen sich Fotos aufnehmen und auswählen', async ({ app, page }) => {
-    await app.oeffne({ daten: { ...MIT_ORT, entwurfOrt: { ...ORT, neu: true, behalten: true, selbst: Array(8).fill(false), auge: Array(8).fill(0.5), schritt: 2 } } });
+    await app.oeffne({ daten: { ...MIT_ORT, entwurfOrt: { ...ORT, neu: true, behalten: true, selbst: Array(8).fill(false), auge: Array(8).fill(0.5), schritt: 3 } } });
     await app.bereich('einrichten');
     await page.locator('#b_liste [data-bereich=orte]').click();
     await page.locator('[data-weiter]').click();
@@ -517,7 +517,7 @@ test.describe('Behoben in Version 1.31.1', () => {
 test.describe('Ohne Touchscreen', () => {
   test.use({ isMobile: false, hasTouch: false });
   test('gibt es nur „Foto auswählen“, denn die Kamera lässt sich dort nicht öffnen', async ({ app, page }) => {
-    await app.oeffne({ daten: { ...MIT_ORT, entwurfOrt: { ...ORT, neu: true, behalten: true, selbst: Array(8).fill(false), auge: Array(8).fill(0.5), schritt: 2 } } });
+    await app.oeffne({ daten: { ...MIT_ORT, entwurfOrt: { ...ORT, neu: true, behalten: true, selbst: Array(8).fill(false), auge: Array(8).fill(0.5), schritt: 3 } } });
     await app.bereich('einrichten');
     await page.locator('#b_liste [data-bereich=orte]').click();
     await page.locator('[data-weiter]').click();
