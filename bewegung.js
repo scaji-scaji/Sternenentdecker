@@ -49,7 +49,7 @@ const versatz=()=>{const g=Math.round(((daz+540)%360+360)%360-180);return!stern&
 const ZENIT=80;
 // Nach jedem Bild: was steht in der Mitte, und wohin geht es zum gewählten Objekt?
 function nachBild({mitte,wahl,anhalt}){if(!an)return;if(!bekannt())anhalt=null;nah=anhalt;zielOk=!!wahl?.peilbar;const b=App.stand(),da=bekannt(),t=(b.hoehe>=ZENIT?'Fast genau über dir, ':da?richtung(b.az)+', ':'')+Math.round(b.hoehe)+'° hoch';$('bZiel').textContent=mitte&&da?mitte.name+',':'';$('bOrt').textContent=b.hoehe<-12?'Heb das Handy an, zum Himmel':t;
- const a=$('bAusrichten');a.hidden=!zielOk&&!anhalt;a.textContent='Auf '+((zielOk?wahl:anhalt)?.name??'')+' ausrichten';$('bWeg').textContent=da&&wahl&&wahl.d>4?wahl.name+': noch '+Math.round(wahl.d)+'° nach '+wahl.wohin:''}
+ const a=$('bAusrichten');a.hidden=!zielOk&&!anhalt;a.textContent='Auf '+((zielOk?wahl:anhalt)?.name??'')+' ausrichten';$('bWeg').textContent=da&&wahl?wahl.d>4?wahl.name+': noch '+Math.round(wahl.d)+'° nach '+wahl.wohin+(wahl.verdeckt?', gerade verdeckt':''):wahl.verdeckt?wahl.name+' ist hier gerade verdeckt':'':''}
 // Die Höhe kommt aus der Schwerkraft und stimmt auf wenige Grad. Größere Korrekturen wären ein Zielfehler und könnten nahe dem Zenit die Richtung umdrehen.
 const HOEHE_MAX=5;
 function ausrichten(){const o=zielOk&&App.gewaehlt()||nah;if(!o)return;const h=hor(matrix(Date.now()),o.v3||koerper(o.koerper,Date.now())),b=App.stand();gesetzt=true;stern={name:o.name,t:Date.now()};daz+=((h[0]-b.az+540)%360)-180;dalt=Math.max(-HOEHE_MAX,Math.min(HOEHE_MAX,dalt+h[1]-b.hoehe));zeichne()}

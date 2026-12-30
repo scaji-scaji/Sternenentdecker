@@ -1,5 +1,12 @@
 # Änderungen am Sternenentdecker
 
+## Version 1.33
+30. Dezember 2026, Deine Häuser bei „Handy folgen“
+
+- Neu: „Handy folgen“ zeigt an deinen eingerichteten Orten jetzt deine Dachkante mit Häusern oder Bäumen statt der erfundenen Landschaft. So siehst du, welche Ziele gerade verdeckt sind. Ohne eingetragene Höhen und am aktuellen Standort bleibt die Landschaft.
+- Neu: Steht dein gewähltes Ziel hinter einem Haus, sagt „Handy folgen“ das dazu. Willst du die Häuser nicht sehen, schalte unter „Himmel“ vorher „Hindernisse“ aus.
+- Behoben: Beim Blick steil nach oben fehlten auf der Karte die Häuser hinter dir.
+
 ## Version 1.32.1
 30. Dezember 2026, Gerade Dachkanten
 

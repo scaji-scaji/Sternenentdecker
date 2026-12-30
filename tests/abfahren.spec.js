@@ -170,3 +170,54 @@ test('Jede Messung ergibt eine brauchbare Kante und eine Karte ohne Fehler', asy
   });
   expect(schlecht).toEqual([]);
 });
+
+// Zählt eine halbe Sekunde lang, wie oft die Karte mit welcher Farbe füllt
+const sammle = page => page.evaluate(async () => {
+  const P = CanvasRenderingContext2D.prototype, fill = P.fill, f = {};
+  P.fill = function (...a) { f[this.fillStyle] = (f[this.fillStyle] || 0) + 1; return fill.apply(this, a); };
+  await new Promise(r => setTimeout(r, 500)); P.fill = fill; return f;
+});
+
+test.describe('Häuser bei „Handy folgen“', () => {
+  const KONTUR = Array.from({ length: 240 }, (_, j) => j < 80 ? 40 : 10);
+  // Zeigt nach Osten und sammelt, mit welchen Farben die Karte Flächen füllt: Fensterrahmen und Laub gibt es nur bei Hindernissen
+  const folge = async (app, page, ort, vorher = async () => {}) => {
+    await app.oeffne({ daten: { orte: { [ORT.id]: { ...ORT, ...ort } }, ort: ORT.id } }); await app.bereich('himmel'); await vorher();
+    await page.evaluate(() => {
+      window.phone = { az: 90, h: 20 };
+      setInterval(() => dispatchEvent(new DeviceOrientationEvent('deviceorientationabsolute', { alpha: ((Bewegung.missweisung(platz.lat, platz.lon) - phone.az) % 360 + 360) % 360, beta: 90 + phone.h, gamma: 0, absolute: true })), 50);
+    });
+    await page.locator('#folgen').click(); await expect(page.locator('#bLeiste')).toBeVisible(); await expect(page.locator('#bOrt')).toHaveText('Osten, 20° hoch');
+    const farben = await sammle(page);
+    expect(Object.keys(farben).length).toBeGreaterThan(1);
+    return { fenster: farben['#8d918a'] > 0, laub: farben['#0f2a20'] > 0 };
+  };
+  test('Ein abgefahrener Ort zeigt seine Häuser', async ({ app, page }) => { expect(await folge(app, page, { kontur: KONTUR, geschaetzt: true })).toEqual({ fenster: true, laub: false }); });
+  test('Von Hand eingetragene Höhen zählen auch, mit Bäumen als Bäume', async ({ app, page }) => { expect(await folge(app, page, { umgebung: 'baeume' })).toEqual({ fenster: false, laub: true }); });
+  test('Ohne gemessene Höhen bleibt die Landschaft', async ({ app, page }) => { expect(await folge(app, page, { geschaetzt: true })).toEqual({ fenster: false, laub: false }); });
+  test('Sind „Hindernisse“ ausgeschaltet, bleibt die Landschaft', async ({ app, page }) => { expect(await folge(app, page, { kontur: KONTUR }, () => page.locator('#durch').click())).toEqual({ fenster: false, laub: false }); });
+  test('Ein Ziel hinter dem Haus wird als verdeckt gemeldet', async ({ app, page }) => {
+    await folge(app, page, { kontur: Array(240).fill(80) }, () => page.evaluate(() => App.zeige(0, Date.now(), 'Saturn')));
+    await expect(page.locator('#bWeg')).toContainText('gerade verdeckt');
+  });
+});
+
+test('Die Sonnenwarnung bei „Handy folgen“ bleibt auch vor einem Haus sichtbar', async ({ app, page }) => {
+  await app.oeffne({ jetzt: '2026-12-30T11:20Z', daten: { orte: { [ORT.id]: { ...ORT, kontur: Array(240).fill(60) } }, ort: ORT.id } }); await app.bereich('himmel');
+  await page.evaluate(() => { const [az, h] = hor(matrix(Date.now()), koerper('Sun', Date.now())); setInterval(() => dispatchEvent(new DeviceOrientationEvent('deviceorientationabsolute', { alpha: ((Bewegung.missweisung(platz.lat, platz.lon) - az) % 360 + 360) % 360, beta: 90 + h, gamma: 0, absolute: true })), 50); });
+  await page.locator('#folgen').click(); await expect(page.locator('#bLeiste')).toBeVisible(); await expect(page.locator('#bOrt')).toContainText('Süden');
+  // In der Bildmitte steht die gelbe Sonnenscheibe, nicht die Hauswand
+  await expect.poll(() => page.evaluate(() => { const c = document.getElementById('karte'), d = c.getContext('2d').getImageData(c.width / 2, c.height / 2, 1, 1).data; return d[0] > 200 && d[1] > 180; })).toBe(true);
+});
+
+test('Beim Blick zum Zenit stehen auch die Häuser im Rücken da', async ({ app, page }) => {
+  await app.oeffne({ daten: { orte: { [ORT.id]: { ...ORT, kontur: Array(240).fill(50) } }, ort: ORT.id } }); await app.bereich('himmel');
+  // Ein Bild zeichnen und merken, in welchen Himmelsrichtungen Fenster stehen: rund um die Bildmitte darf keine große Lücke sein
+  await page.waitForTimeout(3500);
+  const luecke = await page.evaluate(async () => {
+    const P = CanvasRenderingContext2D.prototype, moveTo = P.moveTo, fill = P.fill, cv = document.getElementById('karte'), v = []; let p = [0, 0];
+    P.moveTo = function (...a) { p = a; return moveTo.apply(this, a); }; P.fill = function (...a) { if (this.fillStyle === '#8d918a') v.push(Math.atan2(p[0] - cv.clientWidth / 2, p[1] - cv.clientHeight / 2) / RAD); return fill.apply(this, a); };
+    document.querySelectorAll('#richtung button')[8].click(); await new Promise(r => setTimeout(r, 500)); P.moveTo = moveTo; P.fill = fill; v.sort((a, b) => a - b); return Math.max(...v.map((w, i) => i + 1 < v.length ? v[i + 1] - w : v[0] + 360 - w));
+  });
+  expect(luecke).toBeLessThan(40);
+});
