@@ -624,3 +624,42 @@ test('Okular: Jede Art ist wählbar, trägt ihr Gesichtsfeld ein und bleibt gesp
   await page.locator('#g_feld').fill('72'); await page.locator('#gInhalt [data-w=Weitwinkel]').click(); await expect(page.locator('#g_feld')).toHaveValue('72');
   const heil = await page.evaluate(() => Object.keys(BAUART).filter(b => !lesAusruestung({ ...AUSRUESTUNG_START, okulare: [{ id: 'x', bau: b, mm: 10, feld: 50 }] })?.okulare.length)); expect(heil).toEqual([]);
 });
+
+test.describe('Jupitermonde (behoben in Version 2.2.3)', () => {
+  // Am 4.1.2027 um 02:00 Uhr stehen drei Monde dicht bei Jupiter. Zwei davon sind unsichtbar.
+  const NACHT = Date.parse('2027-01-04T01:00Z'), zeige = (page, t) => page.evaluate(q => { document.body.insertAdjacentHTML('beforeend', `<div id="probe" style="width:340px">${App.jupitermonde(q)}</div>`); const d = document.getElementById('probe'), r = { punkte: [...d.querySelectorAll('[data-mond]')].map(c => c.dataset.mond), text: d.textContent, namen: [...d.querySelectorAll('text')].map(e => { const b = e.getBBox(); return [e.textContent, b.x, b.x + b.width, b.y, b.y + b.height]; }) }; d.remove(); return r; }, t);
+  const beruehrt = l => l.some((a, i) => a[1] < 0 || a[2] > 340 || l.slice(i + 1).some(b => a[1] < b[2] && b[1] < a[2] && a[3] < b[4] && b[3] < a[4]));
+
+  test('Die Namen liegen nie übereinander', async ({ app, page }) => {
+    await app.oeffne();
+    const schlecht = [];
+    for (let i = 0; i < 300; i++) { const t = NACHT + i * 7 * 3600e3, { namen } = await zeige(page, t); if (beruehrt(namen)) schlecht.push(new Date(t).toISOString()); }
+    expect(schlecht).toEqual([]);
+  });
+
+  test('Monde hinter Jupiter und in seinem Schatten werden nicht als sichtbar gezeigt', async ({ app, page }) => {
+    await app.oeffne();
+    // Vergleichswerte aus PyEphem 4 (x nach Osten, in Halbmessern): Europa hinter der Scheibe, Ganymed im Schatten
+    const lage = await page.evaluate(t => jupiterlage(t).monde.map(m => [m.name, m.x, m.verdeckt]), NACHT);
+    for (const [i, [name, x, weg]] of [['Io', -1.16, false], ['Europa', -.1, true], ['Ganymed', -1.74, true], ['Kallisto', -15.08, false]].entries()) {
+      expect(lage[i][0]).toBe(name); expect(Math.abs(lage[i][1] - x), name).toBeLessThan(.1); expect(lage[i][2], name).toBe(weg);
+    }
+    const r = await zeige(page, NACHT);
+    expect(r.punkte).toEqual(['Kallisto', 'Io']);
+    expect(r.text).toContain('Gerade nicht zu sehen: Europa (hinter Jupiter) und Ganymed (im Schatten von Jupiter).');
+    // Am 11.1. zieht Io vor der Scheibe vorbei
+    expect((await zeige(page, Date.parse('2027-01-11T01:00Z'))).text).toContain('kaum zu erkennen: Io.');
+  });
+
+  test('Osten steht rechts, in der Reihenfolge der Rektaszension', async ({ app, page }) => {
+    await app.oeffne();
+    // PyEphem 4 für den 9.1.2027, 02:00 Uhr: Ganymed westlich, Io, Europa und Kallisto östlich
+    expect((await zeige(page, Date.parse('2027-01-09T01:00Z'))).punkte).toEqual(['Ganymed', 'Io', 'Europa', 'Kallisto']);
+  });
+
+  test('Der Bildausschnitt beim Fotografieren zeigt nur die sichtbaren Monde', async ({ app, page }) => {
+    await app.oeffne({ jetzt: '2027-01-03T22:00Z', daten: { ...MIT_ORT, ausruestung: { beispiel: null, aktiv: 't', teleskope: [{ id: 't', name: '', typ: 'dobson', d: 200, f: 1200 }], okulare: [{ id: 'a', bau: 'Plössl', mm: 12.5, feld: 50 }], objektive: [], foto: [{ id: 'k', name: '', art: 'kamera', optik: 't:t', sensor: 'apsc', mp: 24, halt: 'nach', nebel: 'nein', ausloesen: 'app' }] } } });
+    await page.evaluate(t => { const o = objekt('Jupiter'); document.body.insertAdjacentHTML('beforeend', Foto.block(o, t, 0)); Foto.starte(o, t, 0); document.getElementById('infoFoto').open = true; }, NACHT);
+    await expect(page.locator('#infoFoto figure g circle[r=".8"]')).toHaveCount(2);
+  });
+});

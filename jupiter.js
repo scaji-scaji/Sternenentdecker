@@ -13,7 +13,7 @@ function jupiterlage(t){const g=A.GeoVector('Jupiter',A.MakeTime(new Date(t)),tr
  // Trifft der Strahl von v in Richtung w die Kugel, liefert das den ersten Treffer
  const treffer=(v,w)=>{const a=rund(v),b=norm(rund(w)),k=jmal(a,b);if(k>0)return null;const q=k*k-jmal(a,a)+1;return q<0?null:platt(a.map((x,i)=>x+b[i]*(-k-Math.sqrt(q))))};
  const monde=JMONDE.map(([name,k])=>{const v=[s[k].x,s[k].y,s[k].z].map(x=>x/JR),e=auf(v),davor=jmal(v,J)<0,deckt=!!treffer(v.map((x,i)=>x-J[i]*(davor?0:2*jmal(v,J))),J),f=treffer(v,S),mitSchatten=f&&jmal(f,J)<0;
-  return{name,...e,vor:davor&&deckt,verdeckt:!davor&&deckt||!!(jmal(v,S)>0&&treffer(v.map((x,i)=>x-2*S[i]*jmal(v,S)),S)),schatten:mitSchatten?auf(f):null}});
+  return{name,...e,vor:davor&&deckt,hinter:!davor&&deckt,verdeckt:!davor&&deckt||!!(jmal(v,S)>0&&treffer(v.map((x,i)=>x-2*S[i]*jmal(v,S)),S)),schatten:mitSchatten?auf(f):null}});
  // Zentralmeridian im System II aus der Lage der Achse und der Drehung
  const a0=achse.ra*15*RAD,q=[-Math.sin(a0),Math.cos(a0),0],zuUns=J.map(x=>-x),tage=da.tt,w=43.3+870.27*tage,zm=(w-Math.atan2(jmal(zuUns,jkreuz(p,q)),jmal(zuUns,q))/RAD)%360;
  const fleck=((zm-fleckLaenge(t)+540)%360+360)%360-180;// Grad seit dem Durchgang durch die Mitte

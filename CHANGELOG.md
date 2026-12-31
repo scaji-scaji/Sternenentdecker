@@ -1,5 +1,11 @@
 # Änderungen am Sternenentdecker
 
+## Version 2.2.3
+31. Dezember 2026, Jupitermonde richtig angezeigt
+
+- Behoben: Stehen Jupitermonde dicht beieinander, liegen ihre Namen nicht mehr übereinander. Eine Linie führt von jedem Namen zum Mond.
+- Behoben: Monde hinter Jupiter oder in seinem Schatten wurden als sichtbar gezeichnet. Jetzt steht darunter, welche gerade nicht zu sehen sind und warum. Das gilt auch für den Bildausschnitt beim Fotografieren.
+
 ## Version 2.2.2
 31. Dezember 2026, Klare Auswahl für jedes Okular
 
