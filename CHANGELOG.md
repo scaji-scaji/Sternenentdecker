@@ -1,20 +1,15 @@
 # Änderungen am Sternenentdecker
 
-## Version 2.2
-31. Dezember 2026, Nachführung und Seestar
-
-- Neu: Fotografierst du mit Star Tracker oder motorisierter Montierung, trag unter „Ausrüstung“ eine „Nachführung“ ein. Dann rechnet die App mit langen Belichtungen, und auch blasse Galaxien und Nebel lohnen sich.
-- Neu: Auch die Smart-Teleskope Seestar S50, S30, S50 Pro und S30 Pro lassen sich eintragen. Bei jedem Ziel stehen dann Bildausschnitt, gesamte Zeit und Filter.
-- Neu: Hast du Kamera und Seestar, steht das lohnendere Gerät zuerst, und du kannst umschalten.
-- Behoben: War die Ausrüstung beim Start noch nicht gelesen, bat die Tagansicht manchmal kurz darum, einen schon eingetragenen Sonnenfilter einzutragen.
-
 ## Version 2.1
-31. Dezember 2026, Fotografieren mit deiner Kamera
+31. Dezember 2026, Fotografieren mit deiner Ausrüstung
 
-- Neu: Trägst du unter „Einrichten“ bei „Ausrüstung“ eine Kamera und ein Objektiv ein, steht bei jedem Ziel die Zeile „Fotografieren“. Sie sagt, ob es sich lohnt, zeigt den Bildausschnitt mit den echten Sternen und nennt Belichtung, Blende und ISO zum Anfangen.
-- Neu: Unter „Heute“ zeigt der Filter „Kamera“ bei „Mehr“ nur Ziele, die sich mit deinen Objektiven lohnen.
+- Neu: Unter „Einrichten“ bei „Ausrüstung“ trägst du deine „Fotoausrüstung“ ein. Sie besteht aus Optik, Sensor und Nachführung, deshalb passt fast jedes Gerät: Kamera mit Objektiv, Kamera am Teleskop oder ein Smart-Teleskop. Für die Seestar-Modelle gibt es Vorlagen.
+- Neu: Bei jedem Ziel steht dann die Zeile „Fotografieren“. Sie sagt, ob es sich lohnt, zeigt den Bildausschnitt mit den echten Sternen und nennt Werte zum Anfangen. Mit mehreren Ausrüstungen steht die lohnendste zuerst, und du kannst umschalten.
+- Neu: Braucht ein Ziel lange Belichtung, vergleicht die App sie mit der klaren Zeit der Nacht.
+- Neu: Unter „Heute“ steht eine kleine Kamera an den drei besten Zielen für deine Fotoausrüstung. Der Filter „Kamera“ bei „Mehr“ zeigt nur Ziele, die sich zum Fotografieren lohnen.
 - Neu: Die Hilfe erklärt, wie du scharfstellst, auslöst und Bilder überlagerst, und wie du vor einem Kauf prüfst, ob deine Kamera ans Teleskop passt.
-- Ohne eingetragene Kamera bleibt alles wie bisher.
+- Behoben: War die Ausrüstung beim Start noch nicht gelesen, bat die Tagansicht manchmal kurz darum, einen schon eingetragenen Sonnenfilter einzutragen.
+- Ohne Fotoausrüstung bleibt alles wie bisher.
 
 ## Version 2.0.1
 30. Dezember 2026, Standort auf 50 m genau
