@@ -1,5 +1,11 @@
 # Änderungen am Sternenentdecker
 
+## Version 2.2
+31. Dezember 2026, Mit dem Handy am Teleskop fotografieren
+
+- Neu: Als Fotoausrüstung gibt es jetzt auch „Handy am Okular“. Die App sucht zu jedem lohnenden Ziel das passende Okular aus und zeigt den runden Bildausschnitt.
+- Neu: Die Hilfe erklärt, wie das Fotografieren mit dem Handy am Teleskop gelingt.
+
 ## Version 2.1
 31. Dezember 2026, Fotografieren mit deiner Ausrüstung
 
