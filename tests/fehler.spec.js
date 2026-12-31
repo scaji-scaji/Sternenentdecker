@@ -597,3 +597,30 @@ test('Kleine Kamera erscheint auch, wenn die Ausrüstung spät geladen wird', as
   await app.oeffne({ daten: { ...MIT_ORT, ausruestung: { beispiel: null, aktiv: 't', teleskope: [{ id: 't', name: '', typ: 'dobson', d: 200, f: 1200 }], okulare: [{ id: 'a', bau: 'Plössl', mm: 25, feld: 50 }], objektive: [{ id: 'l', name: '', f: 135, n: 2.8 }], foto: [{ id: 'k', name: '', art: 'kamera', optik: 'objektive', sensor: 'apsc', mp: 24, halt: 'nach', nebel: 'nein', ausloesen: 'app' }] } } });
   await expect(page.locator('#liste .kam')).toHaveCount(3);
 });
+
+// Bis 2.2.1 rechnete die App beim Zoomokular mit einem einzigen Eigengesichtsfeld. Bei der längsten Brennweite war das Bildfeld dadurch zu groß.
+const einrichten = async (app, page) => { await app.bereich('einrichten'); await page.locator('#b_liste [data-bereich=geraete]').click(); await page.locator('#geraetNeu').click(); };
+test('Zoomokular: Das Eigengesichtsfeld schrumpft zur längsten Brennweite hin', async ({ app, page }) => {
+  await app.oeffne({ daten: MIT_ORT }); await einrichten(app, page);
+  await page.locator('#gInhalt [data-w=Zoom]').click();
+  await expect(page.locator('#g_feld')).toHaveValue('60'); await expect(page.locator('#g_feldBis')).toHaveValue('40');
+  // Vertauscht eingetragen: Brennweiten und Felder werden zusammen getauscht
+  for (const [n, v] of [['mm', '24'], ['feld', '48'], ['bis', '8'], ['feldBis', '68']]) await page.locator('#g_' + n).fill(v);
+  await page.locator('#gSpeichern').click();
+  const l = await page.evaluate(() => wege({ f: 1200, d: 200 }, { okulare: geraet.okulare, barlows: [] }).map(w => [Math.round(w.v), +(w.feld * w.v / 60).toFixed(2)]));
+  expect(l).toEqual([[50, 48], [75, 58], [150, 68]]);
+  // Alte Einträge ohne zweiten Wert gelten weiter
+  expect(await page.evaluate(() => okularFeld({ bau: 'Zoom', mm: 8, bis: 24, feld: 50 }, 24))).toBe(50);
+});
+
+test('Okular: Jede Art ist wählbar, trägt ihr Gesichtsfeld ein und bleibt gespeichert', async ({ app, page }) => {
+  await app.oeffne({ daten: MIT_ORT }); await einrichten(app, page);
+  const arten = await page.locator('#gInhalt [data-n=bau]').evaluateAll(l => l.map(b => b.dataset.w));
+  expect([...arten].sort()).toEqual(await page.evaluate(() => Object.keys(BAUART).sort()));
+  const breit = await page.locator('#gInhalt [data-n=bau]').evaluateAll(l => l.filter(b => b.scrollWidth > b.clientWidth + 1).length); expect(breit).toBe(0);
+  const soll = { 'Plössl': '50', Ortho: '43', Kellner: '40', Huygens: '35', Ramsden: '35', Planeten: '58', Weitwinkel: '68', Ultraweitwinkel: '82', Extremweitwinkel: '100', Zoom: '60', Andere: '50' };
+  for (const a of arten) { await page.locator(`#gInhalt [data-w="${a}"]`).click(); await expect(page.locator('#g_feld')).toHaveValue(soll[a]); }
+  // Ein selbst eingetragener Wert bleibt beim Wechsel stehen
+  await page.locator('#g_feld').fill('72'); await page.locator('#gInhalt [data-w=Weitwinkel]').click(); await expect(page.locator('#g_feld')).toHaveValue('72');
+  const heil = await page.evaluate(() => Object.keys(BAUART).filter(b => !lesAusruestung({ ...AUSRUESTUNG_START, okulare: [{ id: 'x', bau: b, mm: 10, feld: 50 }] })?.okulare.length)); expect(heil).toEqual([]);
+});

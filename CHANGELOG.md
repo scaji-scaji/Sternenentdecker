@@ -1,5 +1,13 @@
 # Änderungen am Sternenentdecker
 
+## Version 2.2.2
+31. Dezember 2026, Klare Auswahl für jedes Okular
+
+- Neu: Für jedes Okular gibt es jetzt eine passende Auswahl. Dazugekommen sind Huygens, Ramsden, Planetenokular und Extremweitwinkel.
+- Neu: Auf jedem Knopf stehen die übliche Gradzahl und das Kürzel, das meist auf dem Okular steht.
+- Geändert: Zoomokulare haben zwei Eigengesichtsfelder, eins für die kürzeste und eins für die längste Brennweite. Damit stimmt das Bildfeld bei jeder Stellung. Hast du schon ein Zoomokular eingetragen, ergänze den zweiten Wert über „Ändern“.
+- Neu: Die Hilfe erklärt, welche Art von Okular du hast.
+
 ## Version 2.2.1
 31. Dezember 2026, Klarere Begriffe bei der Ausrüstung
 
