@@ -584,3 +584,10 @@ test.describe('Behoben in Version 2.0.1', () => {
     expect(l[1]).toMatchObject({ lat: 50.94128, lon: 6.95828 });
   });
 });
+
+test('Tagansicht kennt den Sonnenfilter auch, wenn die Ausrüstung spät geladen wird', async ({ app, page }) => {
+  // geraete.js kommt erst, wenn die Wetterdaten schon gezeichnet sind
+  await page.route('**/geraete.js*', async r => { await new Promise(f => setTimeout(f, 1500)); await r.continue(); });
+  await app.oeffne({ jetzt: '2027-06-21T10:00Z', daten: { ...MIT_ORT, modus: 'tag', ausruestung: { beispiel: null, aktiv: 't', teleskope: [{ id: 't', name: '', typ: 'dobson', d: 200, f: 1200 }], okulare: [{ id: 'a', bau: 'Plössl', mm: 25, feld: 50 }], barlows: [], filter: [{ id: 's', art: 'sonne', farbe: null }], fern: [], sucher: [], sonst: [] } } });
+  await expect(page.locator('#tagUnten')).toContainText('Deck den Sucher ab');
+});

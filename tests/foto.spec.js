@@ -134,3 +134,80 @@ test('Filter „Kamera“ zeigt genau die lohnenden Ziele und bleibt gespeichert
   await page.locator('#nlGanz').click();
   await pruefen();
 });
+
+// ---- Version 2.2: Nachführung und Smart-Teleskope ----
+const NACHF = { nachfuehrung: [{ id: 'n1', name: '', guiding: 'ohne' }] }, SEESTAR = { smart: [{ id: 'x1', modell: 's50' }] };
+
+test('Mit Nachführung zählen lange Belichtungen und blasse Ziele', async ({ app, page }) => {
+  await app.oeffne({ daten: mit(NACHF) });
+  // 71 Bogenminuten sind bei 150 mm rund 830 Bildpunkte
+  expect(await plan(page, 'M33')).toMatchObject({ note: 'gut', f: 150, s: 60, iso: 800, gesamt: '2 bis 4 Stunden', bilder: '120 bis 240, später überlagern' });
+  expect(await plan(page, 'Ori')).toMatchObject({ note: 'gut', f: 20, n: 2.8, s: 120 });
+  // Der Mond bleibt kurz belichtet, der Ringnebel zu klein
+  expect(await plan(page, 'Moon', '2026-12-24T01:30Z')).toMatchObject({ s: 1 / 400 });
+  expect((await plan(page, 'M57')).note).toBe('nein');
+  await app.infobox('M42');
+  await page.locator('#infoFoto summary').click();
+  await expect(page.locator('#infoFoto')).toContainText('1 Minute');
+  await expect(page.locator('#infoFoto')).not.toContainText('Stativ');
+  await app.oeffne({ daten: mit({ ...NACHF, objektive: [{ id: 'l', name: '', f: 20, n: 1.7 }] }, { orte: { [MIT_ORT.ort]: { ...MIT_ORT.orte[MIT_ORT.ort], himmel: 'hell' } } }) });
+  expect((await plan(page, 'Ori')).s, 'heller Ort').toBe(60);
+});
+
+test('Bildfeld der Smart-Teleskope stimmt mit den Angaben des Herstellers', async ({ app, page }) => {
+  await app.oeffne();
+  const felder = await page.evaluate(() => Object.fromEntries(Object.entries(SMART).map(([k, m]) => [k, Math.hypot(...Foto.winkelfeld(m, m.f))])));
+  // Diagonale in Grad laut Vergleich von ZWO
+  for (const [k, soll] of Object.entries({ s50: 1.46, s30: 2.46, s30pro: 4.6, s50pro: 2.8 })) expect(Math.abs(felder[k] - soll), k).toBeLessThan(.05);
+});
+
+test('Seestar ohne Kamera: Zeit, Filter und Ausschnitt', async ({ app, page }) => {
+  await app.oeffne({ daten: mit({ kameras: [], objektive: [], ...SEESTAR }) });
+  for (const [id, note, filter] of [['M51', 'gut', 'aus'], ['M27', 'geht', 'ein (Nebelfilter)'], ['M57', 'geht', 'ein (Nebelfilter)'], ['M31', 'geht', 'aus'], ['M78', 'geht', 'aus']]) expect(await plan(page, id), id).toMatchObject({ note, filter });
+  for (const id of ['Ori', 'Mars', 'Albireo', 'NGC7662']) expect((await plan(page, id)).note, id).toBe('nein');
+  expect((await plan(page, 'M31')).satz).toContain('Mosaik');
+  for (const id of ['M51', 'Moon', 'M13', 'Jupiter']) {
+    await app.infobox(id);
+    await page.locator('#infoFoto summary').click();
+    await expect(page.locator('#infoFoto figcaption')).toContainText('Bildausschnitt mit Seestar S50: 0,7° × 1,3°');
+    // Das Mondbild steckt als langer Zeichensalat im Bild, der zählt nicht mit
+    expect((await page.locator('#infoFoto').innerHTML()).replace(/data:[^"]+/g, ''), id).not.toMatch(/NaN|undefined|null|Infinity|f\//);
+  }
+  await expect(page.locator('#fotoWahl')).toHaveCount(0);
+});
+
+test('Kamera und Seestar: das lohnendere zuerst, umschalten geht', async ({ app, page }) => {
+  await app.oeffne({ daten: mit({ ...NACHF, ...SEESTAR }) });
+  await app.infobox('Ori');
+  await expect(page.locator('#infoFoto summary')).toContainText('lohnt sich, 20 mm');
+  await app.infobox('M51');
+  await expect(page.locator('#infoFoto summary')).toContainText('lohnt sich, Seestar S50');
+  await page.locator('#infoFoto summary').click();
+  await expect(page.locator('#fotoWahl button')).toHaveText(['Seestar S50', 'Testkamera']);
+  await page.locator('#fotoWahl button').nth(1).click();
+  await expect(page.locator('#infoFoto summary')).toContainText('geht, 150 mm');
+  await expect(page.locator('#infoFoto figcaption')).toContainText('150 mm');
+  await expect(page.locator('#fotoWahl [aria-pressed=true]')).toHaveText('Testkamera');
+});
+
+test('Nachführung und Seestar eintragen, sie bleiben gespeichert', async ({ app, page }) => {
+  await app.oeffne();
+  await app.bereich('einrichten');
+  await page.locator('#b_liste [data-bereich=geraete]').click();
+  await page.locator('#geraetNeu').click(); await page.locator('#gInhalt [data-art=nachfuehrung]').click(); await page.locator('#gSpeichern').click();
+  await page.locator('#geraetNeu').click(); await page.locator('#gInhalt [data-art=smart]').click(); await page.locator('#gInhalt [data-w=s30pro]').click(); await page.locator('#gSpeichern').click();
+  await expect(page.locator('#geraete')).toContainText('Seestar S30 Pro');
+  await page.reload();
+  await app.infobox('M42');
+  await expect(page.locator('#infoFoto summary')).toContainText('Seestar S30 Pro');
+});
+
+test('Jeder Satz passt zum Objekt, auch bei langer Belichtung', async ({ app, page }) => {
+  for (const g of [NACHF, { kameras: [], objektive: [], ...SEESTAR }]) {
+    await app.oeffne({ daten: mit(g) });
+    const falsch = await page.evaluate(() => ALLE.filter(o => o !== SONNE).filter(o => { const p = Foto.plan(o, Date.parse('2026-12-28T21:00Z')); return !p || !/^[A-ZÄÖÜ].{15,220}\.$/.test(p.satz) || p.note !== 'nein' && !(p.f > 0) || /undefined|NaN/.test(JSON.stringify(p)); }).map(o => o.id));
+    expect(falsch).toEqual([]);
+    // Nur wo Nebel zum Haufen gehört, braucht es Stunden
+    expect((await plan(page, 'M45')).gesamt).toBe('2 bis 4 Stunden'); expect((await plan(page, 'M35')).gesamt).toBe('30 bis 60 Minuten');
+  }
+});

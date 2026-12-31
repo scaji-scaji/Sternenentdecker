@@ -1,5 +1,13 @@
 # Änderungen am Sternenentdecker
 
+## Version 2.2
+31. Dezember 2026, Nachführung und Seestar
+
+- Neu: Fotografierst du mit Star Tracker oder motorisierter Montierung, trag unter „Ausrüstung“ eine „Nachführung“ ein. Dann rechnet die App mit langen Belichtungen, und auch blasse Galaxien und Nebel lohnen sich.
+- Neu: Auch die Smart-Teleskope Seestar S50, S30, S50 Pro und S30 Pro lassen sich eintragen. Bei jedem Ziel stehen dann Bildausschnitt, gesamte Zeit und Filter.
+- Neu: Hast du Kamera und Seestar, steht das lohnendere Gerät zuerst, und du kannst umschalten.
+- Behoben: War die Ausrüstung beim Start noch nicht gelesen, bat die Tagansicht manchmal kurz darum, einen schon eingetragenen Sonnenfilter einzutragen.
+
 ## Version 2.1
 31. Dezember 2026, Fotografieren mit deiner Kamera
 

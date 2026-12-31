@@ -4,7 +4,7 @@ const $=i=>document.getElementById(i),{esc,merken,KAT}=App,dlg=$('filterfeld'),A
 // [Grenze in mag, Knopf, Erklärung]
 const HELL=[[4,'Bloßes Auge','Bis 4 mag, auch ohne Optik zu erkennen.'],[7,'Fernglas','Bis 7 mag, meist schon im Fernglas zu sehen. Große, blasse Galaxien wirken schwächer, als die Zahl vermuten lässt.'],[null,'Teleskop','Alle Ziele, auch schwache.']];
 // Die Kamera steht nur zur Wahl, wenn eine eingetragen ist. Ein gespeicherter Kamerafilter ruht so lange.
-const KAMERA=['foto','Kamera','Nur Ziele, die sich mit deiner Kamera und deinen Objektiven lohnen.'],stufen=()=>Foto.an()?[...HELL,KAMERA]:HELL,stufe=()=>f.mag==='foto'&&!Foto.an()?null:f.mag;
+const KAMERA=['foto','Kamera','Nur Ziele, die sich mit deiner Fotoausrüstung lohnen.'],stufen=()=>Foto.an()?[...HELL,KAMERA]:HELL,stufe=()=>f.mag==='foto'&&!Foto.an()?null:f.mag;
 const leer=()=>({arten:[],mag:null,ri:[],neu:false});
 function lies(d){const f=leer();if(!d||typeof d!=='object')return f;
  if(Array.isArray(d.arten))f.arten=ARTEN.map(k=>k[0]).filter(k=>d.arten.includes(k));if([...HELL,KAMERA].some(h=>h[0]===d.mag))f.mag=d.mag;

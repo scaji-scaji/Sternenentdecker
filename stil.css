@@ -283,3 +283,4 @@ body>.kopf{position:sticky;top:0;z-index:4;background:var(--bg);padding-block:8p
 #mondkarte .umschalter button{flex:1}.rot #mFeld{background:#000}
 /* Fotografieren */
 #infoFoto{margin-top:18px;border-bottom:1px solid var(--linie)}#infoFoto summary{grid-template-columns:1fr auto 10px;align-items:center;min-height:52px;padding-right:3px}#infoFoto summary::after{content:"";width:9px;height:9px;border:solid var(--leise);border-width:0 2px 2px 0;transform:rotate(45deg);margin-top:-5px}#infoFoto[open] summary::after{transform:rotate(-135deg);margin-top:5px}#infoFoto .r{font-size:15px}#infoFoto>p{margin-bottom:14px}#infobox figure.foto>svg{width:100%;margin:0 0 8px}#infoFoto dl{margin-top:12px}#infoFoto .link{min-height:44px;margin-bottom:8px}.eintrag .fotozeile{color:var(--mond)}
+#fotoWahl{margin:4px 0 14px}#fotoWahl button{font-size:15px}#fotoInhalt>p{margin-bottom:14px}
