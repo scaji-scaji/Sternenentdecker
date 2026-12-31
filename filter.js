@@ -1,6 +1,6 @@
 // Filter für die Ziele unter „Heute“. Die Arten liegen als Knöpfe direkt über der Liste, der Rest im Blatt „Mehr Filter“.
 {
-const $=i=>document.getElementById(i),{esc,merken,KAT}=App,dlg=$('filterfeld'),ARTEN=KAT.slice(1);
+const $=i=>document.getElementById(i),{esc,merken,KAT}=App,dlg=$('filterfeld'),ARTEN=KAT.slice(1);// Kometen stehen nur zur Wahl, wenn gerade einer hell genug ist
 // [Grenze in mag, Knopf, Erklärung]
 const HELL=[[4,'Bloßes Auge','Bis 4 mag, auch ohne Optik zu erkennen.'],[7,'Fernglas','Bis 7 mag, meist schon im Fernglas zu sehen. Große, blasse Galaxien wirken schwächer, als die Zahl vermuten lässt.'],[null,'Teleskop','Alle Ziele, auch schwache.']];
 // Die Kamera steht nur zur Wahl, wenn eine eingetragen ist. Ein gespeicherter Kamerafilter ruht so lange.
@@ -13,7 +13,7 @@ let f=lies(merken.lies('filter'));
 
 const lage=()=>f.ri.length>0,extra=()=>(stufe()!=null)+!!f.ri.length+f.neu,anzahl=()=>!!f.arten.length+extra();
 // Sternbilder haben keine eigene Helligkeit, ihre Sterne sieht man mit bloßem Auge
-const hell=r=>r.o.bild?0:r.o.koerper?A.Illumination(r.o.koerper,A.MakeTime(new Date(r.best.t))).mag:r.o.mag??99;
+const hell=r=>r.o.bild?0:magBei(r.o,r.best.t)??99;
 const trifft=x=>!f.ri.length||f.ri.includes(Math.round(x.az/45)%8);
 // Dasselbe Ergebnis wie pruefe(), aber nur für die Zeit, in der das Objekt im gewünschten Teil des Himmels steht
 function imFeld(r){if(!lage())return r;const k=r.kurve.filter(trifft);if(!k.length)return null;
@@ -29,7 +29,7 @@ const text=()=>[f.arten.map(k=>ARTEN.find(a=>a[0]===k)[1]).join(', '),stufe()!=n
 // Knopfreihe über der Liste: „Filter“, gesetzte Filter zum Wegtippen, dann die Arten mit ihrer Zahl
 function leiste(basis){const a=$('arten'),l=ohneArt(basis),n=k=>l.filter(r=>r.o.kat===k).length,e=extra();
  const weg=(k,name)=>`<button type="button" class="gesetzt" data-weg="${k}" aria-label="${name} aufheben">${name} <span aria-hidden="true">×</span></button>`;
- a.innerHTML=ARTEN.map(([k,name])=>`<button type="button" data-k="${k}" aria-pressed="${f.arten.includes(k)}"${n(k)||f.arten.includes(k)?'':' disabled'}>${esc(name)}</button>`).join('')+`<button type="button" id="filterAuf" aria-haspopup="dialog" aria-label="Mehr Filter${e?', '+e+' gesetzt':''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg>Mehr</button>${stufe()!=null?weg('mag',stufen().find(h=>h[0]===f.mag)[1]):''}${f.neu?weg('neu','Noch nicht gesehen'):''}${f.ri.length?weg('ri',f.ri.length>1?f.ri.map(i=>RICHTUNGEN[i]).join(', '):RICHTUNG_LANG[f.ri[0]]):''}`}
+ a.innerHTML=ARTEN.filter(([k])=>k!=='kometen'||n(k)||f.arten.includes(k)).map(([k,name])=>`<button type="button" data-k="${k}" aria-pressed="${f.arten.includes(k)}"${n(k)||f.arten.includes(k)?'':' disabled'}>${esc(name)}</button>`).join('')+`<button type="button" id="filterAuf" aria-haspopup="dialog" aria-label="Mehr Filter${e?', '+e+' gesetzt':''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg>Mehr</button>${stufe()!=null?weg('mag',stufen().find(h=>h[0]===f.mag)[1]):''}${f.neu?weg('neu','Noch nicht gesehen'):''}${f.ri.length?weg('ri',f.ri.length>1?f.ri.map(i=>RICHTUNGEN[i]).join(', '):RICHTUNG_LANG[f.ri[0]]):''}`}
 $('arten').onclick=e=>{const b=e.target.closest('button');if(!b)return;const{k,weg}=b.dataset;if(b.id==='filterAuf'){zeige();dlg.showModal();dlg.querySelector('.rolle').scrollTop=0}else if(k){setze({...f,arten:ARTEN.map(a=>a[0]).filter(a=>(a===k)!==f.arten.includes(a))});$('arten').querySelector(`[data-k="${k}"]`).focus()}else if(weg)setze({...f,[weg]:leer()[weg]})};
 function zeige(){const n=App.trefferZahl();
  const wahl=(id,l)=>$(id).innerHTML=l.map(([k,name,an,lang])=>`<button type="button" data-k="${k}" aria-pressed="${an}"${lang?` aria-label="${lang}"`:''}>${esc(name)}</button>`).join('');

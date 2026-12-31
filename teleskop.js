@@ -26,7 +26,7 @@ const planeten=PLAN_OBJ.filter(o=>['Venus','Jupiter','Mars','Saturn'].includes(o
 const frei=r=>r.h>Math.max(5,horizont(r.az));
 // Zum Abgleichen taugen helle Sterne in der Nähe des Ziels, aber nicht fast senkrecht über einem
 const abgleichSterne=()=>{const zr=ziel&&richtungVon(ziel);return[...planeten,...hell].map(o=>({o,r:richtungVon(o)})).filter(x=>x.o.mag<3.2&&frei(x.r)&&x.r.h<78&&!(ziel&&x.o.name===ziel.name)).map(x=>({...x,p:zr?entfernt(x.r,zr)+x.o.mag*4:x.o.mag})).sort((a,b)=>a.p-b.p)};
-const zielListe=s=>{const N=nacht(0);return ALLE.filter(o=>!o.bild&&App.suche(o,s)).map(o=>({o,r:richtungVon(o),fav:Plan.hat(o.id)})).filter(x=>frei(x.r)).map(x=>({...x,p:(x.fav?1e6:0)+(pruefe(x.o,N,App.fenster())?.punkte||0)})).sort((a,b)=>b.p-a.p)};
+const zielListe=s=>{const N=nacht(0);return ALLE.filter(o=>!o.bild&&!(o.komet&&o.mag>KOMET_MAG)&&App.suche(o,s)).map(o=>({o,r:richtungVon(o),fav:Plan.hat(o.id)})).filter(x=>frei(x.r)).map(x=>({...x,p:(x.fav?1e6:0)+(pruefe(x.o,N,App.fenster())?.punkte||0)})).sort((a,b)=>b.p-a.p)};
 const wo=r=>richtung(r.az)+', '+Math.round(r.h)+'° hoch';
 const zeilen=(l,art)=>l.map((x,i)=>`<button type="button" class="treffer" data-${art}="${i}"><span><b>${x.fav?'★ ':''}${esc(x.o.name)}</b><small>${esc(x.o.art||(x.o.koerper?'Planet':'Heller Stern'))}</small></span><small>${wo(x.r)}</small></button>`).join('');
 

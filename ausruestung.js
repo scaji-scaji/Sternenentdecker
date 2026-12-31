@@ -60,10 +60,10 @@ const FARBTIPP={Mars:[['orange','hebt die dunklen Flächen hervor'],['rot','hebt
  Venus:[['violett','dämpft das grelle Licht, die Phase wird deutlicher'],['blau','dämpft das grelle Licht, die Phase wird deutlicher'],['gruen','dämpft das grelle Licht'],['gelb','beruhigt das Bild in der Dämmerung']],Mercury:[['orange','verbessert den Kontrast am hellen Dämmerungshimmel'],['rot','verbessert den Kontrast am hellen Dämmerungshimmel'],['gelb','verbessert den Kontrast in der Dämmerung']]};
 function filterTipp(o){const l=[];
  if(o.id==='Moon'){for(const[a,t]of[['pol','regelt die Helligkeit stufenlos'],['grau','dämpft das helle Licht'],['moonskyglow','dämpft das helle Licht etwas']])if(hatFilter(a)){l.push(FILTERART[a]+': '+t);break}if(!l.length&&hatFarbe('gruen'))l.push('Grüner Farbfilter: dämpft das Licht und hebt den Kontrast')}
- else if(o.koerper){const tipps=FARBTIPP[o.id]||[],da=tipps.find(x=>hatFarbe(x[0]));if(hatFilter('moonskyglow')&&['Jupiter','Mars','Saturn'].includes(o.id))l.push('Moon & Skyglow: gibt etwas mehr Kontrast');
+ else if(istPlanet(o)){const tipps=FARBTIPP[o.id]||[],da=tipps.find(x=>hatFarbe(x[0]));if(hatFilter('moonskyglow')&&['Jupiter','Mars','Saturn'].includes(o.id))l.push('Moon & Skyglow: gibt etwas mehr Kontrast');
   if(da)l.push('Farbfilter '+FARBEN[da[0]]+': '+da[1]);else if(tipps.length&&geraet.filter.some(f=>f.art==='farbe'&&!f.farbe))l.push('Falls einer deiner Farbfilter '+FARBEN[tipps[0][0]].toLowerCase()+' ist: Er '+tipps[0][1]+'. Trage die Farben unter Ausrüstung ein')}
  else if(o.art==='Reflexionsnebel'){if(hatFilter('moonskyglow'))l.push('Moon & Skyglow: hilft ein wenig gegen Lampenlicht')}
- else if(o.kat==='nebel'){const plan=o.art==='Planetarischer Nebel';for(const[a,t]of plan?[['oiii','hebt den Nebel deutlich hervor'],['uhc','hebt den Nebel deutlich hervor']]:[['uhc','lässt den Nebel viel deutlicher heraustreten'],['oiii','lässt feine Strukturen heraustreten'],['cls','dunkelt den Himmel ab']])if(hatFilter(a)){l.push(FILTERART[a]+': '+t);break}
+ else if(o.kat==='nebel'){const plan=o.art==='Planetarischer Nebel'||['NGC6960','NGC6992'].includes(o.id);for(const[a,t]of plan?[['oiii','hebt den Nebel deutlich hervor'],['uhc','hebt den Nebel deutlich hervor']]:[['uhc','lässt den Nebel viel deutlicher heraustreten'],['oiii','lässt feine Strukturen heraustreten'],['cls','dunkelt den Himmel ab']])if(hatFilter(a)&&!['NGC40','IC418'].includes(o.id)){l.push(FILTERART[a]+': '+t);break}// Diese beiden leuchten kaum im Licht des Sauerstoffs
   if(!l.length&&hatFilter('cls'))l.push('CLS-Filter: dunkelt den Himmel etwas ab');if(!l.length&&hatFilter('moonskyglow'))l.push('Moon & Skyglow: hilft ein wenig gegen Lampenlicht')}
  else if(o.kat==='galaxien'){if(hatFilter('moonskyglow'))l.push('Moon & Skyglow kannst du ausprobieren, der Effekt ist klein')}
  return l.length?l.join('. ')+'.':'keiner'}
@@ -71,12 +71,12 @@ function filterTipp(o){const l=[];
 function werkzeug(o){const l=[],h=HINTER[o.id],K=OKULAR.klein.w,M=OKULAR.mittel.w,H=OKULAR.hoch.w,s=w=>w.name+' ('+mal(w)+')',fern=geraet.fern[0],fernName=fern&&'Fernglas '+zahl(fern.v)+'×'+zahl(fern.d);
  if(o.bild){l.push(['Ganzes Sternbild','bloßes Auge, es passt in kein Okular'],['Zum Absuchen',s(K)+', damit überblickst du '+(K.feld>=100?'gut '+zahl(K.feld/60)+' Grad':K.feld>=55?'rund ein Grad':K.feld>=45?'knapp ein Grad':'nur einen kleinen Teil vom')+' Himmel']);if(fern)l.push([fernName.split(' ')[0],fernName+' zeigt viel mehr Sterne als das bloße Auge']);l.push(['Einzelne Ziele','Das passende Okular steht oben beim jeweiligen Ziel.']);return l}
  if(o.id==='Moon')l.push(['Okular',K===H?s(K):s(K)+(K.feld>=32?' für den ganzen Mond, ':' für den Überblick, ')+s(H)+' für einzelne Krater']);
- else if(o.koerper){const ruhig=naechster(WEGE.filter(w=>w.v<H.v*.85),H.v*.6);l.push(['Okular',s(H)+(ruhig?', wenn die Luft ruhig ist':'')]);if(ruhig)l.push(['Bei unruhiger Luft',s(ruhig)])}
+ else if(istPlanet(o)){const ruhig=naechster(WEGE.filter(w=>w.v<H.v*.85),H.v*.6);l.push(['Okular',s(H)+(ruhig?', wenn die Luft ruhig ist':'')]);if(ruhig)l.push(['Bei unruhiger Luft',s(ruhig)])}
  else{const doppel=/stern$/.test(o.art),w=OKULAR[o.v].w;
   l.push(['Okular',s(w)+(o.v==='klein'&&h&&h[0][0]>w.feld?'. Das Objekt ist größer als das Bildfeld, der Überblick gelingt im Sucher.':'')]);
   if(o.v!=='klein'&&w!==K){let t=s(K)+' zum Aufsuchen';const mehr=o.v==='mittel'&&!doppel&&o.kat!=='haufen'&&naechster(WEGE.filter(x=>x.v>M.v*1.12&&x.v<M.v*1.7),M.v*1.25),sanft=o.v==='hoch'&&WEGE.find(x=>x!==H&&x.b&&x.o.mm>H.o.mm&&Math.abs(x.v/H.v-1)<.12);
    if(mehr)t+=', '+s(mehr)+' für mehr Einzelheiten';if(sanft)t+=', '+s(sanft)+' für entspannteren Einblick';l.push(['Auch gut',t])}}
- if(fern&&(o.id==='Moon'||!o.koerper&&h&&h[0][0]>=15&&o.mag<6.6))l.push(['Fernglas',fernName+' reicht für einen ersten Blick']);
+ if(fern&&(o.id==='Moon'||o.komet&&o.mag<7||!o.koerper&&h&&h[0][0]>=15&&o.mag<6.6))l.push(['Fernglas',fernName+' reicht für einen ersten Blick']);
  l.push(['Filter',filterTipp(o)]);if(OKULAR.ohne)l.push(['Hinweis','Du hast noch kein Okular eingetragen. Gerechnet ist mit 25 und 10 mm.']);return l}
 // Hinweis, wenn die Öffnung vom 8-Zöller abweicht, für den die Texte geschrieben sind
 function oeffnungsHinweis(o){const d=teleskop().d,h=HINTER[o.id];if(o.koerper||o.bild)return'';

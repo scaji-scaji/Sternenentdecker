@@ -15,8 +15,8 @@ const istStern=o=>/stern$|riese$/.test(o.art)&&!o.koerper;
 
 // ---- Weg suchen ----
 const ort=(o,t)=>o.v3||koerper(o.koerper,t);
-const helligkeit=(o,t)=>o.koerper?A.Illumination(o.koerper,A.MakeTime(new Date(t))).mag:o.mag;
-const freiSichtbar=(o,t)=>o.id==='M45'||(o.koerper||istStern(o))&&helligkeit(o,t)<=3.2;
+const helligkeit=(o,t)=>magBei(o,t);
+const freiSichtbar=(o,t)=>o.id==='M45'||(istPlanet(o)||istStern(o))&&helligkeit(o,t)<=3.2;
 // Kürzester Weg vom Ziel zurück zu einem Stern, den man mit bloßem Auge findet. Bequem ist ein Schritt, wenn der
 // nächste Stern schon im selben Sucherbild steht. Auffällige Sterne sind günstiger als unauffällige.
 function weg(z,t,s){const m=matrix(t),R=s.feld/2,weit=R*1.7,l=[];
@@ -48,7 +48,7 @@ const wohin=([x,y])=>WORT[(Math.round(Math.atan2(x,y)/RAD/45)+8)%8];
 const punkt=(p,r,f,al=1)=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${r.toFixed(2)}" fill="${f}" opacity="${al}"/>`;
 const farbeVon=i=>document.documentElement.classList.contains('rot')?'var(--ink)':K.bv[i]>1.1?'#ffd2a8':K.bv[i]<.05?'#d5e6ff':'#fffaf0';
 const schrift=(p,t,f='var(--ink)',b=100)=>{const w=t.length*4.6;return`<text x="${Math.max(-b+w/2,Math.min(b-w/2,p[0])).toFixed(1)}" y="${p[1].toFixed(1)}" fill="${f}">${esc(t)}</text>`};
-function zielZeichen(o,p,mst){if(istStern(o)||o.koerper)return`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="7" class="ziel"/>`;const g=HINTER[o.id]?.[0],[a,b]=Array.isArray(g)?g:[10,10];return`<ellipse cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" rx="${Math.max(5,Math.min(94,a/120*mst)).toFixed(1)}" ry="${Math.max(5,Math.min(94,b/120*mst)).toFixed(1)}" class="ziel" transform="rotate(-25 ${p[0].toFixed(1)} ${p[1].toFixed(1)})"/>`}
+function zielZeichen(o,p,mst){if(istStern(o)||istPlanet(o))return`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="7" class="ziel"/>`;const g=HINTER[o.id]?.[0],[a,b]=Array.isArray(g)?g:[10,10];return`<ellipse cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" rx="${Math.max(5,Math.min(94,a/120*mst)).toFixed(1)}" ry="${Math.max(5,Math.min(94,b/120*mst)).toFixed(1)}" class="ziel" transform="rotate(-25 ${p[0].toFixed(1)} ${p[1].toFixed(1)})"/>`}
 // Rundes Bild durch Sucher oder Okular
 function rund({c,radius,lage,lim,m,marken=[],ziel,extra=''}){const pr=sicht(c,m),mst=100/radius,[sx,sy]=LAGE[lage],P=v=>{const q=pr(v);return[q[0]*mst*sx,-q[1]*mst*sy]};let g='';
  for(const i of umkreis(c,radius*1.05,lim)){const p=P(sv(i));g+=punkt(p,Math.max(.6,Math.min(5,.7+(lim-K.mag[i])*.62)),farbeVon(i),Math.min(1,.55+(lim-K.mag[i])*.12).toFixed(2))}
@@ -87,10 +87,10 @@ function schritte(){const{o,z,t,m,s,w}=k,l=[],lage=SUCHERART[s.art][1],optik=!!S
    let text;if(punktSucher)text=`Schwenke das Teleskop von ${esc(a.name)} aus ${grad(d)} nach <b>${wohin(ri)}</b>${faust(d)}. ${n?'Dort steht '+esc(name)+'. Peile ihn an.':'Peile die markierte Stelle zwischen den Sternen an.'}`;
    else{text=im?`${n?esc(name)+' steht':'Die gesuchte Stelle liegt'} im selben Sucherbild, von ${esc(a.name)} aus gesehen <b>${imBild}</b>. `:`Schwenke nach <b>${wohin(ri)}</b>, bis ${esc(a.name)} im Sucher an den Rand rückt. ${n?esc(name)+' erscheint dann':'Die gesuchte Stelle liegt dann'} auf der anderen Seite, ${imBild}. `;
     text+=`Bewege das Teleskop ${grad(d)} nach <b>${wohin(ri)}</b>${anteil(d,s.feld)||','} bis ${n?'er':'sie'} in der Mitte steht.`;
-    if(!n)text+=o.koerper||istStern(o)?mg<=6.5?' Du erkennst '+(o.koerper?'ihn':'das Ziel')+' im Sucher als Lichtpunkt.':' Im Sucher ist es zu schwach, richte dich nach den Nachbarsternen.':mg<=6.3&&o.licht<2?' In einer dunklen Nacht siehst du dort schon im Sucher einen blassen Fleck.':' Im Sucher siehst du das Objekt wahrscheinlich noch nicht. Richte dich nach den Nachbarsternen.'}
+    if(!n)text+=istPlanet(o)||istStern(o)?mg<=6.5?' Du erkennst '+(o.koerper?'ihn':'das Ziel')+' im Sucher als Lichtpunkt.':' Im Sucher ist es zu schwach, richte dich nach den Nachbarsternen.':mg<=6.3&&o.licht<2?' In einer dunklen Nacht siehst du dort schon im Sucher einen blassen Fleck.':' Im Sucher siehst du das Objekt wahrscheinlich noch nicht. Richte dich nach den Nachbarsternen.'}
    if(n?.ohne)text+=' Der Stern '+groesse(K.mag[n.i])+' hat keinen geläufigen Namen.';
    l.push({titel:n?'Weiter zu '+name:'Zum Ziel: '+o.name,bild:rund({c,radius:s.feld/2,lage,lim,m,marken:n?[{...a,von:true},n]:[{...a,von:true}],ziel:n?null:{o,v:z},extra:ringe}),text,klein:lage==='kopf'?'Das Sucherbild steht auf dem Kopf. Deshalb wandern die Sterne darin andersherum, als du schwenkst.':optik&&lage==='aufrecht'?'Dein Sucher zeigt den Himmel seitenrichtig, genau wie auf der Karte.':lage==='spiegel'?'Das Sucherbild ist seitenverkehrt, oben bleibt oben.':punktSucher?'So siehst du die Stelle mit bloßem Auge durch den Sucher.':''})})}
- const E=OKULAR.klein,V=OKULAR[o.v]||E,ol=spiegelt()?'kopf':'spiegel',was=o.id==='Moon'?'':o.koerper||istStern(o)||freiSichtbar(o,t)?'':' Schwache Objekte erkennst du besser, wenn du knapp daran vorbeischaust.';
+ const E=OKULAR.klein,V=OKULAR[o.v]||E,ol=spiegelt()?'kopf':'spiegel',was=o.id==='Moon'?'':istPlanet(o)||istStern(o)||freiSichtbar(o,t)?'':' Schwache Objekte erkennst du besser, wenn du knapp daran vorbeischaust.';
  l.push({titel:'Im Okular',bild:rund({c:z,radius:E.w.feld/120,lage:ol,lim:8,m,ziel:{o,v:z}}),text:`Schau jetzt mit dem ${esc(E[2])} hinein, das ist deine beste Übersicht.${freiSichtbar(o,t)?'':' Falls nichts zu sehen ist, bewege das Teleskop in kleinen Kreisen um die Stelle.'}${was}${V.w!==E.w?` Wenn du es hast, bring es genau in die Mitte und wechsle zu: ${esc(V[2])} (${V[0]}×).`:''}`,klein:'Eingezeichnet sind Sterne bis zur 8. Größe, im Okular siehst du mehr. Je nach Kopfhaltung ist das Bild etwas gedreht.'});
  return l}
 

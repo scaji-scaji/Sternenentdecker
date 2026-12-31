@@ -25,7 +25,7 @@ function male(){const o=ALLE.find(x=>x.id===k.id),l=alleWege();k.nr=Math.max(0,M
 // Beim Wechsel von Objekt oder Teleskop das empfohlene Okular vorwählen
 function vorwahl(){const o=ALLE.find(x=>x.id===k.id),l=alleWege(),ziel=(OKULAR[o.v]||OKULAR.klein)[0];k.nr=l.reduce((a,x,i)=>Math.abs(x.v-ziel)<Math.abs(l[a].v-ziel)?i:a,0)}
 function oeffne(id='Moon',t=Date.now()){k={id,t,tel:teleskop(),eigen:null,nr:0};$('fFehler').textContent='';
- $('fObjekt').innerHTML=KAT.filter(x=>!['alle','bilder'].includes(x[0])).map(([a,n])=>`<optgroup label="${esc(n)}">${ALLE.filter(o=>o.kat===a).map(o=>`<option value="${esc(o.id)}"${o.id===id?' selected':''}>${esc(o.name)}</option>`).join('')}</optgroup>`).join('');vorwahl();male();dlg.showModal();dlg.querySelector('.rolle').scrollTop=0}
+ $('fObjekt').innerHTML=KAT.filter(x=>!['alle','bilder'].includes(x[0])&&ALLE.some(o=>o.kat===x[0])).map(([a,n])=>`<optgroup label="${esc(n)}">${ALLE.filter(o=>o.kat===a).map(o=>`<option value="${esc(o.id)}"${o.id===id?' selected':''}>${esc(o.name)}</option>`).join('')}</optgroup>`).join('');vorwahl();male();dlg.showModal();dlg.querySelector('.rolle').scrollTop=0}
 $('fObjekt').onchange=e=>{k.id=e.target.value;vorwahl();male()};
 $('fTel').onclick=e=>{const t=geraet.teleskope.find(x=>x.id===e.target.dataset.tel);if(t){k.tel=t;male()}};
 $('fWege').onclick=e=>{const n=e.target.dataset.nr;if(n!=null){k.nr=+n;male()}};

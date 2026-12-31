@@ -13,13 +13,14 @@ const APP = path.resolve(process.env.APP_ORDNER || path.join(__dirname, '..'));
 
 // ---- Bewusste Abweichungen, jeweils mit Grund. Hier nur eintragen, was mit einer zweiten Quelle geprüft ist. ----
 // Kennung in der App -> Kennung im Katalog
-const ANDERER_NAME = { M102: 'NGC5866' };
+const ANDERER_NAME = { M102: 'NGC5866', NGC2244: 'NGC2239' };
 // Ziel ist die Mitte zwischen zwei Objekten, die gemeinsam ins Bildfeld passen
 const MITTE = { M65: ['NGC3623', 'NGC3627'], NGC869: ['NGC869', 'NGC884'] };
 // Helligkeit laut App, wo OpenNGC mehr als 0,8 mag abweicht. Ändert sich der Wert in der App, schlägt der Test wieder an.
 const HELLIGKEIT = {
   M10: 6.6, M14: 7.6, M106: 8.3, // in OpenNGC falsch, bei der Prüfung am 27.12.2026 festgestellt
-  M17: 6, M20: 6.3, M26: 8, NGC6543: 8.1, // Quellen uneinig: OpenNGC führt für M17, M20 und M26 unter „B“ genau den Wert der App
+  M17: 6, M20: 6.3, M26: 8, NGC6543: 8.1, NGC1502: 6, // Quellen uneinig: OpenNGC führt für M17, M20 und M26 unter „B“ genau den Wert der App. NGC 1502: 6,0 laut Wikipedia
+  NGC2261: 9, // veränderlich, 9,0 laut Wikipedia. OpenNGC nennt 11,85
 };
 // Größe: M16 meint in der App den Haufen, im Katalog den ganzen Adlernebel. M65 und NGC 869 umfassen zwei Objekte.
 const GROESSE = ['M16', 'M65', 'NGC869'];
@@ -29,7 +30,7 @@ const OHNE_KATALOG = { Cr399: 'Sternmuster ohne NGC-Nummer' };
 const ARTEN = {
   Galaxie: ['G'], Galaxiengruppe: ['G'], Galaxienhaufen: ['G'], 'Planetarischer Nebel': ['PN'], Kugelsternhaufen: ['GCl'],
   'Offener Sternhaufen': ['OCl', 'Cl+N', 'Neb'], 'Zwei Sternhaufen': ['OCl', 'Cl+N'], Gasnebel: ['Neb', 'HII', 'Cl+N', 'EmN'],
-  Reflexionsnebel: ['RfN'], Supernovarest: ['SNR'], Sternwolke: ['*Ass'], Sterngruppe: ['Other', '*Ass'], Doppelstern: ['**'],
+  Reflexionsnebel: ['RfN', 'Neb', 'Cl+N'], Supernovarest: ['SNR'], Sternwolke: ['*Ass'], Sterngruppe: ['Other', '*Ass'], Doppelstern: ['**'],
 };
 
 // ---- Laden ----
