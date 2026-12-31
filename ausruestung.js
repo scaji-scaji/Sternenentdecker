@@ -1,10 +1,12 @@
 // Ausrüstung: Startbestand, daraus berechnete Vergrößerungen und Tipps für die Infoboxen. Bearbeitet wird sie in geraete.js.
 // Zum Start gilt ein verbreitetes Einsteigerteleskop mit zwei Okularen. beispiel: 'alles' | 'teleskop' | 'okulare' | null, was davon noch nicht ersetzt ist
 const AUSRUESTUNG_START={beispiel:'alles',aktiv:'t1',teleskope:[{id:'t1',name:'',typ:'dobson',d:200,f:1200}],
- okulare:[{id:'o1',bau:'Plössl',mm:25,feld:50},{id:'o2',bau:'Plössl',mm:10,feld:50}],barlows:[],filter:[],fern:[],sucher:[],sonst:[],sonnenteleskope:[],aktivSonne:''};
+ okulare:[{id:'o1',bau:'Plössl',mm:25,feld:50},{id:'o2',bau:'Plössl',mm:10,feld:50}],barlows:[],filter:[],fern:[],sucher:[],sonst:[],sonnenteleskope:[],aktivSonne:'',kameras:[],aktivKamera:'',objektive:[],stative:[]};
 const TELESKOPTYP={dobson:'Dobson',newton:'Newton',refraktor:'Refraktor',maksutov:'Maksutov',sc:'Schmidt-Cassegrain'};
 // Sonnenteleskope haben den Filter fest eingebaut und zählen nur in der Tagansicht: [Name, was sie zeigen]
 const SONNENTELESKOP={ha:['H-Alpha','zeigt Protuberanzen und Filamente'],weiss:['Weißlicht','zeigt Sonnenflecken'],kalzium:['Kalzium','vor allem für Kameras']};
+// Kamerasensor: [Name, Breite und Höhe in mm]
+const SENSOR={mft:['Micro Four Thirds',17.3,13],apsc:['APS-C',23.5,15.6],voll:['Vollformat',36,24]};
 // Bauart -> [Name im Satz, übliches Eigengesichtsfeld]
 const BAUART={'Plössl':['Plössl',50],'Weitwinkel':['Weitwinkelokular',68],'Ultraweitwinkel':['Ultraweitwinkelokular',82],'Ortho':['Ortho-Okular',43],'Kellner':['Kellner-Okular',40],'Zoom':['Zoomokular',50],'Andere':['Okular',50]};
 const FILTERART={moonskyglow:'Moon & Skyglow',uhc:'UHC-Nebelfilter',oiii:'OIII-Nebelfilter',hbeta:'H-Beta-Filter',cls:'CLS-Filter',grau:'Mondfilter (grau)',pol:'Polarisationsfilter',sonne:'Sonnenfilter für die Öffnung',farbe:'Farbfilter'};
@@ -73,6 +75,7 @@ function oeffnungsHinweis(o){const d=teleskop().d,h=HINTER[o.id];if(o.koerper||o
  return d<175?'Der Text ist für 8 Zoll geschrieben. Mit deinen '+zoll()+' Zoll wirkt das Objekt blasser.':d>235?'Der Text ist für 8 Zoll geschrieben. Mit deinen '+zoll()+' Zoll siehst du mehr Helligkeit und Einzelheiten.':''}
 // Gespeicherte Daten prüfen, bevor sie benutzt werden
 function lesAusruestung(x){if(!x||typeof x!=='object')return null;const n=(v,a,b)=>Number.isFinite(v)&&v>=a&&v<=b,l=(k,f)=>(Array.isArray(x[k])?x[k]:[]).filter(q=>q&&typeof q.id==='string'&&f(q)).slice(0,40).map(q=>({...q})),t=v=>typeof v==='string'&&v.length<=60;
- const g={beispiel:['alles','teleskop','okulare'].includes(x.beispiel)?x.beispiel:null,aktiv:String(x.aktiv||''),teleskope:l('teleskope',q=>t(q.name)&&TELESKOPTYP[q.typ]&&n(q.d,30,1000)&&n(q.f,100,10000)),okulare:l('okulare',q=>BAUART[q.bau]&&n(q.mm,1,80)&&n(q.feld,20,120)&&(q.bis==null||n(q.bis,1,80))),barlows:l('barlows',q=>n(q.faktor,.3,6)),filter:l('filter',q=>FILTERART[q.art]&&(q.farbe==null||FARBEN[q.farbe])),fern:l('fern',q=>n(q.v,2,40)&&n(q.d,15,150)),sucher:l('sucher',q=>SUCHERART[q.art]&&(!SUCHERART[q.art][2]||n(q.v,2,20)&&n(q.d,15,100)&&(q.feld==null||n(q.feld,1,15)))),sonst:l('sonst',q=>t(q.name)),sonnenteleskope:l('sonnenteleskope',q=>t(q.name)&&SONNENTELESKOP[q.art]&&n(q.d,30,300)&&n(q.f,100,3000)),aktivSonne:String(x.aktivSonne||'')};
+ const g={beispiel:['alles','teleskop','okulare'].includes(x.beispiel)?x.beispiel:null,aktiv:String(x.aktiv||''),teleskope:l('teleskope',q=>t(q.name)&&TELESKOPTYP[q.typ]&&n(q.d,30,1000)&&n(q.f,100,10000)),okulare:l('okulare',q=>BAUART[q.bau]&&n(q.mm,1,80)&&n(q.feld,20,120)&&(q.bis==null||n(q.bis,1,80))),barlows:l('barlows',q=>n(q.faktor,.3,6)),filter:l('filter',q=>FILTERART[q.art]&&(q.farbe==null||FARBEN[q.farbe])),fern:l('fern',q=>n(q.v,2,40)&&n(q.d,15,150)),sucher:l('sucher',q=>SUCHERART[q.art]&&(!SUCHERART[q.art][2]||n(q.v,2,20)&&n(q.d,15,100)&&(q.feld==null||n(q.feld,1,15)))),sonst:l('sonst',q=>t(q.name)),sonnenteleskope:l('sonnenteleskope',q=>t(q.name)&&SONNENTELESKOP[q.art]&&n(q.d,30,300)&&n(q.f,100,3000)),aktivSonne:String(x.aktivSonne||''),
+  kameras:l('kameras',q=>t(q.name)&&SENSOR[q.sensor]&&n(q.mp,4,200)&&['app','selbst'].includes(q.ausloesen)),aktivKamera:String(x.aktivKamera||''),objektive:l('objektive',q=>t(q.name)&&n(q.f,4,1200)&&n(q.n,.7,32)&&(q.bis==null||n(q.bis,q.f,1200))&&(q.nbis==null||n(q.nbis,.7,32))),stative:l('stative',q=>t(q.name)&&['fest','klein'].includes(q.art))};
  return g.teleskope.length?g:null}
 berechneOkulare();

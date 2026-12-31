@@ -34,6 +34,12 @@ const FRAGEN=[
  ['Warum steht das Bild auf dem Kopf?','Das liegt an der Bauart und ist kein Fehler. In Dobson- und Newton-Teleskopen steht das Bild auf dem Kopf, bei Teleskopen mit Zenitspiegel ist es seitenverkehrt. Die Aufsuchkarte rechnet das ein.'],
  ['Kann ich mit dem Teleskop die Sonne anschauen?','Nur mit einem Sonnenfilter, der vorne die ganze Öffnung abdeckt. Ohne ihn darfst du nie mit Teleskop, Sucher oder Fernglas in die Sonne schauen, auch nicht kurz. Das kann dich sofort blind machen.','Trag den Filter unter „Einrichten“ bei „Ausrüstung“ ein. Dann zeigt dir die App bei der Sonne, welches Okular passt und wie du vorgehst. Filter zum Einschrauben ins Okular schützen dich nicht.','Hast du ein eigenes Sonnenteleskop, trag es dort als „Sonnenteleskop“ ein. Es zählt nur in der Tagansicht, deine Ziele für die Nacht rechnen weiter mit dem anderen Teleskop.'],
  ['Woher kommt das Bild der Sonnenflecken?','Von der Raumsonde SDO der NASA. Das Bild ist meist etwa eine Stunde alt. Die NOAA in den USA nummeriert und zählt die Fleckengruppen einmal am Tag, daraus entstehen die Markierungen. Ein neuer Fleck kann deshalb schon im Bild sein, bevor er eine Nummer hat.']],
+['Fotografieren',
+ ['Was kann die App beim Fotografieren?','Trag unter „Einrichten“ bei „Ausrüstung“ deine Kamera und mindestens ein Objektiv ein. Danach steht bei jedem Ziel die Zeile „Fotografieren“. Sie sagt, ob es sich lohnt, zeigt den Bildausschnitt und nennt Werte zum Anfangen.','Unter „Heute“ findest du bei „Mehr“ dann auch den Filter „Kamera“. Er zeigt nur Ziele, die sich mit deinen Objektiven lohnen.'],
+ ['Wie stelle ich scharf und löse aus?','Schalte den Autofokus aus und stell die Kamera auf M. Vergrößere einen hellen Stern oder den Mond auf dem Display und dreh am Fokusring, bis er so klein und scharf wie möglich ist. Danach nichts mehr verstellen.','Schalte den Bildstabilisator auf dem Stativ aus und speichere als RAW. Löse per App, Fernauslöser oder mit zwei Sekunden Selbstauslöser aus, damit nichts wackelt. Mach ein Probebild und sieh es dir stark vergrößert an.'],
+ ['Woher kommen die Werte zum Fotografieren?','Die Zeit bei Sternen, Nebeln und Sternbildern folgt der NPF-Regel aus Blende, Brennweite und Größe der Bildpunkte. So lange bleiben Sterne auf einem festen Stativ fast Punkte. Beim Mond gilt die Faustregel für Vollmond, bei schmalerem Mond entsprechend länger.','ISO und Zahl der Bilder sind Erfahrungswerte zum Anfangen. Ist der Himmel im Bild zu hell, nimm weniger ISO. Sind Sterne Striche, belichte kürzer.'],
+ ['Was heißt „später überlagern“?','Viele kurze Aufnahmen vom selben Ausschnitt ergeben zusammen ein Bild mit weniger Rauschen. Das macht am Computer ein kostenloses Programm wie Siril oder DeepSkyStacker. Schieb die Kamera zwischendurch nach, wenn das Ziel aus der Mitte wandert.'],
+ ['Kann ich meine Kamera ans Teleskop anschließen?','Mit einem Adapter ohne Okular geht das, wenn das scharfe Bild weit genug aus dem Okularauszug herauskommt. Bei vielen Dobson-Teleskopen reicht es nicht.','Prüf das vor dem Kauf: Richte das Teleskop auf den Mond, nimm das Okular heraus und schieb den Auszug ganz hinein. Halte Transparentpapier dahinter, bis der Mond scharf ist. Der Abstand vom Auszug zum Papier muss größer sein als das Auflagemaß deiner Kamera plus die Länge des Adapters. Das Auflagemaß ist bei Micro Four Thirds rund 19 mm, bei Spiegelreflexkameras etwa 45 mm.','Ohne Nachführung lohnt sich das vor allem beim Mond. Die App rechnet nur mit deinen Objektiven.']],
 ['Planen',
  ['Wie mache ich mir einen Abendplan?','Tippe unter „Planen“ auf „Ziele hinzufügen“ und suche dir aus, was du sehen möchtest. „Meine Ziele“ zeigt dir für jedes Ziel die beste Nacht, beim Antippen auch weitere. Unter „Abendplan“ tippst du auf eine Nacht und bekommst eine Reihenfolge mit Uhrzeiten.'],
  ['Wie stelle ich ein, von wann bis wann ich beobachte?','Zieh unter „Abendplan“ am Balken: links der Beginn, rechts das Ende. Der Zeitraum gilt für alle Nächte und auch für „Meine Ziele“ und die Empfehlungen, aber nicht für „Heute“.','Der Balken beginnt, wenn die ersten hellen Sterne und Planeten zu sehen sind. Steht der linke Griff ganz links, richtet sich der Beginn in jeder Nacht nach der Dämmerung.'],
@@ -52,8 +58,10 @@ const BEGRIFFE=()=>[
  ['Abgleichen','Der App zeigen, wohin das Teleskop gerade zeigt. Dafür stellst du einen bekannten Stern mittig ins Okular und bestätigst.','ausrichten kalibrieren'],
  ['Aufsuchkarte','Eine kleine Sternkarte, die dich von einem hellen Stern Schritt für Schritt zum Ziel führt. In der App heißt der Knopf „So findest du es“.','starhopping'],
  ['Auskühlen','Das Teleskop muss draußen erst so kalt werden wie die Luft, sonst flimmert das Bild. Rechne mit etwa 30 Minuten.'],
+ ['Auflagemaß','Der Abstand vom Objektivanschluss einer Kamera bis zum Sensor. Je kleiner er ist, desto leichter passt die Kamera an ein Teleskop.','fotografieren adapter'],
  ['Austrittspupille','So breit ist das Lichtbündel, das aus dem Okular kommt. Über etwa 7 mm geht Licht am Auge vorbei, unter etwa 1 mm wird das Bild dunkel.'+(eigene()?' Mit deinem '+OKULAR.klein[2]+' sind es '+zahl(teleskop().d/OKULAR.klein.w.v)+' mm.':'')],
  ['Barlow-Linse','Eine Linse, die vor das Okular gesteckt wird und die Vergrößerung erhöht. Eine 2×-Barlow verdoppelt sie.'],
+ ['Belichtungszeit','So lange sammelt die Kamera Licht für ein Bild. Ohne Nachführung ziehen Sterne nach wenigen Sekunden Striche, bei langer Brennweite noch früher.','fotografieren kamera foto'],
  ['Beste Zeit','Der Zeitpunkt, zu dem ein Ziel an deinem Ort am günstigsten steht: möglichst hoch, bei dunklem Himmel und mit wenig Mondlicht.'],
  ['Bildfeld','Der Ausschnitt des Himmels, den du im Okular siehst. Angegeben wird er in Bogenminuten oder Grad.','gesichtsfeld blickfeld'],
  ['Bogenminute, Bogensekunde','Maße für kleine Winkel am Himmel. Ein Grad hat 60 Bogenminuten (′), eine Bogenminute hat 60 Bogensekunden (″). Der Vollmond ist rund 30 Bogenminuten groß.'],
@@ -70,6 +78,7 @@ const BEGRIFFE=()=>[
  ['Helligkeit (mag)','Je kleiner die Zahl, desto heller. Die hellsten Sterne haben etwa 0 mag, mit bloßem Auge siehst du an einem dunklen Ort Sterne bis etwa 6 mag. Größe und mag bedeuten dasselbe.','magnitude größe'],
  ['Hindernisse','Häuser, Bäume und Hügel, die dir den Blick verdecken. Die App zeigt nur Ziele, die darüber stehen.','horizont'],
  ['Höhe','Wie hoch ein Ziel über dem Horizont steht, in Grad. 0° ist am Horizont, 90° genau über dir. Je höher, desto klarer ist das Bild.'],
+ ['ISO','Wie stark die Kamera das Bild aufhellt. Hohe Werte zeigen Schwaches, rauschen aber mehr.','fotografieren kamera foto'],
  ['Kugelsternhaufen','Ein dichter Ball aus Hunderttausenden alten Sternen. Bei hoher Vergrößerung erkennst du am Rand einzelne Sterne.'],
  ['Leuchtsucher','Ein Sucher ohne Vergrößerung. Er blendet einen roten Punkt oder Ringe vor den Himmel, mit denen du zielst. Auch der Telrad gehört dazu.','telrad radiant red dot'],
  ['M und NGC','Nummern aus zwei Verzeichnissen von Galaxien, Nebeln und Sternhaufen. M steht für Charles Messier, NGC für „New General Catalogue“.','messier katalog'],
@@ -108,8 +117,8 @@ function zeige(){const s=$('hSuche').value.toLowerCase().trim(),passt=x=>x.join(
   $('hInhalt').innerHTML=(b.length?'<h3>Begriffe</h3>'+begriffe(b):'')+(f.length?'<h3>Fragen</h3>'+f.map(frage).join(''):'')||'<p>Dazu steht hier nichts. Planeten, Galaxien und andere Objekte findest du über die Lupe oben in der App.</p>'}
  else $('hInhalt').innerHTML=teil==='fragen'?FRAGEN.map(([t,...l])=>`<h3>${t}</h3>`+l.map(frage).join('')).join(''):begriffe(BEGRIFFE())}
 const oben=()=>dlg.querySelector('.rolle').scrollTop=0;
-function oeffne(t){teil=t;$('hSuche').value='';zeige();if(!dlg.open)dlg.showModal();oben()}
+function oeffne(t,f){teil=t;$('hSuche').value='';zeige();if(!dlg.open)dlg.showModal();oben();const d=f&&[...$('hInhalt').querySelectorAll('details')].find(d=>d.textContent.startsWith(f));if(d){d.open=true;d.scrollIntoView()}}
 $('hSuche').oninput=zeige;$('hTeile').onclick=e=>{const{h}=e.target.dataset;if(h){teil=h;zeige();oben()}};$('hZu').onclick=()=>dlg.close();
-document.addEventListener('click',e=>{const b=e.target.closest('[data-hilfe]');if(b)oeffne(b.dataset.hilfe)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-hilfe]');if(b)oeffne(b.dataset.hilfe,b.dataset.frage)});
 window.Hilfe={oeffne};
 }

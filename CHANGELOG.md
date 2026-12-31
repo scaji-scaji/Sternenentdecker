@@ -1,5 +1,13 @@
 # Änderungen am Sternenentdecker
 
+## Version 2.1
+31. Dezember 2026, Fotografieren mit deiner Kamera
+
+- Neu: Trägst du unter „Einrichten“ bei „Ausrüstung“ eine Kamera und ein Objektiv ein, steht bei jedem Ziel die Zeile „Fotografieren“. Sie sagt, ob es sich lohnt, zeigt den Bildausschnitt mit den echten Sternen und nennt Belichtung, Blende und ISO zum Anfangen.
+- Neu: Unter „Heute“ zeigt der Filter „Kamera“ bei „Mehr“ nur Ziele, die sich mit deinen Objektiven lohnen.
+- Neu: Die Hilfe erklärt, wie du scharfstellst, auslöst und Bilder überlagerst, und wie du vor einem Kauf prüfst, ob deine Kamera ans Teleskop passt.
+- Ohne eingetragene Kamera bleibt alles wie bisher.
+
 ## Version 2.0.1
 30. Dezember 2026, Standort auf 50 m genau
 

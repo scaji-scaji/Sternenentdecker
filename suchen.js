@@ -109,5 +109,5 @@ $('sWeiter').onclick=()=>{if(!k.l||k.nr===k.l.length-1)return dlg.close();k.nr++
 $('sInhalt').addEventListener('click',e=>{const a=e.target.dataset.zeit;if(!a)return;k.modus=a;k.t=a==='jetzt'?Date.now():k.best;rechne();male()});
 // Lohnt sich eine Karte? Nur, wenn das Objekt in dieser Nacht oder gerade jetzt über den Hindernissen steht.
 function moeglich(o,n,r){if(o.bild)return false;if(r)return true;if(n)return false;const t=Date.now(),N=nacht(0);if(t<N.von||t>N.bis)return false;const h=hor(matrix(t),ort(o,t));return h[1]>horizont(h[0])}
-window.Suchen={stand:()=>dlg.open&&k?.l?{id:k.o.id,n:k.n,t:k.modus==='jetzt'?null:k.t,geplant:!!k.geplant,nr:k.nr}:null,neuMalen(){if(dlg.open&&k?.l){k.l=schritte();male()}},oeffne,moeglich,weg,holeSterne,test:()=>k};
+window.Suchen={stand:()=>dlg.open&&k?.l?{id:k.o.id,n:k.n,t:k.modus==='jetzt'?null:k.t,geplant:!!k.geplant,nr:k.nr}:null,neuMalen(){if(dlg.open&&k?.l){k.l=schritte();male()}},oeffne,moeglich,weg,holeSterne,imUmkreis:(c,grad,lim)=>[...umkreis(c,grad,lim)].map(i=>[sv(i),K.mag[i]]),test:()=>k};
 }
