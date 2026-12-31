@@ -121,9 +121,8 @@ function ausschnitt(o,t,p){const k=p.k,m=matrix(t),v0=ort(o,t),P=blick(hor(m,v0)
  const feld=winkelfeld(k,p.f);if(q.hoch)feld.reverse();
  const loch=p.w&&p.w.feld/2*bm,mitte=`cx="${b/2}" cy="${(h/2).toFixed(1)}" r="${loch?loch.toFixed(1):0}"`;if(loch)g=`<defs><clipPath id="fotoRund"><circle ${mitte}/></clipPath></defs><g clip-path="url(#fotoRund)"><circle ${mitte} fill="var(--himmel1)"/>${g}</g><circle ${mitte} fill="none" stroke="var(--leise)" opacity=".6"/>`;
  return`<figure class="foto"><svg viewBox="-1.5 -1.5 ${b+3} ${(h+3).toFixed(1)}" style="max-width:${b}px" role="img" aria-label="Bildausschnitt mit ${loch?'dem Handy am Okular':zahl(p.f)+' mm Brennweite'}"><rect x="-.75" y="-.75" width="${b+1.5}" height="${(h+1.5).toFixed(1)}" rx="3" fill="#02080b" stroke="var(--leise)" stroke-width="1.5"/><svg width="${b}" height="${h.toFixed(1)}">${g}</svg></svg><figcaption>${loch?'Runder Blick durchs Okular: '+zahl(p.w.feld/60)+'°':`Bildausschnitt mit ${p.k.linsen?zahl(p.f)+' mm':'„'+esc(p.name)+'“'}: ${feld.map(w=>zahl(w,w<10?1:0)).join('° × ')}°`}${kreis?'. Gestrichelt: Größe des Haufens':''}</figcaption></figure>`}
-// Jupiters Monde: Abstand nach Osten und Norden in Radiant
-function monde(t){const j=A.GeoVector('Jupiter',A.MakeTime(new Date(t)),true),d=Math.hypot(j.x,j.y,j.z),J=[j.x/d,j.y/d,j.z/d],O=norm([-J[1],J[0],0]),N=[J[1]*O[2]-J[2]*O[1],J[2]*O[0]-J[0]*O[2],J[0]*O[1]-J[1]*O[0]],l=A.JupiterMoons(A.MakeTime(new Date(t-d*499005)));
- return[l.io,l.europa,l.ganymede,l.callisto].map(s=>[O,N].map(a=>(s.x*a[0]+s.y*a[1]+s.z*a[2])/d))}
+// Jupiters Monde: Abstand nach Osten und Norden in Radiant, ohne die Monde vor, hinter und im Schatten der Scheibe
+function monde(t){const L=jupiterlage(t),r=L.radius/60*RAD;return L.monde.filter(m=>!m.verdeckt&&!m.vor).map(m=>[m.x*r,m.y*r])}
 
 const WORT={gut:'lohnt sich',geht:'geht',nein:'lohnt kaum'},FRAGE='Wie stelle ich scharf und löse aus?',FRAGE_HANDY='Wie fotografiere ich mit dem Handy am Teleskop?';
 const wackelt=p=>p.k.klein&&!p.k.folgt&&p.f*36/p.k.b>=135;
