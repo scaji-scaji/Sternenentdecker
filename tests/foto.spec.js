@@ -36,7 +36,7 @@ const neu = async (page, art, felder = {}, wahl = []) => {
 
 test('Kamera und Objektive eintragen, sie bleiben gespeichert', async ({ app, page }) => {
   await app.oeffne(); await seite(app, page);
-  await neu(page, 'foto', { mp: '16' }, ['app']);
+  await neu(page, 'kamera', { mp: '16' }, ['app']);
   await expect(page.locator('#geraetMeldung')).toContainText('Trage jetzt noch ein Objektiv ein');
   await expect(page.locator('#geraete')).toContainText('Noch kein Objektiv eingetragen');
   await neu(page, 'objektive', { f: '40', n: '4', bis: '30' });
@@ -58,15 +58,15 @@ test('Kamera und Objektive eintragen, sie bleiben gespeichert', async ({ app, pa
 test('Vorlagen füllen das Formular, alles bleibt änderbar', async ({ app, page }) => {
   await app.oeffne({ daten: mit({ foto: [], objektive: [] }) }); await seite(app, page);
   // Seestar aus der Vorlage, danach die längste Belichtung geändert
-  await neu(page, 'foto', { max: '20' }, ['s30pro']);
+  await neu(page, 'smart', { max: '20' }, ['s30pro']);
   await expect(page.locator('#geraete')).toContainText('Seestar S30 Pro');
   // Ein Gerät, das die App nicht kennt, mit eigenem Sensor. Falsche Werte fallen auf.
-  await neu(page, 'foto', { name: 'Eigenes', f: '400', n: '5', b: '1', h: '6,3', mp: '8,3' }, ['anderes']);
+  await neu(page, 'smart', { name: 'Eigenes', f: '400', n: '5', b: '1', h: '6,3', mp: '8,3' }, ['anderes']);
   await expect(page.locator('#gFehler')).toContainText('Breite des Sensors');
   await page.locator('#g_b').fill('11,2'); await page.locator('#gSpeichern').click();
   await expect(page.locator('#geraete')).toContainText('400 mm, f/5, Sensor 11,2 × 6,3 mm, 1,6° × 0,9° Himmel, folgt den Sternen');
   // Kamera am eigenen Teleskop: Brennweite und Blende kommen von dort
-  await page.locator('#geraetNeu').click(); await page.locator('#gInhalt [data-art=foto]').click(); await page.locator('#gInhalt [data-w=teleskop]').click(); await page.locator('#g_mp').fill('16');
+  await page.locator('#geraetNeu').click(); await page.locator('#gInhalt [data-art=kamera]').click(); await page.locator('#gInhalt [data-w="t:t1"]').click(); await page.locator('#g_mp').fill('16');
   await expect(page.locator('#gVorschau')).toContainText('0,8° × 0,6° Himmel');
   await page.locator('#gSpeichern').click();
   await expect(page.locator('#geraete')).toContainText('Kamera am Dobson');
@@ -76,7 +76,7 @@ test('Vorlagen füllen das Formular, alles bleibt änderbar', async ({ app, page
   expect(await page.evaluate(() => geraet.foto.length)).toBe(3);
   await seite(app, page);
   // Wieder öffnen zeigt die Werte, Entfernen klappt
-  await page.locator('#geraete [data-k=foto]').nth(1).click();
+  await page.locator('#geraete .geraet', { hasText: 'Eigenes' }).getByRole('button').click();
   await expect(page.locator('#g_b')).toHaveValue('11,2'); await expect(page.locator('#gInhalt [data-n=vorlage]')).toHaveCount(0);
   await page.locator('#gWeg').click(); await page.locator('#gWeg').click();
   await expect(page.locator('#geraete')).not.toContainText('Eigenes');
@@ -301,11 +301,25 @@ test('Handy am Okular: Okular, Größe und Ziele', async ({ app, page }) => {
 
 test('Handy am Okular eintragen, nur zwei Werte nötig', async ({ app, page }) => {
   await app.oeffne({ daten: mit({ foto: [], objektive: [] }) }); await seite(app, page);
-  await neu(page, 'foto', { kb: '5' }, ['handy']);
+  await neu(page, 'handy', { kb: '5' });
   await expect(page.locator('#gFehler')).toContainText('Brennweite');
   await page.locator('#g_kb').fill('24'); await page.locator('#gSpeichern').click();
   await expect(page.locator('#geraete')).toContainText('an deinem 8-Zoll-Dobson, 24 mm, 12 Megapixel');
   await page.reload();
   await expect(page.locator('#liste .fotozeile').first()).toContainText('Handy am Okular, 25-mm-Plössl');
   expect((await app.gespeichert('ausruestung')).foto).toMatchObject([{ art: 'handy', kb: 24, mp: 12 }]);
+});
+
+test('Auswahl beim Hinzufügen: zwei Gruppen ohne Oberbegriff dazwischen, Überschriften passen', async ({ app, page }) => {
+  await app.oeffne({ daten: mit({ foto: [KAMERA, SMART, HANDY.foto[0]] }) }); await seite(app, page);
+  // Kamera, Handy und Smart-Teleskop haben je eine eigene Überschrift
+  expect((await page.locator('#geraete h2').allInnerTexts()).slice(-4)).toEqual(['Kamera', 'Objektive', 'Handy am Okular', 'Smart-Teleskop']);
+  await page.locator('#geraetNeu').click();
+  await expect(page.locator('#gInhalt [aria-label="Zum Fotografieren"] button')).toHaveText(['Kamera', 'Objektiv', 'Handy am Okular', 'Smart-Teleskop']);
+  for (const [art, felder] of [['kamera', 'Optik'], ['objektive', 'Lichtstärke'], ['handy', 'Hauptkamera'], ['smart', 'Modell']]) {
+    await page.locator(`#gInhalt [data-art=${art}]`).click();
+    await expect(page.locator('#gInhalt [data-art][aria-pressed=true]')).toHaveAttribute('data-art', art); await expect(page.locator('#gInhalt')).toContainText(felder);
+  }
+  await page.locator('#gZu').click();
+  await page.locator('#geraete [data-k=foto]').nth(2).click(); await expect(page.locator('#gTitel')).toHaveText('Smart-Teleskop ändern');
 });

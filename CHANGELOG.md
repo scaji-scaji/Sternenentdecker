@@ -1,5 +1,12 @@
 # Änderungen am Sternenentdecker
 
+## Version 2.2.1
+31. Dezember 2026, Klarere Begriffe bei der Ausrüstung
+
+- Geändert: Beim Hinzufügen von Ausrüstung stehen Kamera, Objektiv, Handy am Okular und Smart-Teleskop jetzt einzeln unter „Zum Fotografieren“, alles andere unter „Zum Beobachten“. Den Punkt „Fotoausrüstung“ gibt es nicht mehr.
+- Geändert: Für eine Kamera am Teleskop wählst du bei der Kamera unter „Optik“ dein Teleskop. Bei Smart-Teleskopen wählst du das Modell.
+- Was du schon eingetragen hast, bleibt erhalten.
+
 ## Version 2.2
 31. Dezember 2026, Mit dem Handy am Teleskop fotografieren
 
