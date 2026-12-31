@@ -2,7 +2,9 @@
 
 Aufruf: python werkzeug/bahndaten.py ZIELORDNER [--probe]
 ISS: Bahnvorhersage der NASA für 15 Tage, https://www.nasa.gov/spot-the-station (gemeinfrei).
-Kometen: Small-Body Database und Horizons des JPL der NASA, https://ssd-api.jpl.nasa.gov.
+Kometen: Bahnen aus Horizons vom JPL der NASA, https://ssd.jpl.nasa.gov/horizons. Welche Kometen gerade hell sind und wie sich
+ihre Helligkeit entwickelt, kommt aus Beobachtungen in der Comet Observation Database (COBS), https://cobs.si, CC BY-NC-SA 4.0.
+Die Helligkeiten des JPL taugen dafür nicht: Sie führten am 1.1.2027 zwei unsichtbare Kometen und übersahen den hellen Encke.
 Fällt eine Quelle aus, bleibt die bisherige Datei liegen und die Aufgabe endet mit einem Fehler.
 --probe schreibt zusätzlich die Dateien und Vergleichsorte von Horizons ins Protokoll. Damit entstehen die Werte für tests/bahnen.spec.js.
 """
@@ -16,7 +18,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ISS = "https://nasa-public-data.s3.amazonaws.com/iss-coords/current/ISS_OEM/ISS.OEM_J2K_EPH.txt"
-SBDB = "https://ssd-api.jpl.nasa.gov/sbdb_query.api"
+COBS = "https://cobs.si/api/"
 HORIZONS = "https://ssd.jpl.nasa.gov/api/horizons.api"
 SCHRITT = 480  # Sekunden zwischen zwei Stützstellen der ISS. Mit acht Stützstellen weicht die Website davon höchstens rund 0,2 km ab.
 MAG = 12.0  # so hell muss ein Komet in den nächsten Wochen laut Vorhersage werden
@@ -121,43 +123,68 @@ def horizons(name, **mehr):
     return [[x.strip() for x in z.split(",")] for z in text["result"].split("$$SOE")[1].split("$$EOE")[0].strip().splitlines()]
 
 
+zahl = lambda x: float(x) if x not in (None, "") else None
+
+
+def helle_kometen(jetzt):
+    """Kometen, die laut COBS beobachtet werden und jetzt oder in den nächsten Wochen hell genug sind."""
+    liste, seite = [], 1
+    while True:
+        d = json.loads(hole(COBS + "comet_list.api?" + urllib.parse.urlencode({"is-observed": "true", "is-active": "true", "page": seite})))
+        liste += d["objects"]
+        if seite >= int(d["info"]["pages"]):
+            break
+        seite += 1
+    if len(liste) < 5:
+        raise ValueError("Die Kometenliste von COBS ist unvollständig")
+
+    def bald(k, feld, tag):
+        if not k.get(tag):
+            return None
+        t = datetime.fromisoformat(k[tag]).replace(tzinfo=timezone.utc)
+        return zahl(k.get(feld)) if jetzt <= t <= jetzt + timedelta(days=TAGE) else None
+
+    auswahl = []
+    for k in liste:
+        werte = [zahl(k.get("current_mag")), bald(k, "perihelion_mag", "perihelion_date"), bald(k, "peak_mag", "peak_mag_date")]
+        werte = [w for w in werte if w is not None]
+        # Bruchstücke haben keine verlässlichen eigenen Werte
+        if werte and min(werte) <= MAG and not k.get("component"):
+            auswahl.append((min(werte), k))
+    return sorted(auswahl, key=lambda x: x[0])[:HOECHSTENS]
+
+
 def kometen(jetzt, probe):
-    felder = ["full_name", "pdes", "e", "q", "i", "om", "w", "tp", "M1", "K1"]
-    roh = json.loads(hole(SBDB + "?" + urllib.parse.urlencode({"fields": ",".join(felder), "sb-kind": "c"})))
-    if len(roh.get("data", [])) < 1000:
-        raise ValueError("Die Kometenliste des JPL ist unvollständig")
-    tag, auswahl = julianisch(jetzt), []
-    for zeile in roh["data"]:
-        k = dict(zip(roh["fields"], zeile))
-        if any(k[f] is None for f in felder):
-            continue
-        bahn = [float(k[f]) for f in ("e", "q", "i", "om", "w", "tp")]
-        # Vor langer Zeit einmal beobachtete Kometen ohne Wiederkehr sind weit weg und fallen über die Helligkeit heraus
-        try:
-            hell = min(helligkeit(bahn, float(k["M1"]), float(k["K1"]), tag + d) for d in range(0, TAGE + 1, 5))
-        except (ValueError, OverflowError, ZeroDivisionError):
-            continue
-        if hell <= MAG:
-            auswahl.append((hell, k))
-    auswahl.sort(key=lambda x: x[0])
     liste, vergleich = [], []
-    tage = [(jetzt + timedelta(days=d)).strftime("%Y-%m-%d") for d in (10, 11)]
-    for hell, k in auswahl[:HOECHSTENS]:
+    tage = [(jetzt + timedelta(days=d)).strftime("%Y-%m-%d") for d in (10, 11, 35)]
+    for hell, k in helle_kometen(jetzt):
+        # „2P“ oder „C/2026 X2“, für das JPL ohne den Buchstaben davor
+        kennung = k["name"].split("/")[-1] if k["name"][1:2] == "/" else k["name"].split("/")[0]
+        time.sleep(1)
+        werte = json.loads(hole(COBS + "comet.api?" + urllib.parse.urlencode({"id": k["id"], "phys-par": "true"})))
+        if probe:
+            print("COBS", json.dumps(k), json.dumps(werte))
+        ph = werte.get("phys_par") or werte.get("phys-par") or werte["object"].get("phys_par") or {}
+        h0, n = zahl(ph.get("H0")), zahl(ph.get("n"))
+        if h0 is None or n is None:
+            print("Ausgelassen, keine Helligkeitsentwicklung:", k["fullname"])
+            continue
         try:
-            z = horizons(k["pdes"], EPHEM_TYPE="ELEMENTS", CENTER="500@10", REF_PLANE="ECLIPTIC", OUT_UNITS="AU-D", TP_TYPE="ABSOLUTE", START_TIME=tage[0], STOP_TIME=tage[1], STEP_SIZE="1d")[0]
-        except ValueError as f:  # zum Beispiel ein zerbrochener Komet ohne eigene Bahn
+            z = horizons(kennung, EPHEM_TYPE="ELEMENTS", CENTER="500@10", REF_PLANE="ECLIPTIC", OUT_UNITS="AU-D", TP_TYPE="ABSOLUTE", START_TIME=tage[0], STOP_TIME=tage[1], STEP_SIZE="1d")[0]
+        except ValueError as f:
             print("Ausgelassen:", f)
             continue
         # Spalten: JDTDB, Datum, EC, QR, IN, OM, W, Tp, N, MA, TA, A, AD, PR
         e, q, i, om, w, tp = (float(x) for x in z[2:8])
-        liste.append({"id": k["pdes"], "name": " ".join(k["full_name"].split()), "e": e, "q": q, "i": i, "om": om, "w": w, "tp": tp, "m": float(k["M1"]), "k": float(k["K1"])})
-        print(f"{liste[-1]['name']}: bis {hell:.1f} mag")
+        # Helligkeit = m + 5 log(Abstand zur Erde) + k log(Abstand zur Sonne)
+        liste.append({"id": kennung, "name": " ".join(k["fullname"].split()), "e": e, "q": q, "i": i, "om": om, "w": w, "tp": tp, "m": h0, "k": round(2.5 * n, 2)})
+        print(f"{liste[-1]['name']}: laut COBS bis {hell:.1f} mag, jetzt {k.get('current_mag')}, gerechnet {helligkeit((e, q, i, om, w, tp), h0, 2.5 * n, julianisch(jetzt)):.1f}")
         if probe:
-            z = horizons(k["pdes"], EPHEM_TYPE="OBSERVER", CENTER="500@399", QUANTITIES="1,9,20", ANG_FORMAT="DEG", EXTRA_PREC="YES", START_TIME=tage[0], STOP_TIME=(jetzt + timedelta(days=35)).strftime("%Y-%m-%d"), STEP_SIZE="8d")
-            vergleich.append([k["pdes"], *z])
+            z = horizons(kennung, EPHEM_TYPE="OBSERVER", CENTER="500@399", QUANTITIES="1,20", ANG_FORMAT="DEG", EXTRA_PREC="YES", START_TIME=tage[0], STOP_TIME=tage[2], STEP_SIZE="8d")
+            vergleich.append([kennung, *([x for x in y if x] for y in z)])
     if probe:
         print("VERGLEICH", json.dumps(vergleich))
-    return {"kometen": liste}
+    return {"quelle": "Bahnen: NASA/JPL Horizons. Helligkeiten: COBS Comet Observation Database, CC BY-NC-SA 4.0, Auswahl und Umrechnung: Sternenentdecker", "kometen": liste}
 
 
 def main():
