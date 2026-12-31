@@ -5,10 +5,13 @@ const {esc}=App;
 // Alle Einstellungen [Brennweite, Blende]: bei einem Zoom das kurze und das lange Ende
 const linsen=()=>geraet.objektive.flatMap(o=>o.bis?[[o.f,o.n],[o.bis,o.nbis??o.n]]:[[o.f,o.n]]);
 // Aus dem Eintrag die Größen zum Rechnen. null: Objektiv oder Teleskop fehlt noch.
-function bau(x){const T=x.optik.startsWith('t:')&&geraet.teleskope.find(q=>'t:'+q.id===x.optik),alle=x.optik==='objektive'?linsen():x.optik==='fest'?[[x.f,x.n]]:T?[[T.f,T.f/T.d]]:[];if(!alle.length)return null;
+function bau(x){if(x.art==='handy'){const T=teleskop(),alle=wege(T),gut=alle.filter(w=>w.v<=Math.min(2*T.d,300)),l=gut.length?gut:alle;
+  // Kleinbild-Brennweiten beziehen sich auf die Diagonale von 43,3 mm, Handybilder haben das Format 4:3
+  return l.length?{id:x.id,name:name(x),b:34.6,h:26,mp:x.mp,alle:l.map(w=>[w.v*x.kb,0]),handy:x.kb,T,okulare:l}:null}
+ const T=x.optik.startsWith('t:')&&geraet.teleskope.find(q=>'t:'+q.id===x.optik),alle=x.optik==='objektive'?linsen():x.optik==='fest'?[[x.f,x.n]]:T?[[T.f,T.f/T.d]]:[];if(!alle.length)return null;
  const[b,h]=x.sensor==='eigen'?[Math.max(x.b,x.h),Math.min(x.b,x.h)]:SENSOR[x.sensor].slice(1);
  return{id:x.id,name:name(x),b,h,mp:x.mp,alle,linsen:x.optik==='objektive',auto:x.art==='smart',folgt:x.art==='smart'||x.halt==='nach',max:x.max,nebel:x.nebel==='ja',klein:x.halt==='klein'&&x.optik==='objektive',app:x.ausloesen==='app'}}
-const name=x=>{const T=geraet.teleskope.find(q=>'t:'+q.id===x.optik);return x.name||(x.art==='smart'?'Smart-Teleskop':T?'Kamera am '+(T.name||TELESKOPTYP[T.typ]):'Kamera')};
+const name=x=>{const T=geraet.teleskope.find(q=>'t:'+q.id===x.optik);return x.name||(x.art==='smart'?'Smart-Teleskop':x.art==='handy'?'Handy am Okular':T?'Kamera am '+(T.name||TELESKOPTYP[T.typ]):'Kamera')};
 const alleGeraete=()=>geraet.foto.map(bau).filter(Boolean),an=()=>alleGeraete().length>0;
 const breite=k=>k.b,hoehe=k=>k.h,pixel=k=>Math.sqrt(k.b*k.h/k.mp);// Pixelabstand in Mikrometern
 // NPF-Regel: So viele Sekunden bleiben Sterne Punkte. Gilt am Himmelsäquator, näher am Pol ginge etwas mehr.
@@ -72,10 +75,22 @@ function einPlan(k,o,t){const alle=k.alle,N=k.folgt,nein=satz=>({note:'nein',sat
  if(o.licht===2||o.mag>6)return nein('Zu blass für kurze Belichtungen. Dafür müsste die Kamera minutenlang den Sternen folgen.');
  return{note:o.licht===0?'gut':'geht',satz:erwarte(o),f,n,s:stufe(npf(k,f,n)),iso:3200,bilder:'100 oder mehr, später überlagern'}}
 
+// Handy am Okular: Die App sucht das passende Okular aus. Belichtet wird automatisch, ohne Nachführung bleiben nur helle Ziele.
+function handyPlan(k,o,t){const g=o.bild?0:Infobox.groesse(o,t)?.[0]||0,l=k.okulare,weit=l.reduce((a,w)=>w.feld>a.feld?w:a),nein=satz=>({note:'nein',satz}),px=w=>g*punkte(k,w.v*k.handy),mit=(w,note,satz,rest)=>({note,satz,f:w.v*k.handy,w,...rest}),rund=(x,s)=>Math.round(x/s)*s;
+ if(o.bild)return nein('Ein Sternbild ist dafür viel zu groß. Versuch es ohne Teleskop, mit dem Handy im Nachtmodus auf einem Stativ.');
+ // Für den Mond die höchste Vergrößerung, bei der er ganz hineinpasst
+ if(o.id==='Moon'){const ganz=l.filter(w=>!w.b&&w.feld>=g*1.1),w=ganz.length?ganz.reduce((a,b)=>b.v>a.v?b:a):weit;return mit(w,'gut',(ganz.length?'Der ganze Mond passt ins Bild':'Der Mond ist etwas größer als das Bild, nimm ihn in Teilen auf. Er wird')+(ganz.length?' und wird':'')+' rund '+rund(px(w),10)+' Bildpunkte groß. '+(A.Illumination('Moon',A.MakeTime(new Date(t))).phase_fraction>.97?'Bei Vollmond siehst du die dunklen Meere und helle Strahlen, aber kaum Krater.':'Die dunklen Meere und viele Krater sind zu erkennen.'))}
+ const w=naechster(l,k.T.d*.5),p=px(w);
+ if(o.koerper){const satz={Jupiter:'Er wird rund '+rund(p,5)+' Bildpunkte groß. Mit ruhiger Luft sind zwei Wolkenbänder zu ahnen.',Saturn:'Er bleibt klein, seine Ringe sind aber als Oval zu erkennen.',Venus:'Ihre Phase ist zu erkennen, wie bei einem winzigen Mond.',Mars:'Er wird eine kleine, orange Scheibe ohne viele Einzelheiten.'}[o.id];
+  return satz&&p>=20?mit(w,'geht',satz+' Nimm ein kurzes Video auf und überlagere später die schärfsten Bilder.',{video:true}):nein((o.id==='Venus'?'Sie':'Er')+' bleibt auf dem Handy ein Lichtpunkt. Schau '+(o.id==='Venus'?'sie':'ihn')+' lieber direkt durchs Okular an.')}
+ if(/stern$/.test(o.art))return p>=15&&o.mag<=4.5?mit(w,'geht','Beide Sterne stehen getrennt im Bild, rund '+rund(p,5)+' Bildpunkte auseinander.'):nein(DICHT);
+ if(/riese$/.test(o.art))return nein(EINZELN);
+ if(o.id==='M42')return mit(weit,'geht','Nur der helle Kern mit seinen Sternen kommt aufs Bild, die Nebelflügel bleiben blass.',{nacht:true});
+ return nein('Zu blass für das Handy. Mit dem Auge am Okular siehst du mehr davon.')}
 // Alle Geräte für ein Ziel, das lohnendste zuerst. Bei Gleichstand gewinnt, was das Ziel größer zeigt.
 const RANG={gut:0,geht:1,nein:2};
 function plaene(o,t){if(o===SONNE)return[];const g=o.bild?0:Infobox.groesse(o,t)?.[0]||0;
- return alleGeraete().map(k=>({...einPlan(k,o,t),k,name:k.name})).sort((a,b)=>RANG[a.note]-RANG[b.note]||(a.f&&b.f&&g?punkte(b.k,b.f)-punkte(a.k,a.f):0))}
+ return alleGeraete().map(k=>({...(k.handy?handyPlan:einPlan)(k,o,t),k,name:k.name})).sort((a,b)=>RANG[a.note]-RANG[b.note]||(a.f&&b.f&&g?punkte(b.k,b.f)-punkte(a.k,a.f):0))}
 const plan=(o,t)=>plaene(o,t)[0]||null;
 
 // ---- Klare Zeit ----
@@ -85,7 +100,7 @@ const zeit=(r,N)=>App.klarFuer(N,r?.lage||[]),stunden=m=>m<60?m+' Minuten':m<90?
 function fuer(r,N){const z=zeit(r,N);let best=null;for(const p of plaene(r.o,r.best.t)){if(p.note==='nein')continue;const teil=Math.min(1,z.min/(p.min?.[0]??20)),s=teil<.5?0:r.punkte*(p.note==='gut'?1:.5)*teil;if(!best||s>best.s)best={s,p,z}}return best}
 const besondere=(l,N)=>new Set(an()?l.map(r=>({id:r.o.id,s:fuer(r,N)?.s||0})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s).slice(0,3).map(x=>x.id):[]);
 const womit=p=>p.k.linsen&&alleGeraete().length===1?zahl(p.f)+' mm':p.name;
-function kurzText(r,N){const x=fuer(r,N);if(!x)return'';const{p,z}=x;return womit(p)+(p.min?', '+std(p.gesamt)+' nötig'+(z.bekannt?', '+(z.min?std(stunden(z.min)):'nichts')+' klar':''):p.video?', Video':p.s&&!p.k.auto?', '+kurz(p.s):'')}
+function kurzText(r,N){const x=fuer(r,N);if(!x)return'';const{p,z}=x;return womit(p)+(p.w?', '+p.w.name:'')+(p.min?', '+std(p.gesamt)+' nötig'+(z.bekannt?', '+(z.min?std(stunden(z.min)):'nichts')+' klar':''):p.video?', Video':p.s&&!p.k.auto?', '+kurz(p.s):'')}
 
 // Lage der langen Achse, von Norden über Osten gemessen (OpenNGC). Was hier fehlt, wird rund gezeichnet.
 const ACHSE={M31:35};
@@ -104,22 +119,24 @@ function ausschnitt(o,t,p){const k=p.k,m=matrix(t),v0=ort(o,t),P=blick(hor(m,v0)
  else for(const[v,mag]of sterne){if(mag>grenze)continue;const c=xy(v);if(c&&c[0]>-3&&c[1]>-3&&c[0]<b+3&&c[1]<h+3)g+=`<circle cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="${Math.max(.5,(grenze+1-mag)*.4).toFixed(2)}" fill="var(--ink)"/>`}
  if(o.id==='Jupiter')g+=`<g transform="translate(${M[0].toFixed(1)} ${M[1].toFixed(1)}) rotate(${nord.toFixed(1)})">${monde(t).map(([x,y])=>`<circle cx="${(-x*sk).toFixed(1)}" cy="${(-y*sk).toFixed(1)}" r=".8" fill="var(--ink)"/>`).join('')}<circle r="2" fill="var(--mond)"/></g>`;
  const feld=winkelfeld(k,p.f);if(q.hoch)feld.reverse();
- return`<figure class="foto"><svg viewBox="-1.5 -1.5 ${b+3} ${(h+3).toFixed(1)}" style="max-width:${b}px" role="img" aria-label="Bildausschnitt mit ${zahl(p.f)} mm Brennweite"><rect x="-.75" y="-.75" width="${b+1.5}" height="${(h+1.5).toFixed(1)}" rx="3" fill="#02080b" stroke="var(--leise)" stroke-width="1.5"/><svg width="${b}" height="${h.toFixed(1)}">${g}</svg></svg><figcaption>Bildausschnitt mit ${p.k.linsen?zahl(p.f)+' mm':'„'+esc(p.name)+'“'}: ${feld.map(w=>zahl(w,w<10?1:0)).join('° × ')}°${kreis?'. Gestrichelt: Größe des Haufens':''}</figcaption></figure>`}
+ const loch=p.w&&p.w.feld/2*bm,mitte=`cx="${b/2}" cy="${(h/2).toFixed(1)}" r="${loch?loch.toFixed(1):0}"`;if(loch)g=`<defs><clipPath id="fotoRund"><circle ${mitte}/></clipPath></defs><g clip-path="url(#fotoRund)"><circle ${mitte} fill="var(--himmel1)"/>${g}</g><circle ${mitte} fill="none" stroke="var(--leise)" opacity=".6"/>`;
+ return`<figure class="foto"><svg viewBox="-1.5 -1.5 ${b+3} ${(h+3).toFixed(1)}" style="max-width:${b}px" role="img" aria-label="Bildausschnitt mit ${loch?'dem Handy am Okular':zahl(p.f)+' mm Brennweite'}"><rect x="-.75" y="-.75" width="${b+1.5}" height="${(h+1.5).toFixed(1)}" rx="3" fill="#02080b" stroke="var(--leise)" stroke-width="1.5"/><svg width="${b}" height="${h.toFixed(1)}">${g}</svg></svg><figcaption>${loch?'Runder Blick durchs Okular: '+zahl(p.w.feld/60)+'°':`Bildausschnitt mit ${p.k.linsen?zahl(p.f)+' mm':'„'+esc(p.name)+'“'}: ${feld.map(w=>zahl(w,w<10?1:0)).join('° × ')}°`}${kreis?'. Gestrichelt: Größe des Haufens':''}</figcaption></figure>`}
 // Jupiters Monde: Abstand nach Osten und Norden in Radiant
 function monde(t){const j=A.GeoVector('Jupiter',A.MakeTime(new Date(t)),true),d=Math.hypot(j.x,j.y,j.z),J=[j.x/d,j.y/d,j.z/d],O=norm([-J[1],J[0],0]),N=[J[1]*O[2]-J[2]*O[1],J[2]*O[0]-J[0]*O[2],J[0]*O[1]-J[1]*O[0]],l=A.JupiterMoons(A.MakeTime(new Date(t-d*499005)));
  return[l.io,l.europa,l.ganymede,l.callisto].map(s=>[O,N].map(a=>(s.x*a[0]+s.y*a[1]+s.z*a[2])/d))}
 
-const WORT={gut:'lohnt sich',geht:'geht',nein:'lohnt kaum'},FRAGE='Wie stelle ich scharf und löse aus?';
+const WORT={gut:'lohnt sich',geht:'geht',nein:'lohnt kaum'},FRAGE='Wie stelle ich scharf und löse aus?',FRAGE_HANDY='Wie fotografiere ich mit dem Handy am Teleskop?';
 const wackelt=p=>p.k.klein&&!p.k.folgt&&p.f*36/p.k.b>=135;
 const WER=p=>p.f?', '+(p.k.linsen?zahl(p.f)+' mm':p.name):'';
 function werte(p,z){if(!p.f)return'';const k=p.k,l=[];
- if(p.video)l.push(['Aufnahme','Video, 1 bis 2 Minuten'],['Belichtung','so kurz, dass nichts überstrahlt']);
+ if(k.handy)l.push(['Okular',p.w.name],['Aufnahme',p.video?'Video, 1 bis 2 Minuten':p.nacht?'Nachtmodus, höchstens 1 Sekunde':'mehrere Bilder, das schärfste behalten'],...(p.nacht?[]:[['Helligkeit','herunterziehen, bis nichts überstrahlt']]));
+ else if(p.video)l.push(['Aufnahme','Video, 1 bis 2 Minuten'],['Belichtung','so kurz, dass nichts überstrahlt']);
  else if(k.auto&&!p.min)l.push(['Belichtung','stellt das Gerät selbst ein']);
  else{l.push([p.min?'Einzelbild':'Belichtung',dauer(p.s)]);if(!k.auto)l.push(['Blende','f/'+zahl(p.n)],['ISO',p.iso],['Bilder',p.bilder])}
  if(p.min)l.push(['Gesamtzeit',p.gesamt]);if(p.filter)l.push(['Filter',p.filter]);
  // Nur wo es auf Stunden ankommt, steht daneben, was die Nacht hergibt
  if(p.min)l.push(z.bekannt?['Klare Zeit',z.min?stunden(z.min)+(z.min>=p.min[0]?', das reicht':', das ist zu kurz'):'in dieser Nacht wohl keine']:['Zu sehen',z.min?stunden(z.min)+', Wolken noch offen':'in dieser Nacht nicht']);
- return`<dl>${l.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>${p.min&&z.min&&z.min<p.min[0]?'<p class="klein">Du kannst in einer anderen Nacht weiter belichten und später alles zusammen überlagern.</p>':''}${wackelt(p)?`<p class="klein">Dein kleines Stativ wackelt bei ${zahl(p.f)} mm leicht. Stell es auf festen Boden und löse ${k.app?'aus der Ferne':'mit dem Selbstauslöser'} aus.</p>`:''}${k.auto?'':`<button type="button" class="link" data-hilfe="fragen" data-frage="${FRAGE}">So stellst du scharf und löst aus</button>`}`}
+ return`<dl>${l.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>${p.min&&z.min&&z.min<p.min[0]?'<p class="klein">Du kannst in einer anderen Nacht weiter belichten und später alles zusammen überlagern.</p>':''}${wackelt(p)?`<p class="klein">Dein kleines Stativ wackelt bei ${zahl(p.f)} mm leicht. Stell es auf festen Boden und löse ${k.app?'aus der Ferne':'mit dem Selbstauslöser'} aus.</p>`:''}${k.auto?'':`<button type="button" class="link" data-hilfe="fragen" data-frage="${k.handy?FRAGE_HANDY:FRAGE}">${k.handy?'So gelingt es mit dem Handy':'So stellst du scharf und löst aus'}</button>`}`}
 const inhalt=(p,z)=>`${p.f?'<div id="fotoBild"></div>':''}<p>${esc(p.satz)}</p>${werte(p,z)}`,nachtZeit=(o,n)=>zeit(pruefe(o,nacht(n),'ganz'),nacht(n));
 // Die Zeile „Fotografieren“ in der Infobox, leer ohne Fotoausrüstung. Mit mehreren Geräten steht das lohnendste zuerst.
 function block(o,t,n){const l=plaene(o,t),p=l[0];if(!p)return'';

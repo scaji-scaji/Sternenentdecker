@@ -212,6 +212,7 @@ test('Kamera und Smart-Teleskop: das lohnendere zuerst, umschalten geht', async 
   await expect(page.locator('#fotoWahl [aria-pressed=true]')).toHaveText('Testkamera');
 });
 
+const HANDY = { foto: [{ id: 'h1', name: '', art: 'handy', optik: 'okular', sensor: 'voll', kb: 25, mp: 12, halt: 'stativ', nebel: 'nein', ausloesen: 'selbst' }], objektive: [], okulare: [20, 12.5, 6].map(mm => ({ id: 'o' + mm, bau: 'Plössl', mm, feld: 50 })) };
 const AM_TELESKOP = { foto: [{ ...KAMERA, optik: 't:t1', halt: 'stativ' }] };
 test('Kamera am Teleskop ohne Nachführung: Mond ja, Nebel nein', async ({ app, page }) => {
   await app.oeffne({ daten: mit(AM_TELESKOP) });
@@ -270,12 +271,41 @@ test('Kleine Kamera an den drei besten Fotozielen, in trüben Nächten keine', a
 });
 
 test('Jeder Satz passt zum Objekt, auch bei langer Belichtung', async ({ app, page }) => {
-  for (const g of [NACHF, NUR_SMART, AM_TELESKOP, { foto: [{ ...KAMERA, optik: 't:t1', halt: 'nach' }] }]) {
+  for (const g of [NACHF, NUR_SMART, AM_TELESKOP, { foto: [{ ...KAMERA, optik: 't:t1', halt: 'nach' }] }, HANDY]) {
     await app.oeffne({ daten: mit(g) });
     const falsch = await page.evaluate(() => ALLE.filter(o => o !== SONNE).filter(o => { const p = Foto.plan(o, Date.parse('2026-12-28T21:00Z')); return !p || !/^[A-ZÄÖÜ].{15,220}\.$/.test(p.satz) || p.note !== 'nein' && !(p.f > 0) || /undefined|NaN/.test(JSON.stringify(p)); }).map(o => o.id));
     expect(falsch).toEqual([]);
     // Nur wo Nebel zum Haufen gehört, braucht es Stunden
-    if (g === AM_TELESKOP) continue;
+    if (g === AM_TELESKOP || g === HANDY) continue;
     expect((await plan(page, 'M45')).gesamt).toBe('2 bis 4 Stunden'); expect((await plan(page, 'M35')).gesamt).toBe('30 bis 60 Minuten');
   }
+});
+
+test('Handy am Okular: Okular, Größe und Ziele', async ({ app, page }) => {
+  await app.oeffne({ daten: mit(HANDY) });
+  const okular = (id, t = '2026-12-28T21:00Z') => page.evaluate(([i, t]) => Foto.plan(ALLE.find(o => o.id === i), Date.parse(t)).w?.o.mm, [id, t]);
+  // 60-fach mit 25 mm Kleinbild sind 1500 mm: 43,27 mm Diagonale im Format 4:3 mit 12 Megapixeln ergeben 1,19 Bogensekunden je Bildpunkt
+  const mond = await plan(page, 'Moon', '2026-12-24T01:30Z'); expect(mond).toMatchObject({ note: 'gut', f: 1500 }); expect(mond.satz).toMatch(/^Der ganze Mond passt ins Bild und wird rund 1[67]\d0 Bildpunkte/);
+  expect(await okular('Moon')).toBe(20); expect(await okular('Jupiter')).toBe(12.5);
+  expect((await plan(page, 'Jupiter')).satz).toMatch(/rund (55|60|65) Bildpunkte/);
+  expect((await plan(page, 'Albireo')).note).toBe('geht'); expect((await plan(page, 'M42')).note).toBe('geht');
+  for (const id of ['Ori', 'M31', 'M13', 'Uranus', 'Mercury', 'M57', 'Porrima']) expect((await plan(page, id)).note, id).toBe('nein');
+  await app.infobox('Moon');
+  await page.locator('#infoFoto summary').click();
+  await expect(page.locator('#infoFoto figcaption')).toHaveText('Runder Blick durchs Okular: 0,8°');
+  await expect(page.locator('#infoFoto #fotoRund')).toHaveCount(1);
+  expect((await page.locator('#infoFoto').innerHTML()).replace(/data:[^"]+/g, '')).not.toMatch(/NaN|undefined|null|Infinity|f\//);
+  await page.locator('#infoFoto .link').click();
+  await expect(page.locator('#hInhalt details[open] summary')).toHaveText('Wie fotografiere ich mit dem Handy am Teleskop?');
+});
+
+test('Handy am Okular eintragen, nur zwei Werte nötig', async ({ app, page }) => {
+  await app.oeffne({ daten: mit({ foto: [], objektive: [] }) }); await seite(app, page);
+  await neu(page, 'foto', { kb: '5' }, ['handy']);
+  await expect(page.locator('#gFehler')).toContainText('Brennweite');
+  await page.locator('#g_kb').fill('24'); await page.locator('#gSpeichern').click();
+  await expect(page.locator('#geraete')).toContainText('an deinem 8-Zoll-Dobson, 24 mm, 12 Megapixel');
+  await page.reload();
+  await expect(page.locator('#liste .fotozeile').first()).toContainText('Handy am Okular, 25-mm-Plössl');
+  expect((await app.gespeichert('ausruestung')).foto).toMatchObject([{ art: 'handy', kb: 24, mp: 12 }]);
 });
