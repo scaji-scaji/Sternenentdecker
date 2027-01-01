@@ -34,7 +34,7 @@ npx playwright test
 ```
 
 - `fehler.spec.js`: ein Test für jeden Fehler, der einmal in der App steckte. Wer einen Fehler behebt, ergänzt hier zuerst einen Test, der ihn zeigt.
-- `app.spec.js`: alle Bereiche der App, `sonne.spec.js`: Tagansicht und Sonne, `rechnen.spec.js`: Zeiten und Positionen gegen unabhängig berechnete Werte
+- `app.spec.js`: alle Bereiche der App, `sonne.spec.js`: Tagansicht und Sonne, `teleskope.spec.js`: mehrere Teleskope, `rechnen.spec.js`: Zeiten und Positionen gegen unabhängig berechnete Werte
 - `bahnen.spec.js`: ISS und Kometen gegen unabhängig berechnete Werte, Kalenderdatei
 - `katalog.spec.js`: jedes Objekt gegen OpenNGC und den Sternkatalog, auch neue. Bewusste Abweichungen stehen dort oben mit Grund.
 

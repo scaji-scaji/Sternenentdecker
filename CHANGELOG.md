@@ -1,5 +1,13 @@
 # Änderungen am Sternenentdecker
 
+## Version 2.4
+1. Januar 2027, Mehrere Teleskope
+
+- Neu: Hast du mehrere Teleskope eingetragen, wählst du bei jedem Ziel unter „Das siehst du“, mit welchem du beobachtest. Skizze, Okular und Aufsuchkarte richten sich danach, auch bei allen anderen Zielen.
+- Neu: Bei Sucher und Sonnenfilter gibst du an, zu welchem Teleskop sie gehören. Eine Anleitung für die Sonne gibt es nur noch für das Teleskop, auf das der Filter passt. Ist das offen, fragt die App nach.
+- Behoben: „Okulare vergleichen“ wählt nach einem Wechsel des Teleskops wieder das passende Okular vor.
+- Behoben: Teleskope ohne eigenen Namen heißen überall gleich, zum Beispiel „4,5-Zoll-Newton“.
+
 ## Version 2.3
 1. Januar 2027, Raumstation, Kometen und mehr Ziele
 

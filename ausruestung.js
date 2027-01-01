@@ -24,22 +24,30 @@ const SUCHERART={gerade:['Gerader Einblick','kopf',true],aufrecht:['Winkelsucher
 const zahl=(x,n=1)=>String(+(+x).toFixed(n)).replace('.',',');
 let geraet=structuredClone(AUSRUESTUNG_START),OKULAR={},WEGE=[];
 const teleskop=()=>geraet.teleskope.find(t=>t.id===geraet.aktiv)||geraet.teleskope[0]||AUSRUESTUNG_START.teleskope[0];
-const zoll=()=>zahl(Math.round(teleskop().d/25.4*2)/2),teleskopName=()=>zoll()+'-Zoll-'+TELESKOPTYP[teleskop().typ];
+const zoll=(t=teleskop())=>zahl(Math.round(t.d/25.4*2)/2),teleskopName=(t=teleskop())=>zoll(t)+'-Zoll-'+TELESKOPTYP[t.typ],mehrere=()=>geraet.teleskope.length>1;
+// Zum Unterscheiden mehrerer Teleskope: der eigene Name, sonst Größe und Bauart, bei Verwechslung mit Brennweite
+const telName=t=>t.name||teleskopName(t)+(geraet.teleskope.some(x=>x!==t&&x.id!==t.id&&!x.name&&teleskopName(x)===teleskopName(t))?', '+zahl(t.f)+' mm':'');
+const anTeleskop=()=>mehrere()&&teleskop().name?'an „'+teleskop().name+'“':'an deinem '+teleskopName();
+// Sucher und Sonnenfilter können zu einem bestimmten Teleskop gehören (tel = dessen Kennung)
+const gehoertZu=x=>geraet.teleskope.find(t=>t.id===x.tel);
 const okularName=(o,mm=o.mm)=>o.bau==='Zoom'?'Zoomokular bei '+zahl(mm)+' mm':zahl(mm)+'-mm-'+BAUART[o.bau][0];
 // Beim Zoom schrumpft das Eigengesichtsfeld gleichmäßig zur längsten Brennweite hin
 const okularFeld=(o,mm)=>o.feldBis&&o.bis>o.mm?o.feld+(o.feldBis-o.feld)*(mm-o.mm)/(o.bis-o.mm):o.feld;
 // Alle Kombinationen aus Okular und Barlow: v = Vergrößerung, feld in Bogenminuten
 function wege(t=teleskop(),g=geraet){return g.okulare.flatMap(o=>(o.bau==='Zoom'&&o.bis?[o.bis,(o.bis+o.mm)/2,o.mm]:[o.mm]).flatMap(mm=>[null,...g.barlows].map(b=>{const v=t.f/mm*(b?b.faktor:1);return{o,b,v,feld:okularFeld(o,mm)/v*60,name:okularName(o,mm)+(b?' mit '+zahl(b.faktor)+'×-Barlow':'')}})))}
 const naechster=(l,ziel)=>l.reduce((a,w)=>{const k=Math.abs(Math.log(w.v/ziel))+(w.b?.12:0);return!a||k<a.k?{w,k}:a},null)?.w;
+// Sucher am benutzten Teleskop, danach die ohne feste Zuordnung
+const sucherDa=()=>[...geraet.sucher.filter(x=>gehoertZu(x)?.id===teleskop().id),...geraet.sucher.filter(x=>!gehoertZu(x))];
 // Der Sucher für die Aufsuchkarte: der erste mit Vergrößerung, sonst der erste überhaupt. Mit Gesichtsfeld in Grad. grenze = schwächste Sterne, die sich als Zwischenstation eignen
-function sucher(){const s=geraet.sucher.find(x=>SUCHERART[x.art][2])||geraet.sucher[0]||{art:'gerade',v:8,d:50};return SUCHERART[s.art][2]?{...s,feld:s.feld||Math.min(9,44/s.v),grenze:s.d<40?5.6:6}:{...s,feld:9,grenze:4.4}}
-const peiler=()=>geraet.sucher.find(x=>!SUCHERART[x.art][2]);// zum Anpeilen mit bloßem Auge
+function sucher(){const da=sucherDa(),s=da.find(x=>SUCHERART[x.art][2])||da[0]||{art:'gerade',v:8,d:50};return SUCHERART[s.art][2]?{...s,feld:s.feld||Math.min(9,44/s.v),grenze:s.d<40?5.6:6}:{...s,feld:9,grenze:4.4}}
+const peiler=()=>sucherDa().find(x=>!SUCHERART[x.art][2]);// zum Anpeilen mit bloßem Auge
 const sucherName=s=>SUCHERART[s.art][2]?'Sucher '+zahl(s.v)+'×'+zahl(s.d):SUCHERART[s.art][0];
 const mal=w=>Math.round(w.v)+'×';
 // Drei Stufen für die Objektliste: größter Überblick, mittel, hoch. Gerechnet nach Öffnung, Obergrenze wegen der Luft.
-function berechneOkulare(){const t=teleskop(),alle=wege();WEGE=alle.filter(w=>w.v<=Math.min(2*t.d,300));if(!WEGE.length)WEGE=alle;const ohne=!WEGE.length;if(ohne)WEGE=wege(t,AUSRUESTUNG_START);
- const einfach=WEGE.filter(w=>!w.b),hell=einfach.filter(w=>t.d/w.v<=7.5),klein=(hell.length?hell:einfach.length?einfach:WEGE).reduce((a,w)=>w.feld>a.feld?w:a),mittel=naechster(WEGE,t.d*.47),hoch=naechster(WEGE,Math.min(t.d*.985,220)),satz=w=>Object.assign([Math.round(w.v),w.feld,w.name],{w});
- OKULAR={klein:satz(klein),mittel:satz(mittel),hoch:satz(hoch),ohne}}
+function okulareFuer(t){const alle=wege(t);let W=alle.filter(w=>w.v<=Math.min(2*t.d,300));if(!W.length)W=alle;const ohne=!W.length;if(ohne)W=wege(t,AUSRUESTUNG_START);
+ const einfach=W.filter(w=>!w.b),hell=einfach.filter(w=>t.d/w.v<=7.5),klein=(hell.length?hell:einfach.length?einfach:W).reduce((a,w)=>w.feld>a.feld?w:a),mittel=naechster(W,t.d*.47),hoch=naechster(W,Math.min(t.d*.985,220)),satz=w=>Object.assign([Math.round(w.v),w.feld,w.name],{w});
+ return{wege:W,klein:satz(klein),mittel:satz(mittel),hoch:satz(hoch),ohne}}
+function berechneOkulare(){OKULAR=okulareFuer(teleskop());WEGE=OKULAR.wege}
 // Empfohlene Vergrößerungen für die Texte, nur nach der Öffnung und auf Zehner gerundet (8 Zoll: 40, 100, 200). Welches eigene Okular passt, sagt werkzeug().
 const EMPFOHLEN={klein:d=>Math.max(20,d*.2),mittel:d=>Math.min(150,d*.5),hoch:d=>Math.min(200,d)};
 // Platzhalter in den Texten: {klein} {mittel} {hoch} als Zahl, zum Beispiel „bei etwa {hoch}-facher Vergrößerung“, und {zoeller}
@@ -47,11 +55,13 @@ const satz=t=>String(t).replace(/\{(klein|mittel|hoch)\}/g,(_,k)=>Math.round(EMP
 const spiegelt=(t=teleskop())=>['dobson','newton'].includes(t.typ);// Bild steht auf dem Kopf; sonst mit Zenitspiegel seitenverkehrt
 
 const hatFilter=a=>geraet.filter.some(f=>f.art===a),hatFarbe=f=>geraet.filter.some(x=>x.art==='farbe'&&x.farbe===f);
-// Womit sich die Sonne beobachten lässt: das benutzte Teleskop mit Sonnenfilter und jedes Sonnenteleskop
-const sonnenGeraete=()=>[...(hatFilter('sonne')?[{id:'filter',name:teleskopName()+' mit Filter',art:'weiss',t:teleskop()}]:[]),...geraet.sonnenteleskope.map(t=>({id:t.id,name:t.name||'Sonnenteleskop '+zahl(t.d)+' mm',art:t.art,t,eigen:true}))];
-const sonnenGeraet=()=>{const l=sonnenGeraete();return l.find(x=>x.id===geraet.aktivSonne)||l.at(-1)||null};
+// Ein Sonnenfilter zählt nur an dem Teleskop, auf das er passt. Ist das bei mehreren Teleskopen offen oder das Teleskop entfernt, fragt die App nach.
+const filterTeleskop=f=>f.tel?gehoertZu(f):mehrere()?undefined:teleskop(),filterOffen=()=>geraet.filter.find(f=>f.art==='sonne'&&!filterTeleskop(f));
+// Womit sich die Sonne beobachten lässt: jedes Teleskop mit passendem Sonnenfilter und jedes Sonnenteleskop
+const sonnenGeraete=()=>[...geraet.teleskope.filter(t=>geraet.filter.some(f=>f.art==='sonne'&&filterTeleskop(f)?.id===t.id)).map(t=>({id:'f:'+t.id,name:(mehrere()?telName(t):teleskopName(t))+' mit Filter',art:'weiss',t})),...geraet.sonnenteleskope.map(t=>({id:t.id,name:t.name||'Sonnenteleskop '+zahl(t.d)+' mm',art:t.art,t,eigen:true}))];
+const sonnenGeraet=()=>{const l=sonnenGeraete();return l.find(x=>x.id===geraet.aktivSonne)||(/^f(:|ilter$)/.test(geraet.aktivSonne)||!geraet.sonnenteleskope.length)&&l.find(x=>x.t===teleskop())||l.at(-1)||null};
 // Okulare für die ganze Sonne (K) und für Einzelheiten (M). g = Durchmesser der Sonne in Bogenminuten
-function sonnenOkulare(G,g){if(!G.eigen)return{K:OKULAR.klein.w,M:OKULAR.mittel.w,ohne:OKULAR.ohne};
+function sonnenOkulare(G,g){if(!G.eigen){const O=okulareFuer(G.t);return{K:O.klein.w,M:O.mittel.w,ohne:O.ohne}}
  let l=wege(G.t).filter(w=>w.v<=2*G.t.d),ohne=!geraet.okulare.length;if(ohne)l=wege(G.t,AUSRUESTUNG_START);if(!l.length)l=wege(G.t);
  const ganz=l.filter(w=>w.feld>g*1.05),K=ganz.length?naechster(ganz,G.t.d*.6):l.reduce((a,w)=>w.feld>a.feld?w:a);return{K,M:naechster(l,Math.max(K.v,G.t.d*1.2)),ohne}}
 // Je Planet: Farben in der Reihenfolge ihres Nutzens
@@ -85,7 +95,7 @@ function oeffnungsHinweis(o){const d=teleskop().d,h=HINTER[o.id];if(o.koerper||o
  return d<175?'Der Text ist für 8 Zoll geschrieben. Mit deinen '+zoll()+' Zoll wirkt das Objekt blasser.':d>235?'Der Text ist für 8 Zoll geschrieben. Mit deinen '+zoll()+' Zoll siehst du mehr Helligkeit und Einzelheiten.':''}
 // Gespeicherte Daten prüfen, bevor sie benutzt werden
 function lesAusruestung(x){if(!x||typeof x!=='object')return null;const n=(v,a,b)=>Number.isFinite(v)&&v>=a&&v<=b,l=(k,f)=>(Array.isArray(x[k])?x[k]:[]).filter(q=>q&&typeof q.id==='string'&&f(q)).slice(0,40).map(q=>({...q})),t=v=>typeof v==='string'&&v.length<=60;
- const g={beispiel:['alles','teleskop','okulare'].includes(x.beispiel)?x.beispiel:null,aktiv:String(x.aktiv||''),teleskope:l('teleskope',q=>t(q.name)&&TELESKOPTYP[q.typ]&&n(q.d,30,1000)&&n(q.f,100,10000)),okulare:l('okulare',q=>BAUART[q.bau]&&n(q.mm,1,80)&&n(q.feld,20,120)&&(q.bis==null||n(q.bis,1,80))&&(q.feldBis==null||n(q.feldBis,20,120))),barlows:l('barlows',q=>n(q.faktor,.3,6)),filter:l('filter',q=>FILTERART[q.art]&&(q.farbe==null||FARBEN[q.farbe])),fern:l('fern',q=>n(q.v,2,40)&&n(q.d,15,150)),sucher:l('sucher',q=>SUCHERART[q.art]&&(!SUCHERART[q.art][2]||n(q.v,2,20)&&n(q.d,15,100)&&(q.feld==null||n(q.feld,1,15)))),sonst:l('sonst',q=>t(q.name)),sonnenteleskope:l('sonnenteleskope',q=>t(q.name)&&SONNENTELESKOP[q.art]&&n(q.d,30,300)&&n(q.f,100,3000)),aktivSonne:String(x.aktivSonne||''),
+ const g={beispiel:['alles','teleskop','okulare'].includes(x.beispiel)?x.beispiel:null,aktiv:String(x.aktiv||''),teleskope:l('teleskope',q=>t(q.name)&&TELESKOPTYP[q.typ]&&n(q.d,30,1000)&&n(q.f,100,10000)),okulare:l('okulare',q=>BAUART[q.bau]&&n(q.mm,1,80)&&n(q.feld,20,120)&&(q.bis==null||n(q.bis,1,80))&&(q.feldBis==null||n(q.feldBis,20,120))),barlows:l('barlows',q=>n(q.faktor,.3,6)),filter:l('filter',q=>FILTERART[q.art]&&(q.farbe==null||FARBEN[q.farbe])&&(q.tel==null||typeof q.tel==='string')),fern:l('fern',q=>n(q.v,2,40)&&n(q.d,15,150)),sucher:l('sucher',q=>SUCHERART[q.art]&&(q.tel==null||typeof q.tel==='string')&&(!SUCHERART[q.art][2]||n(q.v,2,20)&&n(q.d,15,100)&&(q.feld==null||n(q.feld,1,15)))),sonst:l('sonst',q=>t(q.name)),sonnenteleskope:l('sonnenteleskope',q=>t(q.name)&&SONNENTELESKOP[q.art]&&n(q.d,30,300)&&n(q.f,100,3000)),aktivSonne:String(x.aktivSonne||''),
   foto:l('foto',q=>t(q.name)&&['kamera','smart','handy'].includes(q.art)&&typeof q.optik==='string'&&(q.art==='handy'?q.optik==='okular'&&n(q.kb,10,200):q.optik==='fest'?n(q.f,4,10000)&&n(q.n,.7,40):q.art==='kamera'&&(q.optik==='objektive'||q.optik.startsWith('t:')))&&(q.sensor==='eigen'?n(q.b,2,60)&&n(q.h,2,60):!!SENSOR[q.sensor])&&n(q.mp,.3,200)&&['stativ','klein','nach'].includes(q.halt)&&(q.max==null||n(q.max,1,3600))&&['ja','nein'].includes(q.nebel)&&['app','selbst'].includes(q.ausloesen)),
   objektive:l('objektive',q=>t(q.name)&&n(q.f,4,1200)&&n(q.n,.7,32)&&(q.bis==null||n(q.bis,q.f,1200))&&(q.nbis==null||n(q.nbis,.7,32)))};
  return g.teleskope.length?g:null}
