@@ -12,6 +12,10 @@
 
 Die Wolkenvorhersage stammt vom Deutschen Wetterdienst und wird über [Open-Meteo](https://open-meteo.com/) abgerufen ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de), auf einzelne Werte gekürzt), bei einem Ausfall über [Bright Sky](https://brightsky.dev/). Die Bilder der Wolkenkarte entstehen aus den [offenen Daten](https://opendata.dwd.de/) des Deutschen Wetterdienstes ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de), umgerechnet und verkleinert). Open-Meteo ist nur für nicht-kommerzielle Nutzung kostenlos, also ohne Werbung und Abos.
 
+Die Bahn der ISS stammt aus den öffentlichen Bahndaten der NASA, die Bahnen der Kometen von [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) (beide gemeinfrei). Welche Kometen hell sind und wie hell, kommt von der [Comet Observation Database (COBS)](https://cobs.si/) des Observatoriums Črni Vrh, [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.de). `kometen.json` im Zweig `bahndaten` ist daraus ausgewählt und umgerechnet und steht deshalb unter derselben Lizenz. Sie erlaubt keine kommerzielle Nutzung.
+
+Positionen, Helligkeiten und Größen der Nebel, Haufen und Galaxien sind mit [OpenNGC](https://github.com/mattiaverga/OpenNGC) von Mattia Verga abgeglichen ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.de)).
+
 Das aktuelle Sonnenbild lädt die Tagansicht direkt von [NASA/SDO](https://sdo.gsfc.nasa.gov/data/rules.php) und den Wissenschaftsteams von AIA, EVE und HMI (frei für nicht-kommerzielle Nutzung, mit Quellenangabe). Die Liste der Sonnenflecken kommt vom [Space Weather Prediction Center der NOAA](https://www.swpc.noaa.gov/). Beides ist nicht Teil des Repos.
 
 ## d3-celestial

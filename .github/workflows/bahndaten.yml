@@ -1,0 +1,72 @@
+name: Bahndaten
+# Holt zweimal am Tag die Bahn der ISS und die Bahnen heller Kometen bei der NASA und legt sie in den Zweig „bahndaten“.
+# Die Website liest sie dort. Der Zweig enthält immer nur den neuesten Stand.
+# Bei einem Pull Request, der daran etwas ändert, läuft alles nur zur Probe, ohne zu veröffentlichen.
+on:
+  schedule:
+    - cron: '47 3,15 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [werkzeug/bahndaten.py, .github/workflows/bahndaten.yml]
+  pull_request:
+    paths: [werkzeug/bahndaten.py, .github/workflows/bahndaten.yml]
+permissions:
+  contents: read
+concurrency: bahndaten-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+jobs:
+  probe:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python werkzeug/bahndaten.py ../bahnen --probe
+  bahnen:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      # Fällt eine der Quellen aus, gilt für sie der bisherige Stand weiter
+      - name: Bisherigen Stand holen
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          mkdir ../bahnen
+          if git fetch --depth=1 "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git" bahndaten; then git archive FETCH_HEAD | tar -x -C ../bahnen; fi
+      - id: holen
+        continue-on-error: true
+        run: python werkzeug/bahndaten.py ../bahnen
+      - name: Veröffentlichen
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd ../bahnen
+          test -n "$(ls -A)"
+          git init -q -b bahndaten
+          git add -A
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -q -m 'Bahndaten'
+          git push -q --force "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git" bahndaten
+      # GitHub schaltet Zeitpläne nach 60 Tagen ohne Änderungen ab. Das Einschalten setzt die Frist zurück.
+      - name: Zeitplan wach halten
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/bahndaten.yml/enable"
+      - name: Fehler einer Quelle melden
+        if: steps.holen.outcome == 'failure'
+        run: exit 1

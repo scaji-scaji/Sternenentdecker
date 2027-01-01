@@ -29,7 +29,7 @@ const matrix=ms=>A.Rotation_EQJ_HOR(A.MakeTime(new Date(ms)),ORT).rot;
 // Vektor -> [Azimut, Höhe] ohne Refraktion
 function hor(m,v){const x=m[0][0]*v[0]+m[1][0]*v[1]+m[2][0]*v[2],y=m[0][1]*v[0]+m[1][1]*v[1]+m[2][1]*v[2],z=m[0][2]*v[0]+m[1][2]*v[1]+m[2][2]*v[2];
  return[(Math.atan2(-y,x)/RAD+360)%360,Math.asin(Math.max(-1,Math.min(1,z)))/RAD]}
-function koerper(b,ms){const e=A.Equator(b,A.MakeTime(new Date(ms)),ORT,false,true).vec;return norm([e.x,e.y,e.z])}
+function koerper(b,ms){if(b.startsWith('komet:'))return kometOrt(b,ms).v;const e=A.Equator(b,A.MakeTime(new Date(ms)),ORT,false,true).vec;return norm([e.x,e.y,e.z])}
 // Brennweite in Bildpunkten für ein Kamerabild der Größe b x h: Hauptkamera bei 1×, rund 25 mm auf Kleinbild
 const brennweite=(b,h)=>25/43.27*Math.hypot(b,h);
 // Oberkante der Hindernisse. Wurde die Dachkante mit dem Handy abgefahren, gilt diese Kontur: alle 1,5° eine Höhe, ab Norden nach Osten.
@@ -83,7 +83,7 @@ OBJEKTE.forEach(o=>o.v3=vek(o.ra,o.dec));
 const PLAN_OBJ=Object.entries(PLANETEN).map(([k,p])=>({id:k,art:k==='Moon'?'Erdmond':'Planet',kat:'planeten',licht:0,koerper:k,...p}));
 const ALLE=[...PLAN_OBJ,...BILD_OBJ,...OBJEKTE];
 // Die Sonne steht bewusst nicht in ALLE, sonst käme sie in Nachtlisten, Planung und bei „Am Teleskop“ vor. Was zu ihr gehört, steht in sonne.js.
-const SONNE={id:'Sun',name:'Sonne',art:'Unser Stern',kat:'sonne',koerper:'Sun'},objekt=id=>id==='Sun'?SONNE:ALLE.find(o=>o.id===id);
+const SONNE={id:'Sun',name:'Sonne',art:'Unser Stern',kat:'sonne',koerper:'Sun'},objekt=id=>id==='Sun'?SONNE:ALLE.find(o=>o.id===id)||alterKomet(id);
 const SONNE_MAX={Moon:-1,Venus:-3,Jupiter:-4,Mercury:-5,Mars:-6,Saturn:-6,Uranus:-12,Neptune:-14};
 
 // Raster einer Nacht: alle 10 Minuten von Sonnenuntergang bis Sonnenaufgang
@@ -110,14 +110,16 @@ const ersterSonnentag=()=>{const S=sonnentag(0);return Date.now()>(S.zeiten.at(-
 const ende=(N,fenster)=>fenster==='abend'?Math.min(N.bis,N.mt+13*STD):N.bis;
 // Wann ist ein Objekt an diesem Ort zu sehen, und wann am besten? fenster: 'abend', 'ganz' oder eine Funktion, die zu einer Nacht [Beginn, Ende] liefert
 function pruefe(o,N,fenster){
- const grenze=o.koerper?SONNE_MAX[o.koerper]:o.bild?-9:[-10,-13,-15][o.licht],f=typeof fenster==='function'?fenster(N):[0,ende(N,fenster)],spannen=Array.isArray(f[0])?f:[f],sicht=[],kurve=[],lage=[];let best=null,wert=-1;
+ // Ein Komet ändert seine Helligkeit von Woche zu Woche
+ if(o.komet&&!(o=kometBei(o,N.mt+9*STD)))return null;
+ const planet=istPlanet(o),grenze=planet?SONNE_MAX[o.koerper]:o.komet?-12:o.bild?-9:[-10,-13,-15][o.licht],f=typeof fenster==='function'?fenster(N):[0,ende(N,fenster)],spannen=Array.isArray(f[0])?f:[f],sicht=[],kurve=[],lage=[];let best=null,wert=-1;
  // Planeten bewegen sich in einer Nacht kaum: zwischen Anfang und Ende interpolieren
  let a,b;if(o.koerper&&o.koerper!=='Moon'){a=koerper(o.koerper,N.von);b=koerper(o.koerper,N.bis)}
  N.s.forEach((x,i)=>{const f=i/(N.s.length-1),v=o.v3||(a?norm(a.map((q,k)=>q*(1-f)+b[k]*f)):x.mv),h=hor(x.m,v);
   const ok=x.sonne<grenze&&h[1]>horizont(h[0])+(o.bild?6:1);sicht.push(ok);if(ok)lage.push({t:x.t,az:h[0],alt:h[1]});
   if(!ok||!spannen.some(q=>x.t>=q[0]&&x.t<=q[1]))return;
-  const abst=winkel(v,x.mv),mond=o.koerper?0:Math.max(0,Math.sin(x.mond[1]*RAD))**.5*N.hell**1.5*(abst<20?1.2:1);
-  const w=Math.min(1,.45+h[1]/90)*(1-Math.min(.95,mond*[.12,.5,.85][o.licht]))*(beiLampe(...h)?[.92,.75,.55][o.licht]:1)*(o.koerper?1:HIMMEL[platz.himmel]?.[o.licht]??1);
+  const abst=winkel(v,x.mv),mond=planet?0:Math.max(0,Math.sin(x.mond[1]*RAD))**.5*N.hell**1.5*(abst<20?1.2:1);
+  const w=Math.min(1,.45+h[1]/90)*(1-Math.min(.95,mond*[.12,.5,.85][o.licht]))*(beiLampe(...h)?[.92,.75,.55][o.licht]:1)*(planet?1:HIMMEL[platz.himmel]?.[o.licht]??1);
   kurve.push({t:x.t,w,az:h[0],alt:h[1],mond});if(w>wert){wert=w;best={t:x.t,az:h[0],alt:h[1],v,mond,abst,lampe:beiLampe(...h)}}});
  if(!best)return null;
  const zeiten=[];sicht.forEach((ok,i)=>{if(ok&&!sicht[i-1])zeiten.push([N.s[i].t,N.s[i].t]);if(ok)zeiten.at(-1)[1]=N.s[i].t});

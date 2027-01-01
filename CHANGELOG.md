@@ -1,5 +1,13 @@
 # Änderungen am Sternenentdecker
 
+## Version 2.3
+1. Januar 2027, Raumstation, Kometen und mehr Ziele
+
+- Neu: Unter „Termine“ steht, wann die Raumstation ISS hell über deinen Ort zieht. Die App berücksichtigt deine eingerichteten Dächer und zeigt die Bahn auf der Himmelskarte.
+- Neu: Helle Kometen erscheinen bei den Zielen, mit Aufsuchkarte und einem eigenen Abschnitt unter „Termine“. Wie hell ein Komet wird, lässt sich nur grob vorhersagen.
+- Neu: Mit „In den Kalender“ übernimmst du Termine in den Kalender deines Handys.
+- Neu: 72 weitere Nebel, Sternhaufen und Galaxien, zum Beispiel Saturnnebel, Nadelgalaxie und Cirrusnebel. Jedes Ziel hat eigene Texte und eine Aufsuchkarte.
+
 ## Version 2.2.3
 31. Dezember 2026, Jupitermonde richtig angezeigt
 

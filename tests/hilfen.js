@@ -11,6 +11,7 @@ const ORT = {
 };
 const MIT_ORT = { orte: { [ORT.id]: ORT }, ort: ORT.id };
 const STUNDE = 3600e3;
+const BAHNEN = { iss: require('./daten/iss.json'), kometen: require('./daten/kometen.json') };
 
 // Vorhersage mit festem Wert, damit die Texte vorhersehbar sind. Statt einer Zahl geht auch eine Funktion der Stunde.
 const WETTER = { gesamt: 30, tief: 10, mittel: 10, hoch: 25, temp: 8, tau: 2, boe: 10 };
@@ -52,6 +53,9 @@ const test = basis.extend({
       if (host === 'sdo.gsfc.nasa.gov') return welt.dienste === 'da' ? route.fulfill({ body: graubild(64, 64, 200), contentType: 'image/png' }) : route.fulfill({ status: 503, body: '' });
       if (host === 'services.swpc.noaa.gov') return welt.dienste === 'da' ? route.fulfill({ json: welt.flecken ?? flecken(welt.jetzt), headers: { 'access-control-allow-origin': '*' } }) : route.fulfill({ status: 503, body: '' });
       if (host === 'raw.githubusercontent.com') {
+        // Bahnen der ISS und der Kometen vom 31.12.2026, siehe werkzeug/bahndaten.py. bahnen: false stellt einen Ausfall nach.
+        const bahn = pathname.match(/\/bahndaten\/(iss|kometen)\.json$/)?.[1];
+        if (bahn) return welt.bahnen === false ? route.fulfill({ status: 404, body: '' }) : route.fulfill({ json: welt.bahnen?.[bahn] ?? BAHNEN[bahn], headers: { 'access-control-allow-origin': '*' } });
         if (!welt.wolkenbilder) return route.fulfill({ status: 404, body: '' });
         if (pathname.endsWith('stand.json')) {
           const start = Math.floor(welt.jetzt / STUNDE) * STUNDE, stunden = Array.from({ length: 48 }, (_, i) => new Date(start + (i - 3) * STUNDE).toISOString().slice(0, 13).replace(/\D/g, ''));
@@ -85,4 +89,4 @@ const test = basis.extend({
   },
 });
 
-module.exports = { test, expect, ORT, MIT_ORT, WETTER, VOR, graubild };
+module.exports = { BAHNEN, test, expect, ORT, MIT_ORT, WETTER, VOR, graubild };

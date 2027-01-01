@@ -337,9 +337,10 @@ test.describe('Wolken', () => {
     await app.oeffne({ wetter: { ...WETTER, gesamt: 95, hoch: 5, mittel: 50, tief: 95 } });
     await expect(page.locator('#lichtTitel')).toHaveText('Mehr zu dieser Nacht');
     const zeilen = page.locator('#verlauf p');
-    await expect(zeilen).toHaveCount(2);
+    await expect(zeilen).toHaveCount(3);
     await expect(zeilen.nth(0)).toHaveText(/^SonneUntergang 16:\d\d, Aufgang 08:\d\d$/);
     await expect(zeilen.nth(1)).toHaveText(/^Mond\S.*(Auf|Unter)gang \d\d:\d\d/);
+    await expect(zeilen.nth(2)).toHaveText('ISSÜberflug ab 05:55');
     await expect(page.locator('#tau')).toBeHidden();
     const schichten = page.locator('#schichten'), bild = page.locator('#schichtBild');
     await expect(bild).toBeHidden();
@@ -369,7 +370,7 @@ test.describe('Wolken', () => {
   });
   test('Ohne Vorhersage gibt es weder Wolken nach Höhe noch die Wolkenkarte', async ({ app, page }) => {
     await app.oeffne({ dienste: 'weg' });
-    await expect(page.locator('#verlauf p')).toHaveCount(2);
+    await expect(page.locator('#verlauf p')).toHaveCount(3);
     for (const id of ['#schichten', '#wolkenAuf', '#tau']) await expect(page.locator(id)).toBeHidden();
   });
   for (const [name, fein, quelle] of [['mit den feinen Bildern', true, 'Deutscher Wetterdienst'], ['mit dem Ersatz von Open-Meteo', false, 'Vereinfachte Karte']])
@@ -444,6 +445,7 @@ test.describe('Kurze und ausführliche Infos', () => {
       const kaputt = new RegExp(quelle), schlecht = [], schon = new Map();
       for (const id of Object.keys(MEHR)) if (!ALLE.some(o => o.id === id)) schlecht.push(id + ': Text ohne Objekt');
       for (const o of ALLE) {
+        if (o.komet) continue; // Texte entstehen aus den Bahndaten, siehe bahnen.spec.js
         Infobox.oeffne(o.id);
         const p = [...document.querySelectorAll('#infoInhalt .mehrtext')].map(x => x.textContent);
         if (p.length !== 2) schlecht.push(o.id + ': ' + p.length + ' Zusatztexte');
