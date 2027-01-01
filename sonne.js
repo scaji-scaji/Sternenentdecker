@@ -24,6 +24,8 @@ const WARNUNG=`<p class="warnung"><b>Nur mit Sonnenfilter</b>${NIE} Mondfilter, 
 const SCHRITTE_EIGEN='<ol class="schritte"><li>Prüfe vor jedem Blick, ob das Teleskop unbeschädigt ist und alle Filter an ihrem Platz sitzen.</li><li>Lass den Blockfilter immer eingebaut. Oft sitzt er im Zenitspiegel, tausche den also nicht gegen einen anderen.</li><li>Such die Sonne mit einem Sonnensucher oder über den Schatten, nie mit einem normalen Sucher.</li><li>Lass das Teleskop nicht unbeaufsichtigt, vor allem nicht mit Kindern in der Nähe.</li></ol>';
 const schritte=G=>G.eigen?SCHRITTE_EIGEN:SCHRITTE;
 // Auswahl, wenn es mehr als ein Gerät für die Sonne gibt
+// Bei mehreren Teleskopen muss klar sein, auf welches der Filter passt. Vorher gibt es dafür keine Anleitung.
+const zuordnung=h=>filterOffen()?`<${h}>Auf welches Teleskop passt dein Sonnenfilter?</${h}><p>Er muss die ganze Öffnung abdecken und fest sitzen. Nur für dieses Teleskop bekommst du dann eine Anleitung.</p><div class="womit" role="group" aria-label="Auf welches Teleskop passt dein Sonnenfilter?">${geraet.teleskope.map(t=>`<button type="button" data-filterzu="${esc(t.id)}">${esc(telName(t))}</button>`).join('')}</div>`:'';
 const womit=G=>{const l=sonnenGeraete();return l.length>1?`<div class="womit" role="group" aria-label="Womit beobachtest du?">${l.map(x=>`<button type="button" data-womit="${esc(x.id)}" aria-pressed="${x.id===G.id}">${esc(x.name)}</button>`).join('')}</div>`:''};
 const SONNENBILD='<svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="6" fill="#ffc21a" stroke="#c98a00"/><path d="M13 2v3M13 21v3M2 13h3M21 13h3M5.2 5.2l2.1 2.1M18.7 18.7l2.1 2.1M20.8 5.2l-2.1 2.1M7.3 18.7l-2.1 2.1" stroke="#c98a00" stroke-width="2" stroke-linecap="round"/></svg>';
 const tage=()=>{const n=ersterSonnentag();return Array.from({length:App.TAGE},(_,d)=>{const S=sonnentag(n+d);return{d,S,w:wolken(S)}})};
@@ -39,7 +41,7 @@ function heute(){const l=tage(),{S,w}=l[App.tagNr()],b=bester(l),f=finster(S),wa
  <div class="band">${f?`<p class="warnung"><b>${esc(f.titel)}</b>${esc(f.text)}</p>`:''}
  <div class="spur"><span>Frei</span><div class="bahn">${S.zeiten.map(q=>stueck(q[0],q[1],'background:#ffc21a')).join('')}</div></div>${wo?`<div class="spur"><span>Wolken</span><div class="bahn">${wo}</div></div>`:''}<div class="spur"><span>Uhrzeit</span><div class="achse">${st}</div></div>${wo?'<p class="wolkenlegende" aria-hidden="true">klar<i></i>bewölkt</p>':''}
  <div class="fakten">${S.sa?`<span>Sonnenaufgang <b>${uhr(S.sa)}</b></span>`:''}${S.su?`<span>Sonnenuntergang <b>${uhr(S.su)}</b></span>`:''}</div></div>`;
- $('tagUnten').innerHTML=`${WARNUNG}${G?`<h2>Vor jedem Blick</h2>${womit(G)}${schritte(G)}`:'<button type="button" class="akzent" data-filterneu>Sonnenfilter eintragen</button><button type="button" class="akzent" data-teleskopneu>Sonnenteleskop eintragen</button>'}<button type="button" class="haupt" data-info="Sun">${G?'Okular, Ausrichten und Infos':'Infos zur Sonne'}</button>`;lade();
+ $('tagUnten').innerHTML=`${WARNUNG}${zuordnung('h2')}${G?`<h2>Vor jedem Blick</h2>${womit(G)}${schritte(G)}`:filterOffen()?'':'<button type="button" class="akzent" data-filterneu>Sonnenfilter eintragen</button><button type="button" class="akzent" data-teleskopneu>Sonnenteleskop eintragen</button>'}<button type="button" class="haupt" data-info="Sun">${G?'Okular, Ausrichten und Infos':'Infos zur Sonne'}</button>`;lade();
  $('tagWahl').scrollLeft=roll}
 function planen(){const l=tage(),b=bester(l);
  $('tagPlanen').innerHTML=`<h1>Planen</h1><h2>Wann die Sonne frei steht</h2>${b?`<p>Am besten passt es wohl ${name(b.S)}.</p>`:''}<div class="kasten">${l.slice(0,8).map(x=>`<button type="button" class="tagzeile${x===b?' beste':''}" data-d="${x.d}" data-hin><span><b>${gross(name(x.S).replace(/^am /,''))}</b><small>${x.S.zeiten.length?zeiten(x.S):'Immer hinter Hindernissen'}${x.w?.klarer?', klarer '+x.w.klarer.replace(' bis ','–').replace(' Uhr',''):''}</small></span><span class="r">${finster(x.S)?'<b>Finsternis</b>':x.w?`<b>${Math.round(x.w.m)} %</b><small>Wolken</small>`:'<small>Wolken noch offen</small>'}</span></button>`).join('')}</div>
@@ -54,7 +56,7 @@ function zeige(){const S=sonnentag(0),t=Date.now();
  ({heute,planen,termine})[App.aktuell()]?.()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b&&istTag()){App.setzeTag(+b.dataset.d);if(b.dataset.hin!=null)App.ansicht('heute','oben')}
  if(e.target.closest('[data-filterneu]'))Geraete.oeffne('filter',{art:'sonne'});if(e.target.closest('[data-teleskopneu]'))Geraete.oeffne('sonnenteleskope');
- const w=e.target.closest('[data-womit]')?.dataset.womit;if(w){const r=document.querySelector('#infobox .rolle'),y=r?.scrollTop;Geraete.nutzeSonne(w);if($('infobox').open){fuelle(App.nachtNr());if(r)r.scrollTop=y}}});
+ const zu=e.target.closest('[data-filterzu]')?.dataset.filterzu,w=e.target.closest('[data-womit]')?.dataset.womit;if(w||zu){const r=document.querySelector('#infobox .rolle'),y=r?.scrollTop;zu?Geraete.filterZu(zu):Geraete.nutzeSonne(w);if($('infobox').open){fuelle(App.nachtNr());if(r)r.scrollTop=y}}});
 
 
 // ---- Aktuelles Sonnenbild ----
@@ -98,15 +100,15 @@ function fuelle(n){const S=tag(n),t=S.best?.t??S.hoch.t,G=sonnenGeraet(),da=!!G,
  $('infoInhalt').innerHTML=`<h2 id="infoName">Sonne</h2>${WARNUNG}
  ${Kompass.block(SONNE,wann==='heute'?0:Math.max(1,S.n),S.best&&{best:S.best,zeiten:S.zeiten})}${Tagebuch.block('Sun',S.n,false)}
  ${f?`<h3>${esc(f.titel)} ${esc(wann)}</h3><p>${esc(f.text)}</p>`:''}
- ${da?`<h3>Vor jedem Blick</h3>${womit(G)}${schritte(G)}
+ ${zuordnung('h3')}${da?`<h3>Vor jedem Blick</h3>${womit(G)}${schritte(G)}
  <h3>So findest du die Sonne</h3><p>Peile nicht am Rohr entlang. Dreh es, bis sein Schatten am Boden so klein wie möglich ist. Dann steht die Sonne bei kleiner Vergrößerung im Bild oder knapp daneben.</p>`
- :`<h3>Du hast noch keinen Sonnenfilter und kein Sonnenteleskop eingetragen</h3><p>Du brauchst einen Filter, der vorne die ganze Öffnung deines Teleskops abdeckt. Es gibt ihn fertig gefasst oder als Folie zum Selbstbauen. Ein Sonnenteleskop hat den Filter schon eingebaut. Sobald eines davon unter „Ausrüstung“ steht, findest du hier das passende Okular und eine Anleitung.</p><button type="button" class="haupt" id="sonneFilter">Sonnenfilter eintragen</button> <button type="button" class="haupt" data-teleskopneu>Sonnenteleskop eintragen</button>`}
+ :filterOffen()?'':`<h3>Du hast noch keinen Sonnenfilter und kein Sonnenteleskop eingetragen</h3><p>Du brauchst einen Filter, der vorne die ganze Öffnung deines Teleskops abdeckt. Es gibt ihn fertig gefasst oder als Folie zum Selbstbauen. Ein Sonnenteleskop hat den Filter schon eingebaut. Sobald eines davon unter „Ausrüstung“ steht, findest du hier das passende Okular und eine Anleitung.</p><button type="button" class="haupt" id="sonneFilter">Sonnenfilter eintragen</button> <button type="button" class="haupt" data-teleskopneu>Sonnenteleskop eintragen</button>`}
  <h3>${da?'Das siehst du: '+esc(G.name):'Das zeigt ein Teleskop mit Sonnenfilter'}</h3><div class="ansehen">${da&&art!=='kalzium'?skizze(t,K,art==='ha'):''}<div><p>${SEHEN[art]}</p>${lang&&MEHR_ART[art]?`<p class="mehrtext">${MEHR_ART[art]}</p>`:mehr(0)}</div></div>
  ${da?`<h3>Das nimmst du dazu</h3><dl><dt>Okular</dt><dd>${esc(oku)}</dd><dt>Filter</dt><dd>${G.eigen?'fest eingebaut, setz keinen weiteren ein':'Sonnenfilter vor der Öffnung, sonst keiner'}</dd></dl>${ohne?'<p class="hinweis">Du hast noch kein Okular eingetragen. Gerechnet ist mit 25 und 10 mm.</p>':''}<button type="button" class="weg" id="infoGeraete">Meine Ausrüstung ändern</button>`:''}
  <h3>Hintergrund</h3><p>Die Sonne ist ein Stern und rund 1,4 Millionen Kilometer breit, das sind etwa 109 Erden nebeneinander. Ihre Oberfläche ist rund 5.500 °C heiß. Sonnenflecken sind bis zu 2.000 Grad kühler und sehen nur deshalb dunkel aus.</p>${mehr(1)}
  <h3>Auf einen Blick</h3><dl>${fakten.map(x=>`<dt>${x[0]}</dt><dd>${esc(x[1])}</dd>`).join('')}</dl><button type="button" class="link begriffLink" data-hilfe="begriffe">Begriffe erklärt</button>`;
  $('infobox').querySelector('.fuss').hidden=true;Kompass.starte();
- if(da)$('infoGeraete').onclick=()=>Geraete.oeffne();else $('sonneFilter').onclick=()=>Geraete.oeffne('filter',{art:'sonne'})}
+ if(da)$('infoGeraete').onclick=()=>Geraete.oeffne();else if($('sonneFilter'))$('sonneFilter').onclick=()=>Geraete.oeffne('filter',{art:'sonne'})}
 
 window.Sonne={fuelle,zeige};
 App.beiAenderung.push(zeige);App.beiAnsicht.immer=zeige;zeige();setInterval(()=>{if(!document.hidden)zeige()},5*MIN);

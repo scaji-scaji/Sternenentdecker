@@ -663,3 +663,34 @@ test.describe('Jupitermonde (behoben in Version 2.2.3)', () => {
     await expect(page.locator('#infoFoto figure g circle[r=".8"]')).toHaveCount(2);
   });
 });
+
+test.describe('Mehrere Teleskope (behoben in Version 2.4)', () => {
+  const DOBSON = { id: 'a', name: '', typ: 'dobson', d: 200, f: 1200 }, REFRAKTOR = { id: 'b', name: 'Reise', typ: 'refraktor', d: 80, f: 400 }, NEWTON = { id: 'c', name: '', typ: 'newton', d: 114, f: 900 };
+  const mit = x => ({ ...MIT_ORT, ausruestung: { beispiel: null, aktiv: 'a', teleskope: [DOBSON, REFRAKTOR, NEWTON], okulare: [{ id: 'o1', bau: 'Plössl', mm: 25, feld: 50 }, { id: 'o2', bau: 'Plössl', mm: 10, feld: 50 }], barlows: [], filter: [], fern: [], sucher: [], sonst: [], ...x } });
+
+  test('Okulare vergleichen wählt nach dem Wechsel von Teleskop und Ziel das passende Okular vor', async ({ app, page }) => {
+    await app.oeffne({ daten: mit() }); await app.infobox('M31'); await page.locator('#infoFeld').click();
+    await page.locator('#fTel [data-tel=b]').click(); await page.locator('#fObjekt').selectOption('M45');
+    await expect(page.locator('#fWege [aria-pressed=true]')).toHaveText('25 mm · 16×');
+  });
+
+  test('Ein Teleskop ohne Namen heißt überall gleich', async ({ app, page }) => {
+    await app.oeffne({ daten: mit({ aktiv: 'c' }) }); await app.infobox('M31'); await page.locator('#infoFeld').click();
+    await expect(page.locator('#fTeleskop')).toHaveText('4,5-Zoll-Newton'); await expect(page.locator('#fTel [data-tel=c]')).toHaveText('4,5-Zoll-Newton');
+  });
+
+  test('Der Sonnenfilter gilt nicht für jedes Teleskop: Ohne Zuordnung keine Anleitung', async ({ app, page }) => {
+    await app.oeffne({ jetzt: '2027-06-21T10:00Z', daten: { ...mit({ filter: [{ id: 's', art: 'sonne', farbe: null }] }), modus: 'tag' } });
+    await expect(page.locator('#tagUnten')).toContainText('Auf welches Teleskop passt dein Sonnenfilter?'); await expect(page.locator('#tagUnten')).not.toContainText('Vor jedem Blick');
+    await page.locator('#tagUnten [data-filterzu=b]').click(); await expect(page.locator('#tagUnten')).toContainText('Vor jedem Blick');
+    // Das benutzte Teleskop ist weiter der Dobson, die Sonne gibt es nur am Refraktor
+    await app.infobox('Sun'); await expect(page.locator('#infoInhalt')).toContainText('Das siehst du: Reise mit Filter'); await expect(page.locator('#infoInhalt')).toContainText('25-mm-Plössl (16×)');
+  });
+
+  test('Die Aufsuchkarte nimmt den Sucher des benutzten Teleskops', async ({ app, page }) => {
+    await app.oeffne({ daten: mit({ aktiv: 'b', sucher: [{ id: 'x', art: 'gerade', v: 8, d: 50, tel: 'a' }, { id: 'y', art: 'aufrecht', v: 6, d: 30, tel: 'b' }] }) });
+    const text = page.locator('#sInhalt'); await page.evaluate(() => Suchen.oeffne('M31', 0)); await expect(text).toContainText('Gerechnet mit Sucher 6×30');
+    await page.locator('#suchkarte [data-zu]').click(); await page.evaluate(() => { Geraete.nutze('c'); Suchen.oeffne('M31', 0); });
+    await expect(text).toContainText('einem üblichen Sucher 8×50');
+  });
+});

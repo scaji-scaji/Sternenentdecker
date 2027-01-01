@@ -96,7 +96,7 @@ function schritte(){const{o,z,t,m,s,w}=k,l=[],lage=SUCHERART[s.art][1],optik=!!S
 
 // ---- Anzeige ----
 function rechne(){const o=k.o;k.z=ort(o,k.t);k.m=matrix(k.t);k.s=sucher();const frei=freiSichtbar(o,k.t);k.w=frei?[]:weg(k.z,k.t,k.s)||[];k.an=anker(k.w[0],k.m);k.l=schritte();k.nr=Math.min(k.nr,k.l.length-1)}
-function male(){const x=k.l[k.nr],ann=!geraet.sucher.length;$('sTitel').textContent=x.titel;$('sSchritt').textContent=k.o.name+', Schritt '+(k.nr+1)+' von '+k.l.length;
+function male(){const x=k.l[k.nr],ann=!sucherDa().length;$('sTitel').textContent=x.titel;$('sSchritt').textContent=k.o.name+', Schritt '+(k.nr+1)+' von '+k.l.length;
  const jetzt=Date.now(),N=nacht(k.n),hj=k.n===0&&jetzt>N.von&&jetzt<N.bis?hor(matrix(jetzt),ort(k.o,jetzt)):null,wahl=[k.best&&['best',(k.geplant?'Geplant':'Beste Zeit')+', '+uhr(k.best)+' Uhr'],hj&&hj[1]>5&&['jetzt','Jetzt, '+uhr(jetzt)+' Uhr']].filter(Boolean);
  $('sInhalt').innerHTML=`<div class="skarte">${x.bild}</div><p>${x.text}</p>${x.klein?`<p class="klein">${x.klein}</p>`:''}
  <h3>Uhrzeit</h3>${wahl.length>1?`<div class="wahl" role="group" aria-label="Uhrzeit">${wahl.map(([a,b])=>`<button type="button" data-zeit="${a}" aria-pressed="${k.modus===a}">${b}</button>`).join('')}</div>`:''}<p class="klein">Links, rechts, oben und unten gelten für ${uhr(k.t)} Uhr${k.n?' in der Nacht vom '+teile(N.mt,{day:'numeric',month:'long'}):''}. Der Himmel dreht sich, später sieht der Weg etwas anders aus.</p>
