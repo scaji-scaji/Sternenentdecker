@@ -85,35 +85,47 @@ function stopp(){frage++;kameraAus();fuer=messort=null;const lief=vorher;an=fals
 // ---- Kamerabild hinter dem Himmel: zeigt an jedem Ort, was gerade verdeckt ist ----
 const video=$('himmelKamera'),kKnopf=$('bKamera');let strom=null,kamNr=0,kamText='';
 // Ein Kamerabild ist beim Anzeigen schon etwas alt. Der Himmel wird deshalb für den Augenblick der Aufnahme gezeichnet, sonst schwimmt er beim Schwenken über dem Bild.
-// Nennt der Browser die Aufnahmezeit nicht, folgt die Karte wie ohne Kamera dem Handy.
-function videoTakt(nr){video.requestVideoFrameCallback?.((jetzt,{captureTime:t})=>{if(nr!==kamNr||!strom)return;videoTakt(nr);massTakt(t>0&&jetzt>=t&&jetzt-t<VERZUG_MAX?t:jetzt-80);if(!(t>0&&jetzt>=t&&jetzt-t<VERZUG_MAX)){aufnahme=null;videoBild=-1e9;return}aufnahme=t;videoBild=performance.now();verzug=verzug?verzug+.1*(jetzt-t-verzug):jetzt-t;zeichne(true)})}
+// Nennt der Browser die Aufnahmezeit nicht oder zu spät, gleicht der gemessene Zusatzverzug das aus, siehe messeVerzug.
+function videoTakt(nr){video.requestVideoFrameCallback?.((jetzt,{captureTime:t})=>{if(nr!==kamNr||!strom)return;videoTakt(nr);const da=t>0&&jetzt>=t&&jetzt-t<VERZUG_MAX/2;if(!da)t=jetzt;massTakt(t);if(!da&&!zusatz){aufnahme=null;videoBild=-1e9;return}aufnahme=t-zusatz;videoBild=performance.now();const alt=jetzt-aufnahme;verzug=verzug?verzug+.1*(alt-verzug):alt;zeichne(true)})}
 // ---- Maßstab des Kamerabildes messen ----
 // Wie stark eine Handykamera vergrößert, sagt der Browser nicht. Viele Handys schneiden das Livebild zu, dann wandert das Zimmer schneller als der Himmel.
 // Deshalb vergleicht die App beim Schwenken zwei Kamerabilder: Bei welchem Maßstab passt die gemessene Drehung zur Verschiebung im Bild?
-const LANG=160;let bezug=null,mass=[],zuletzt=0;
+const LANG=160,STUFEN=Array.from({length:13},(_,i)=>i*20);let bilder=[],mass=[],verz=[],zuletzt=0,versuche=0,zusatz=0;
 function graubild(){const w=video.videoWidth,h=video.videoHeight;if(!w||!h)return null;const k=LANG/Math.max(w,h),b=Math.round(w*k),H=Math.round(h*k),l=document.createElement('canvas');l.width=b;l.height=H;const x=l.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(video,0,0,b,H);const d=x.getImageData(0,0,b,H).data,g=new Float32Array(b*H);for(let i=0;i<g.length;i++)g[i]=.3*d[i*4]+.59*d[i*4+1]+.11*d[i*4+2];return{g,b,h:H}}
 // Ähnlichkeit beider Bilder (1 = gleich), wenn das neue bei der Brennweite f auf das alte zurückgedreht wird. M dreht Blickachsen des neuen in die des alten.
 function gleich(A,B,M,f){const{b,h}=A;let n=0,sa=0,sb=0,aa=0,bb=0,ab=0;for(let j=1;j<h;j+=2)for(let i=1;i<b;i+=2){const x=(i-b/2)/f,y=(h/2-j)/f,t=M[2][0]*x+M[2][1]*y+M[2][2];if(t<.3)continue;const u=(M[0][0]*x+M[0][1]*y+M[0][2])/t*f+b/2,v=h/2-(M[1][0]*x+M[1][1]*y+M[1][2])/t*f;if(u<0||v<0||u>=b-1||v>=h-1)continue;
   const p=u|0,q=v|0,r=u-p,s=v-q,o=q*b+p,a=(A.g[o]*(1-r)+A.g[o+1]*r)*(1-s)+(A.g[o+b]*(1-r)+A.g[o+b+1]*r)*s,c=B.g[j*b+i];n++;sa+=a;sb+=c;aa+=a*a;bb+=c*c;ab+=a*c}
  if(n<b*h/16)return-1;const va=aa/n-(sa/n)**2,vb=bb/n-(sb/n)**2;return va<16||vb<16?-1:(ab/n-sa*sb/n/n)/Math.sqrt(va*vb)}
 // Faktor zur angenommenen Brennweite oder null, wenn die Bilder nichts Eindeutiges hergeben (zu dunkel, zu gleichförmig, etwas hat sich bewegt)
-function messeMassstab(A,B,M){const f=brennweite(A.b,A.h),von=.7,S=.04,w=Array.from({length:24},(_,i)=>gleich(A,B,M,f*(von+i*S)));const i=w.indexOf(Math.max(...w));if(i<3||i>20||w[i]<.7||w[i]-Math.max(w[i-3],w[i+3])<.03)return null;
+function messeMassstab(A,B,M){const f=brennweite(A.b,A.h),von=.7,S=.04,w=Array.from({length:24},(_,i)=>gleich(A,B,M,f*(von+i*S)));const i=w.indexOf(Math.max(...w));if(i<3||i>20||w[i]<.5||w[i]-Math.max(w[i-3],w[i+3])<.03)return null;
  return von+S*(i+(w[i-1]-w[i+1])/(2*(w[i-1]-2*w[i]+w[i+1])))}
 const achsenbild=l=>{const re=norm(kreuz(l.c,l.ob));return[re,kreuz(re,l.c),l.c]};
-function massTakt(t){if(App.merken.lies('kameraHand')||!glatt||verlauf.length<3)return;const jetzt=performance.now(),l=lageBei(t),v=winkel(l.c,lageBei(t-100).c)*10;
- // Nur aus fast ruhiger Hand, sonst verfälschen Verwacklung und Zeitversatz die Messung
- if(v>10||jetzt-zuletzt<250)return;const d=bezug&&winkel(bezug.l.c,l.c);if(bezug&&bezug.kompass===kompass&&d<6&&jetzt-bezug.t<8000)return;zuletzt=jetzt;const g=graubild();if(!g)return;
- if(bezug&&bezug.kompass===kompass&&d>=6&&d<=16&&jetzt-bezug.t<8000&&g.b===bezug.g.b&&g.h===bezug.g.h){const a=achsenbild(bezug.l),n=achsenbild(l),p=messeMassstab(bezug.g,g,a.map(x=>n.map(y=>mal(x,y))));
-  if(p){mass=[...mass.slice(-8),p];const s=[...mass].sort((x,y)=>x-y),m=s[s.length>>1];if(s.length>=3&&s.filter(x=>Math.abs(x/m-1)<.06).length>=s.length*.6)App.passe(m)}}
- bezug={g,l,t:jetzt,kompass}}
+// Mitte der Messungen, sobald mindestens drei da sind und die meisten zusammenpassen
+const einig=(l,passt)=>{if(l.length<3)return null;const m=[...l].sort((x,y)=>x-y)[l.length>>1];return l.filter(x=>passt(x,m)).length>=l.length*.6?m:null};
+// Drehung vom neuen zum alten Bild, k: angenommener Zusatzverzug als Nummer in STUFEN
+const zurueck=(A,B,k)=>{const a=achsenbild(A.lagen[k]),n=achsenbild(B.lagen[k]);return a.map(x=>n.map(y=>mal(x,y)))};
+// Um wie viel ms ist das Kamerabild älter, als der Browser angibt? Sichtbar, wenn sich das Handy beim einen Bild schneller dreht als beim anderen.
+function messeVerzug(A,B){const f=brennweite(A.g.b,A.g.h)*App.passung(),w=STUFEN.map((_,k)=>gleich(A.g,B.g,zurueck(A,B,k),f)),i=w.indexOf(Math.max(...w));
+ if(i===STUFEN.length-1||w[i]<.5||w[i]-Math.min(...w)<.05)return null;return i?STUFEN[i]+20*(w[i-1]-w[i+1])/(2*(w[i-1]-2*w[i]+w[i+1])):0}
+function massTakt(t){if(App.merken.lies('kameraHand')||!glatt||verlauf.length<3)return;const jetzt=performance.now();if(jetzt-zuletzt<200)return;const l=lageBei(t),[re,ob]=achsenbild(l),schnell=(a,b)=>[re,ob].map(x=>(mal(b.c,x)-mal(a.c,x))/RAD/.06),v=schnell(l,lageBei(t-60)),v2=schnell(lageBei(t-120),lageBei(t-180)),tempo=Math.hypot(...v),ruhe=Math.max(tempo,Math.hypot(...v2))<4;
+ // Ganz schnelle Schwenks verwischen das Bild
+ if(tempo>45)return;bilder=bilder.filter(x=>jetzt-x.t<6000&&x.kompass===kompass);const letztes=bilder.at(-1);// Steht das Handy nach einem Schwenk still, lohnt sich an derselben Stelle noch ein Bild
+ if(letztes&&winkel(letztes.lagen[0].c,l.c)<2&&(letztes.ruhe||!ruhe))return;zuletzt=jetzt;const g=graubild();if(!g)return;
+ const neu={g,v,v2,ruhe,t:jetzt,kompass,lagen:STUFEN.map(d=>lageBei(t-d))};
+ const paare=bilder.filter(x=>x.g.b===g.b&&x.g.h===g.h).map(x=>({x,d:winkel(x.lagen[0].c,l.c),dv:Math.hypot(x.v[0]-v[0],x.v[1]-v[1]),dv2:Math.hypot(x.v2[0]-v2[0],x.v2[1]-v2[1])})).filter(p=>p.d>=5&&p.d<=18);
+ // Maßstab: Beide Bilder bei gleichem Tempo, auch kurz davor, dann hebt sich ein unbekannter Verzug auf. Verzug: bei möglichst verschiedenem Tempo, wenn der Maßstab feststeht.
+ const gleichschnell=paare.filter(p=>p.dv<6&&p.dv2<6).sort((a,b)=>Math.abs(a.d-10)-Math.abs(b.d-10))[0],anders=paare.filter(p=>p.dv>12).sort((a,b)=>b.dv-a.dv)[0];
+ if(gleichschnell){versuche++;const p=messeMassstab(gleichschnell.x.g,g,zurueck(gleichschnell.x,neu,STUFEN.indexOf(Math.round(zusatz/20)*20)));if(p){mass=[...mass.slice(-14),p];const m=einig(mass,(x,m)=>Math.abs(x/m-1)<.06);if(m)App.passe(m)}}
+ else if(anders&&mass.length>2){const q=messeVerzug(anders.x,neu);if(q!=null){verz=[...verz.slice(-14),q];const m=einig(verz,(x,m)=>Math.abs(x-m)<30);if(m!=null){zusatz=m;App.merken.setz('kameraVerzug',Math.round(m))}}}
+ bilder=[...bilder.slice(-5),neu]}
 const zeigeKnopf=()=>kKnopf.setAttribute('aria-pressed',!!strom);
 async function kameraAn(){const nr=++kamNr;kamText='';let s;try{s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:960}}})}
  catch(x){if(nr!==kamNr)return;App.merken.setz('kamera',false);kamText=x?.name==='NotAllowedError'?'Die Kamera ist gesperrt. Erlaube sie in den Einstellungen des Browsers.':'Die Kamera lässt sich nicht öffnen.';zeichne();setTimeout(()=>{if(nr===kamNr){kamText='';zeichne()}},8000);return}
  if(nr!==kamNr||!an||!vorher){s.getTracks().forEach(t=>t.stop());return}
- strom=s;video.srcObject=s;video.hidden=false;video.play().catch(()=>{});videoTakt(nr);zeigeKnopf();
+ strom=s;const zv=App.merken.lies('kameraVerzug');zusatz=Number.isFinite(zv)&&zv>=0&&zv<=240?zv:0;video.srcObject=s;video.hidden=false;video.play().catch(()=>{});videoTakt(nr);zeigeKnopf();
  // Das Bild füllt den Schirm, was übersteht, ist abgeschnitten
  App.kamera(()=>{const b=video.videoWidth||3,h=video.videoHeight||4;return brennweite(b,h)*Math.max(video.clientWidth/b,video.clientHeight/h)})}
-function kameraAus(){kamNr++;kamText='';aufnahme=null;videoBild=-1e9;verzug=0;bezug=null;mass=[];if(!strom)return;strom.getTracks().forEach(t=>t.stop());strom=null;video.srcObject=null;video.hidden=true;zeigeKnopf();App.kamera(null)}
+function kameraAus(){kamNr++;kamText='';aufnahme=null;videoBild=-1e9;verzug=0;bilder=[];mass=[];verz=[];versuche=0;if(!strom)return;strom.getTracks().forEach(t=>t.stop());strom=null;video.srcObject=null;video.hidden=true;zeigeKnopf();App.kamera(null)}
 kKnopf.onclick=()=>{const zu=!!strom;App.merken.setz('kamera',!zu);zu?kameraAus():kameraAn()};
 video.addEventListener('loadedmetadata',()=>zeichne());
 // Im Hintergrund die Kamera freigeben und danach wieder öffnen
@@ -123,7 +135,7 @@ const grad=x=>Math.round((x%360+360)%360)+'°',pr=$('richtungHilfe');
 function werte(){const e=letztes;if(!e)return[];const h=e.webkitCompassHeading,g=e.webkitCompassAccuracy,ios='webkitCompassHeading'in e,mw=missweisung(platz.lat,platz.lon),{ob,c}=achsen(e.alpha-(kompass??0),e.beta,e.gamma,0),b=App.stand();
  return[['App',document.querySelector('#neues summary b').textContent],['Oberkante zeigt nach',c[2]<-.4&&(absolut||kompass!=null)?grad(Math.atan2(ob[0],ob[1])/RAD)+' (magnetisch)':'Halte das Handy flach'],['Karte zeigt nach',b.hoehe>=ZENIT?'fast genau über dir, '+Math.round(b.hoehe)+'° hoch':bekannt()?richtung(b.az)+', '+grad(b.az)+', '+Math.round(b.hoehe)+'° hoch':'unbekannt'],
   ['Kompass',absolut?'Android, meldet keine Genauigkeit':ios?(g<0||!Number.isFinite(h)?'iPhone, noch kein Wert':'iPhone, auf ±'+Math.round(g)+'° genau'):'keiner'],...(drehsensor?[['Abgeglichen',gepeilt?'vor '+Math.round((Date.now()-gepeilt)/1000)+' s':'noch nicht']]:[]),...(absolut&&drehsensor?[['Kompass beim Heben','bis '+Math.round(stoerung)+'° daneben, nicht verwendet']]:[]),
-  ...(strom?[['Kamerabild',verzug?Math.round(verzug)+' ms alt, ausgeglichen':'ohne Aufnahmezeit, nicht ausgeglichen'],['Maßstab der Kamera',App.passung().toFixed(2).replace('.',',')+(App.merken.lies('kameraHand')?', von Hand angeglichen':mass.length>2?', gemessen':', noch nicht gemessen')]]:[]),
+  ...(strom?[['Kamerabild',verzug?Math.round(verzug)+' ms alt, ausgeglichen':'ohne Aufnahmezeit, nicht ausgeglichen'],['Maßstab der Kamera',App.passung().toFixed(2).replace('.',',')+(App.merken.lies('kameraHand')?', von Hand angeglichen':mass.length>2?', gemessen':App.passung()!==1?', gemerkt':', noch nicht gemessen ('+mass.length+' von '+versuche+' Versuchen brauchbar)')]]:[]),
   ...(stern?[['Ausgerichtet','auf '+stern.name+', vor '+minuten(stern.t)+' min'+(drehsensor?', Kompass außen vor':'')]]:[]),['Karte verstellt',Math.round(((daz+540)%360+360)%360-180)+'° seitlich, '+Math.round(dalt)+'° in der Höhe'],['Missweisung',mw.toFixed(1).replace('.',',')+'°, schon eingerechnet'],['Lage',[e.alpha,e.beta,e.gamma].map(x=>Math.round(x)).join(' / ')+', Bild '+(screen.orientation?.angle??0)+(ios?', Rohwert '+Math.round(h):'')]]}
 const pruefe=()=>{$('rpWerte').innerHTML=werte().map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('');$('rpZurueck').hidden=!daz&&!dalt&&!stern&&!App.merken.lies('kameraHand')};
 $('bPruefen').onclick=()=>{$('rpStand').textContent='';pruefe();clearInterval(pruefNr);pruefNr=setInterval(pruefe,300);pr.showModal();pr.querySelector('.rolle').scrollTop=0};
