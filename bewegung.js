@@ -2,10 +2,10 @@
 // Die Himmelsrichtung kommt aus dem Kompass, während das Handy flach und ruhig liegt. Danach führt der Drehsensor sie weiter.
 {
 const $=i=>document.getElementById(i),{esc}=App,dlg=$('bewegHilfe');
-let an=false,glatt=null,tempo=null,daz=0,dalt=0,letzte=0,absolut=null,kompass=null,frage=0,bildNr=0,uhrNr=0,wach=null,nah=null,zielOk=false,vorher=null,gesetzt=false,letztes=null,gepeilt=0,pruefNr=0,spur=[],drehsensor=false,stoerung=0,stern=null,pause=false,fuer=null,messort=null;
+let an=false,glatt=null,tempo=null,verlauf=[],vorlaeufig=0,daz=0,dalt=0,letzte=0,absolut=null,kompass=null,frage=0,bildNr=0,uhrNr=0,wach=null,nah=null,zielOk=false,vorher=null,gesetzt=false,letztes=null,gepeilt=0,pruefNr=0,spur=[],drehsensor=false,stoerung=0,stern=null,pause=false,fuer=null,messort=null;
 // Missweisung in Grad (Ost positiv), an das World Magnetic Model für 2027 angepasst, in Mitteleuropa auf etwa 1° genau
 const missweisung=(lat,lon)=>{const a=(lat-49)/10,o=(lon-10)/10;return 4.07+.71*a+2.69*o+.06*a*a+1.01*a*o-.24*o*o};
-const RUHE=400,ALT=5*60e3;// ms
+const RUHE=400,ALT=5*60e3,ANLAUF=1500;// ms
 const dreh=(a,b)=>((a-b)%360+540)%360-180;
 const kreuz=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],mal=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 // Lage des Handys nach W3C: R = Rz(alpha) Rx(beta) Ry(gamma), Erde x = Osten, y = Norden, z = oben
@@ -20,11 +20,15 @@ function lage(e){if(e.alpha==null||e.beta==null||e.gamma==null)return;const abs=
  letztes=e;
  // Wer die Karte an einem Stern oder vor dem ersten Abgleich selbst ausgerichtet hat, behält diese Ausrichtung. Dann führt nur der Drehsensor.
  if(!abs&&!stern&&!(gesetzt&&!gepeilt)){const neu=absolut?peileAndroid(e):peile(e,kompass);if(kompass==null&&neu!=null){glatt=null;daz=dalt=0}kompass=neu}const n=achsen(e.alpha-(kompass??0),e.beta,e.gamma,screen.orientation?.angle??0);
- glaetteLage(n,e.timeStamp);bildNr||=requestAnimationFrame(()=>zeichne(true))}
+ glaetteLage(n,e.timeStamp);verlauf.push({t:e.timeStamp,...glatt});while(verlauf.length>2&&e.timeStamp-verlauf[1].t>VERZUG_MAX)verlauf.shift();
+ // Mit Kamera gibt jedes Kamerabild den Takt vor, siehe videoTakt
+ if(performance.now()-videoBild>300)bildNr||=requestAnimationFrame(()=>zeichne(true))}
 // Nur ein ruhiges Handy wird geglättet, damit das Bild nicht zittert. Je schneller es schwenkt, desto weniger, sonst zieht der Himmel nach.
 // Der Rückstand bleibt so bei jedem Tempo unter 1/(2π·FOLGSAM) Grad, rund einem Bildpunkt (Verfahren: 1-Euro-Filter).
+const VERZUG_MAX=500;// ms
+let aufnahme=null,videoBild=-1e9,verzug=0;
 const RUHIG=1.5,FOLGSAM=2;// Hz, Hz je Grad pro Sekunde
-function glaetteLage(n,t){if(!glatt){glatt=n;tempo={t,roh:n,v:[0,0,0,0,0,0]};return}
+function glaetteLage(n,t){if(!glatt){verlauf=[];glatt=n;tempo={t,roh:n,v:[0,0,0,0,0,0]};return}
  const s=Math.max(.004,Math.min(.1,(t-tempo.t)/1000||0)),teil=hz=>1-1/(1+2*Math.PI*hz*s),roh=[...n.c,...n.ob],alt=[...tempo.roh.c,...tempo.roh.ob],v=tempo.v.map((x,i)=>x+teil(1)*((roh[i]-alt[i])/s-x));tempo={t,roh:n,v};
  const k=teil(RUHIG+FOLGSAM*Math.max(Math.hypot(...v.slice(0,3)),Math.hypot(...v.slice(3)))/RAD),zu=(a,b)=>norm(a.map((x,i)=>x+k*(b[i]-x)));glatt={c:zu(glatt.c,n.c),ob:zu(glatt.ob,n.ob)}}
 // iPhone: alpha zählt ab einer beliebigen Richtung, webkitCompassHeading ist die magnetische Richtung der Oberkante.
@@ -38,12 +42,15 @@ function peile(e,alt){const k=e.webkitCompassHeading,still=ruhig(e);if(!still||!
 function unterschied(e){const r=achsen(e.alpha,e.beta,e.gamma,0),a=achsen(absolut.alpha,absolut.beta,absolut.gamma,0);let s=0,c=0;for(const k of['c','ob']){s+=r[k][0]*a[k][1]-r[k][1]*a[k][0];c+=r[k][0]*a[k][0]+r[k][1]*a[k][1]}return((-Math.atan2(s,c)/RAD)%360+360)%360}
 function peileAndroid(e){const neu=unterschied(e),still=ruhig(e),flach=Math.abs(e.beta)<35&&Math.abs(e.gamma)<35;
  if(still&&flach){const erst=!gepeilt;gepeilt=Date.now();if(erst){stoerung=0;return neu}return(kompass+dreh(neu,kompass)*.1+360)%360}
- // Vorläufig gilt der Kompass auch gehoben, aber nur das ruhige Handy gleicht sich ihm an. Beim Schwenken führt der Drehsensor allein,
- // denn die Kompassmeldung ist immer etwas älter und zöge den Himmel mit.
- if(!gepeilt)return kompass==null?neu:ruhig(e,1.5)?(kompass+dreh(neu,kompass)*.05+360)%360:kompass;
+ // Vorläufig gibt der Kompass auch gehoben die Richtung vor, aber nur kurz nach dem Start. Danach führt der Drehsensor allein.
+ // Ein Magnet oder Metall stört den Kompass in jeder Richtung anders. Glich er weiter ab, wanderte der Himmel nach jedem Schwenk gegen das Zimmer.
+ if(!gepeilt){const t=Date.now();if(kompass==null){vorlaeufig=t;stoerung=0;return neu}if(t-vorlaeufig<ANLAUF)return ruhig(e,1.5)?(kompass+dreh(neu,kompass)*.1+360)%360:kompass}
  if(still)stoerung=Math.max(stoerung,Math.abs(dreh(neu,kompass)));return kompass}
-function blick(){const o=messort||platz,m=missweisung(o.lat,o.lon)+daz;let c=drehe(glatt.c,m),ob=drehe(glatt.ob,m),re=norm(kreuz(c,ob));ob=kreuz(re,c);
+// Lage zu einem früheren Zeitpunkt, zwischen zwei Meldungen gemittelt
+function lageBei(t){const i=verlauf.findIndex(x=>x.t>=t);if(i<0)return glatt;if(!i)return verlauf[0];const a=verlauf[i-1],b=verlauf[i],k=(t-a.t)/(b.t-a.t||1),m=n=>norm(a[n].map((x,j)=>x+k*(b[n][j]-x)));return{c:m('c'),ob:m('ob')}}
+function blick(glatt=lageJetzt()){const o=messort||platz,m=missweisung(o.lat,o.lon)+daz;let c=drehe(glatt.c,m),ob=drehe(glatt.ob,m),re=norm(kreuz(c,ob));ob=kreuz(re,c);
  if(dalt){const k=Math.cos(dalt*RAD),s=Math.sin(dalt*RAD),alt=c;c=norm(c.map((v,i)=>v*k+ob[i]*s));ob=norm(ob.map((v,i)=>v*k-alt[i]*s))}return{c,re,ob}}
+const lageJetzt=()=>aufnahme!=null&&performance.now()-videoBild<=300?lageBei(aufnahme):glatt;
 // sofort: wir sind schon im Zeichentakt des Browsers, die Karte darf nicht noch ein Bild länger warten
 function zeichne(sofort=false){bildNr=0;if(!an||!glatt)return;if(fuer){fuer(blick());return}const b=bekannt(),schub=versatz();$('bZustand').textContent=kamText||(b?schub||hinweis():'webkitCompassHeading'in(letztes||{})?'Himmelsrichtung noch unbekannt: Halte das Handy kurz flach und ruhig.':'Dieses Handy meldet keine Himmelsrichtung. Schiebe die Karte, bis sie passt.');$('bLeiste').classList.toggle('offen',!b);App.blicke({...blick(),offen:!b},sofort)}
 // Ist Norden bekannt? Bis dahin zeigt das iPhone irgendwohin, und jede Richtungsangabe wäre geraten.
@@ -68,7 +75,7 @@ const wachhalten=async()=>{try{const w=await navigator.wakeLock?.request('screen
 async function messe(f,ort){if(an)stopp();fuer=f;messort=ort;if(!await horche())return false;wachhalten();zeichne();return true}
 // Wie sicher ist die Himmelsrichtung? 'gut' nach dem Abgleich, 'flach' fehlt er noch, 'keine' ohne Kompass
 const kompassStand=()=>gepeilt||absolut&&!drehsensor?'gut':absolut||'webkitCompassHeading'in(letztes||{})?'flach':'keine';
-async function horche(){if(an)return false;const nr=++frage;an=true;glatt=null;absolut=null;drehsensor=false;stoerung=0;stern=null;pause=false;kompass=null;letzte=0;daz=dalt=0;gesetzt=false;letztes=null;gepeilt=0;spur=[];$('folgen').disabled=true;
+async function horche(){if(an)return false;const nr=++frage;an=true;glatt=null;verlauf=[];absolut=null;drehsensor=false;stoerung=0;stern=null;pause=false;kompass=null;letzte=0;daz=dalt=0;gesetzt=false;letztes=null;gepeilt=0;spur=[];$('folgen').disabled=true;
  // Das iPhone fragt um Erlaubnis. Die Frage muss direkt auf den Tipp folgen.
  try{await window.DeviceOrientationEvent?.requestPermission?.()}catch{}
  if(nr!==frage)return false;for(const n of['deviceorientationabsolute','deviceorientation'])addEventListener(n,lage);
@@ -77,14 +84,17 @@ async function horche(){if(an)return false;const nr=++frage;an=true;glatt=null;a
 function stopp(){frage++;kameraAus();fuer=messort=null;const lief=vorher;an=false;vorher=null;for(const n of['deviceorientationabsolute','deviceorientation'])removeEventListener(n,lage);clearInterval(uhrNr);wach?.release?.().catch(()=>{});wach=null;$('folgen').disabled=false;$('bLeiste').hidden=true;document.documentElement.classList.remove('folgt');if(lief)App.folgeAus(lief)}
 // ---- Kamerabild hinter dem Himmel: zeigt an jedem Ort, was gerade verdeckt ist ----
 const video=$('himmelKamera'),kKnopf=$('bKamera');let strom=null,kamNr=0,kamText='';
+// Ein Kamerabild ist beim Anzeigen schon etwas alt. Der Himmel wird deshalb für den Augenblick der Aufnahme gezeichnet, sonst schwimmt er beim Schwenken über dem Bild.
+// Nennt der Browser die Aufnahmezeit nicht, folgt die Karte wie ohne Kamera dem Handy.
+function videoTakt(nr){video.requestVideoFrameCallback?.((jetzt,{captureTime:t})=>{if(nr!==kamNr||!strom)return;videoTakt(nr);if(!(t>0&&jetzt>=t&&jetzt-t<VERZUG_MAX)){aufnahme=null;videoBild=-1e9;return}aufnahme=t;videoBild=performance.now();verzug=verzug?verzug+.1*(jetzt-t-verzug):jetzt-t;zeichne(true)})}
 const zeigeKnopf=()=>kKnopf.setAttribute('aria-pressed',!!strom);
 async function kameraAn(){const nr=++kamNr;kamText='';let s;try{s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:960}}})}
  catch(x){if(nr!==kamNr)return;App.merken.setz('kamera',false);kamText=x?.name==='NotAllowedError'?'Die Kamera ist gesperrt. Erlaube sie in den Einstellungen des Browsers.':'Die Kamera lässt sich nicht öffnen.';zeichne();setTimeout(()=>{if(nr===kamNr){kamText='';zeichne()}},8000);return}
  if(nr!==kamNr||!an||!vorher){s.getTracks().forEach(t=>t.stop());return}
- strom=s;video.srcObject=s;video.hidden=false;video.play().catch(()=>{});zeigeKnopf();
+ strom=s;video.srcObject=s;video.hidden=false;video.play().catch(()=>{});videoTakt(nr);zeigeKnopf();
  // Das Bild füllt den Schirm, was übersteht, ist abgeschnitten
  App.kamera(()=>{const b=video.videoWidth||3,h=video.videoHeight||4;return brennweite(b,h)*Math.max(video.clientWidth/b,video.clientHeight/h)})}
-function kameraAus(){kamNr++;kamText='';if(!strom)return;strom.getTracks().forEach(t=>t.stop());strom=null;video.srcObject=null;video.hidden=true;zeigeKnopf();App.kamera(null)}
+function kameraAus(){kamNr++;kamText='';aufnahme=null;videoBild=-1e9;verzug=0;if(!strom)return;strom.getTracks().forEach(t=>t.stop());strom=null;video.srcObject=null;video.hidden=true;zeigeKnopf();App.kamera(null)}
 kKnopf.onclick=()=>{const zu=!!strom;App.merken.setz('kamera',!zu);zu?kameraAus():kameraAn()};
 video.addEventListener('loadedmetadata',()=>zeichne());
 // Im Hintergrund die Kamera freigeben und danach wieder öffnen
@@ -93,12 +103,13 @@ document.addEventListener('visibilitychange',()=>{if(!an||!vorher)return;if(docu
 const grad=x=>Math.round((x%360+360)%360)+'°',pr=$('richtungHilfe');
 function werte(){const e=letztes;if(!e)return[];const h=e.webkitCompassHeading,g=e.webkitCompassAccuracy,ios='webkitCompassHeading'in e,mw=missweisung(platz.lat,platz.lon),{ob,c}=achsen(e.alpha-(kompass??0),e.beta,e.gamma,0),b=App.stand();
  return[['Oberkante zeigt nach',c[2]<-.4&&(absolut||kompass!=null)?grad(Math.atan2(ob[0],ob[1])/RAD)+' (magnetisch)':'Halte das Handy flach'],['Karte zeigt nach',b.hoehe>=ZENIT?'fast genau über dir, '+Math.round(b.hoehe)+'° hoch':bekannt()?richtung(b.az)+', '+grad(b.az)+', '+Math.round(b.hoehe)+'° hoch':'unbekannt'],
-  ['Kompass',absolut?'Android, meldet keine Genauigkeit':ios?(g<0||!Number.isFinite(h)?'iPhone, noch kein Wert':'iPhone, auf ±'+Math.round(g)+'° genau'):'keiner'],...(drehsensor?[['Abgeglichen',gepeilt?'vor '+Math.round((Date.now()-gepeilt)/1000)+' s':'noch nicht']]:[]),...(absolut&&drehsensor&&gepeilt?[['Kompass beim Heben','bis '+Math.round(stoerung)+'° daneben, nicht verwendet']]:[]),
+  ['Kompass',absolut?'Android, meldet keine Genauigkeit':ios?(g<0||!Number.isFinite(h)?'iPhone, noch kein Wert':'iPhone, auf ±'+Math.round(g)+'° genau'):'keiner'],...(drehsensor?[['Abgeglichen',gepeilt?'vor '+Math.round((Date.now()-gepeilt)/1000)+' s':'noch nicht']]:[]),...(absolut&&drehsensor?[['Kompass beim Heben','bis '+Math.round(stoerung)+'° daneben, nicht verwendet']]:[]),
+  ...(strom?[['Kamerabild',verzug?Math.round(verzug)+' ms alt, ausgeglichen':'ohne Aufnahmezeit, nicht ausgeglichen']]:[]),
   ...(stern?[['Ausgerichtet','auf '+stern.name+', vor '+minuten(stern.t)+' min'+(drehsensor?', Kompass außen vor':'')]]:[]),['Karte verstellt',Math.round(((daz+540)%360+360)%360-180)+'° seitlich, '+Math.round(dalt)+'° in der Höhe'],['Missweisung',mw.toFixed(1).replace('.',',')+'°, schon eingerechnet'],['Lage',[e.alpha,e.beta,e.gamma].map(x=>Math.round(x)).join(' / ')+', Bild '+(screen.orientation?.angle??0)+(ios?', Rohwert '+Math.round(h):'')]]}
 const pruefe=()=>{$('rpWerte').innerHTML=werte().map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('');$('rpZurueck').hidden=!daz&&!dalt&&!stern};
 $('bPruefen').onclick=()=>{$('rpStand').textContent='';pruefe();clearInterval(pruefNr);pruefNr=setInterval(pruefe,300);pr.showModal();pr.querySelector('.rolle').scrollTop=0};
 pr.addEventListener('close',()=>clearInterval(pruefNr));$('rpZu').onclick=()=>pr.close();
-$('rpZurueck').onclick=()=>{daz=dalt=0;gesetzt=false;stern=null;gepeilt=0;zeichne();pruefe();$('rpStand').textContent='Die Karte richtet sich wieder nur nach dem Kompass.'};
+$('rpZurueck').onclick=()=>{daz=dalt=0;gesetzt=false;stern=null;gepeilt=0;if(absolut)kompass=null;zeichne();pruefe();$('rpStand').textContent='Die Karte richtet sich wieder nur nach dem Kompass.'};
 $('rpKopieren').onclick=async()=>{const t=[document.querySelector('#neues summary b').textContent,...werte().map(x=>x.join(': ')),navigator.userAgent].join('\n');try{await navigator.clipboard.writeText(t);$('rpStand').textContent='Kopiert.'}catch{$('rpStand').textContent='Kopieren ging nicht. Mach stattdessen ein Bildschirmfoto.'}};
 $('folgen').onclick=starte;$('bEnde').onclick=stopp;$('bAusrichten').onclick=ausrichten;$('bZu').onclick=()=>dlg.close();
 // Im Hintergrund ruht der Drehsensor und zählt danach vielleicht ab einer anderen Richtung. Die alte Ausrichtung gilt dann nicht mehr.

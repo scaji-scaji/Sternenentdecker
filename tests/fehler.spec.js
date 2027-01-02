@@ -760,3 +760,45 @@ test.describe('„Handy folgen“ zieht nicht nach (behoben in Version 2.4.2)', 
     expect(streuung(karte.slice(5))).toBeLessThan(streuung(roh) * 0.75);
   });
 });
+
+test.describe('Der Himmel bleibt gegen die Umgebung stehen (behoben in Version 2.4.3)', () => {
+  // Gemeldet am 2.1.2027 mit drei Bildern: Das Zimmer drehte sich um 17°, der Mond nur um 10°, kurz darauf war es umgekehrt
+  test('Ein gestörter Kompass zieht die Karte nach dem Schwenken nicht mit, auch ohne Abgleich', async ({ app, page }) => {
+    await app.oeffne(); await app.bereich('himmel');
+    // Aufrecht gehalten, nie flach. Der Kompass macht jede Drehung nur zur Hälfte mit, der Drehsensor stimmt.
+    await page.evaluate(() => {
+      window.phone = { az: 180 };
+      const melde = (art, alpha, absolute) => dispatchEvent(new DeviceOrientationEvent(art, { alpha: (alpha % 360 + 360) % 360, beta: 92, gamma: 0, absolute }));
+      setInterval(() => { const w = Bewegung.missweisung(platz.lat, platz.lon); melde('deviceorientationabsolute', w - 180 - (phone.az - 180) / 2, true); melde('deviceorientation', w - phone.az + 77, false); }, 30);
+    });
+    await page.locator('#folgen').click(); await expect(page.locator('#bLeiste')).toBeVisible(); await page.waitForTimeout(2000);
+    const daneben = () => page.evaluate(() => Math.abs((App.stand().az - phone.az + 540) % 360 - 180));
+    expect(await daneben()).toBeLessThan(1);
+    for (const az of [197, 175]) {
+      await page.evaluate(z => new Promise(fertig => { const n = setInterval(() => { phone.az += Math.sign(z - phone.az); if (phone.az === z) { clearInterval(n); fertig(); } }, 30); }), az);
+      await page.waitForTimeout(2000);
+      expect(await daneben(), `nach dem Schwenk auf ${az}°`).toBeLessThan(1);
+    }
+  });
+  test('Mit Kamera zeigt die Karte die Lage vom Augenblick der Aufnahme', async ({ app, page }) => {
+    await app.oeffne(); await app.bereich('himmel');
+    // Jedes Kamerabild ist 150 ms alt. Das Handy schwenkt mit 40° je Sekunde.
+    await page.evaluate(() => {
+      window.lage = t => 180 + 0.04 * (t - beginn); window.beginn = performance.now();
+      const melde = (art, t, d, absolute) => { const e = new DeviceOrientationEvent(art, { alpha: ((Bewegung.missweisung(platz.lat, platz.lon) - lage(t) + d) % 360 + 360) % 360, beta: 92, gamma: 0, absolute }); Object.defineProperty(e, 'timeStamp', { value: t }); dispatchEvent(e); };
+      setInterval(() => { const t = performance.now(); melde('deviceorientation', t, 77, false); melde('deviceorientationabsolute', t, 0, true); }, 16);
+      const l = document.createElement('canvas'); l.width = 960; l.height = 1280; l.getContext('2d').fillRect(0, 0, 960, 1280); navigator.mediaDevices.getUserMedia = async () => l.captureStream(5);
+      HTMLVideoElement.prototype.requestVideoFrameCallback = function (f) { return setTimeout(() => { const t = performance.now(); window.aufnahme = t - 150; f(t, { captureTime: aufnahme }); }, 33); };
+    });
+    await page.locator('#folgen').click(); await expect(page.locator('#bLeiste')).toBeVisible();
+    await page.locator('#bKamera').click(); await expect(page.locator('#himmelKamera')).toBeVisible(); await page.waitForTimeout(600);
+    const l = await page.evaluate(async () => {
+      const l = [], blicke = App.blicke; App.blicke = (...a) => { blicke(...a); l.push((App.stand().az - lage(window.aufnahme ?? performance.now() - 150) + 540) % 360 - 180); };
+      await new Promise(r => setTimeout(r, 1500)); App.blicke = blicke; return l;
+    });
+    expect(l.length).toBeGreaterThan(8);
+    // Der Kompass wird beim Start mit gelesen und ist eine Meldung älter, das ist ein fester Versatz unter 1°
+    expect(Math.max(...l.map(Math.abs))).toBeLessThan(1.5);
+    await page.locator('#bPruefen').click(); await expect(page.locator('#rpWerte')).toContainText(/1[45]\d ms alt, ausgeglichen/);
+  });
+});
