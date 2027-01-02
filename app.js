@@ -427,7 +427,7 @@ const spreize=()=>{const[a,b]=[...finger.values()];return Math.hypot(a.x-b.x,a.y
 for(const n of['touchstart','touchmove'])cv.addEventListener(n,e=>{if(e.cancelable)e.preventDefault()},{passive:false});
 cv.onpointerdown=e=>{if(!finger.size)weg=uebersprungen?99:0;finger.set(e.pointerId,{x:e.clientX,y:e.clientY});try{cv.setPointerCapture(e.pointerId)}catch{}if(finger.size===2){abstand=spreize();weg=99}};
 cv.onpointermove=e=>{const f=finger.get(e.pointerId);if(!f)return;const dx=e.clientX-f.x,dy=e.clientY-f.y;f.x=e.clientX;f.y=e.clientY;weg+=Math.abs(dx)+Math.abs(dy);if(weg<12)return;
- if(finger.size===2){const n=spreize();if(abstand>0){if(z.kam){z.passung=Math.max(.6,Math.min(1.7,(z.passung||1)*n/abstand));merken.setz('kameraPassung',z.passung)}else z.zoom=Math.max(.7,Math.min(4,z.zoom*n/abstand))}abstand=n}
+ if(finger.size===2){const n=spreize();if(abstand>0){if(z.kam){z.passung=Math.max(.6,Math.min(1.7,(z.passung||1)*n/abstand));merken.setz('kameraPassung',z.passung);merken.setz('kameraHand',true)}else z.zoom=Math.max(.7,Math.min(4,z.zoom*n/abstand))}abstand=n}
  const grad=(z.kam?1/massstab()/RAD:86/cv.clientHeight/z.zoom)/finger.size;if(z.blick){window.Bewegung.schiebe(-dx*grad/Math.max(.25,Math.cos(z.hoehe*RAD)));return}z.hoehe=Math.max(5,Math.min(88,z.hoehe+dy*grad));z.az=(z.az-dx*grad/Math.max(.25,Math.cos(z.hoehe*RAD))+720)%360;male()};
 // Was liegt unter dem Finger? Zuerst der Name, dann das nächste Objekt, dann die Linien eines Sternbilds.
 function getroffen(x,y){const name=ziele.find(([,,b])=>b&&x>=b[0]-3&&x<=b[2]+3&&y>=b[1]-3&&y<=b[3]+3);if(name)return name[1];
@@ -516,6 +516,8 @@ function start(){for(const[id,d]of Object.entries(merken.lies('orte')||{})){cons
 // Schnittstelle für die anderen Dateien
 window.App={
  // Kamera hinter dem Himmel: f liefert die Brennweite in Bildpunkten, null schaltet zurück
+ // Gemessener Maßstab des Kamerabildes, siehe bewegung.js
+ passe(p){z.passung=Math.max(.6,Math.min(1.7,p));merken.setz('kameraPassung',z.passung);male()},passung:()=>z.passung||1,
  kamera(f){z.kam=f;const p=merken.lies('kameraPassung');z.passung=Number.isFinite(p)&&p>=.6&&p<=1.7?p:1;male()},gewaehlt:()=>ALLE.find(o=>o.id===z.wahl),blicke(b,sofort){z.blick=b;z.az=(Math.atan2(b.c[0],b.c[1])/RAD+360)%360;z.hoehe=Math.asin(Math.max(-1,Math.min(1,b.c[2])))/RAD;if(!sofort){male();return}cancelAnimationFrame(bild);bild=0;karte()},
  // Bei „Handy folgen“ läuft die Uhrzeit mit, bis man sie am Zeitband verstellt. Das Band liegt dann in der unteren Leiste.
  uhrStellen(){if(z.fest||zug||rollt)return;z.t=Date.now();male()},folgeAn(){rollt=0;zug=null;z.fest=false;$('bLeiste').prepend(zb);const v={t:z.t,n:z.n,zoom:z.zoom};if(z.n)setzeNacht(0);z.zoom=1.5;z.t=Date.now();return v},folgeAus(v){rollt=0;zug=null;z.fest=false;$('bJetzt').hidden=true;$('bPruefen').hidden=false;cv.after(zb);z.blick=null;z.zoom=v.zoom;z.hoehe=nachFolgen();setzeNacht(v.n,v.t);male()},stand:()=>({ansicht:jetztAnsicht,modus:z.modus,d:z.d,mt:nacht(z.n).mt,t:z.film?z.film.bis:z.blick||Math.abs(z.t-Date.now())<15*MIN?null:z.t,um:z.um,live:z.live,ganz:z.ganz,az:z.film?.az??z.az,hoehe:z.film?.hoehe??z.hoehe,folgt:!!z.blick,wahl:z.wahl,gezeigt:!!z.gezeigt,roll:document.documentElement.scrollTop||document.body.scrollTop}),

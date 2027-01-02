@@ -730,6 +730,8 @@ test.describe('„Handy folgen“ zieht nicht nach (behoben in Version 2.4.2)', 
   };
   for (const tempo of [5, 15, 40]) test(`Bei einem Schwenk mit ${tempo}° je Sekunde liegt die Karte höchstens 0,2° zurück`, async ({ app, page }) => {
     await start(app, page);
+    // In den ersten 1,5 Sekunden darf der Kompass die Richtung noch nachstellen
+    await page.waitForTimeout(1700);
     const l = await page.evaluate(async tempo => {
       clearInterval(sensor); const l = [], blicke = App.blicke; App.blicke = (...a) => { blicke(...a); l.push(daneben()); };
       for (let i = 0; i < 60; i++) { phone.az += tempo * 0.016; melde(); await new Promise(r => requestAnimationFrame(r)); }
