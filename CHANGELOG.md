@@ -1,5 +1,10 @@
 # Änderungen am Sternenentdecker
 
+## Version 2.4.6
+2. Januar 2027, Himmel sitzt fest auf dem Kamerabild
+
+- Verbessert: Bei „Handy folgen“ mit Kamera ruckeln Sterne und Planeten beim Schwenken nicht mehr gegen das Kamerabild. Die App zeichnet beides zusammen und gleicht schwankende Zeitangaben von Kamera und Lagesensor aus.
+
 ## Version 2.4.5
 2. Januar 2027, Kamera misst sich auch beim Weiterschwenken ein
 

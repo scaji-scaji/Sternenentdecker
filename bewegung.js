@@ -20,7 +20,7 @@ function lage(e){if(e.alpha==null||e.beta==null||e.gamma==null)return;const abs=
  letztes=e;
  // Wer die Karte an einem Stern oder vor dem ersten Abgleich selbst ausgerichtet hat, behält diese Ausrichtung. Dann führt nur der Drehsensor.
  if(!abs&&!stern&&!(gesetzt&&!gepeilt)){const neu=absolut?peileAndroid(e):peile(e,kompass);if(kompass==null&&neu!=null){glatt=null;daz=dalt=0}kompass=neu}const n=achsen(e.alpha-(kompass??0),e.beta,e.gamma,screen.orientation?.angle??0);
- glaetteLage(n,e.timeStamp);verlauf.push({t:e.timeStamp,...glatt});while(verlauf.length>2&&e.timeStamp-verlauf[1].t>VERZUG_MAX)verlauf.shift();
+ glaetteLage(n,e.timeStamp);verlauf.push({t:e.timeStamp,...n});while(verlauf.length>2&&e.timeStamp-verlauf[1].t>VERZUG_MAX)verlauf.shift();
  // Mit Kamera gibt jedes Kamerabild den Takt vor, siehe videoTakt
  if(performance.now()-videoBild>300)bildNr||=requestAnimationFrame(()=>zeichne(true))}
 // Nur ein ruhiges Handy wird geglättet, damit das Bild nicht zittert. Je schneller es schwenkt, desto weniger, sonst zieht der Himmel nach.
@@ -46,8 +46,12 @@ function peileAndroid(e){const neu=unterschied(e),still=ruhig(e),flach=Math.abs(
  // Ein Magnet oder Metall stört den Kompass in jeder Richtung anders. Glich er weiter ab, wanderte der Himmel nach jedem Schwenk gegen das Zimmer.
  if(!gepeilt){const t=Date.now();if(kompass==null){vorlaeufig=t;stoerung=0;return neu}if(t-vorlaeufig<ANLAUF)return ruhig(e,1.5)?(kompass+dreh(neu,kompass)*.1+360)%360:kompass}
  if(still)stoerung=Math.max(stoerung,Math.abs(dreh(neu,kompass)));return kompass}
-// Lage zu einem früheren Zeitpunkt, zwischen zwei Meldungen gemittelt
-function lageBei(t){const i=verlauf.findIndex(x=>x.t>=t);if(i<0)return glatt;if(!i)return verlauf[0];const a=verlauf[i-1],b=verlauf[i],k=(t-a.t)/(b.t-a.t||1),m=n=>norm(a[n].map((x,j)=>x+k*(b[n][j]-x)));return{c:m('c'),ob:m('ob')}}
+// Lage zu einem früheren Zeitpunkt: Ausgleichsgerade durch die Meldungen kurz davor und danach. Weil die späteren schon da sind, glättet das ohne Rückstand,
+// auch wenn die Meldungen mal etwas zu früh oder zu spät eintreffen.
+const FENSTER=50;// ms
+function lageBei(t){let w=0,x=0,xx=0;const p=[];for(const q of verlauf){const d=q.t-t,g=1-Math.abs(d)/FENSTER;if(g>0){p.push([q,d,g]);w+=g;x+=g*d;xx+=g*d*d}}const nenner=w*xx-x*x;
+ if(p.length<4||nenner<w*w*25)return zwischen(t);const m=n=>norm([0,1,2].map(j=>{let y=0,xy=0;for(const[q,d,g]of p){y+=g*q[n][j];xy+=g*d*q[n][j]}return(xx*y-x*xy)/nenner}));return{c:m('c'),ob:m('ob')}}
+function zwischen(t){const i=verlauf.findIndex(x=>x.t>=t);if(i<0)return glatt;if(!i)return verlauf[0];const a=verlauf[i-1],b=verlauf[i],k=(t-a.t)/(b.t-a.t||1),m=n=>norm(a[n].map((x,j)=>x+k*(b[n][j]-x)));return{c:m('c'),ob:m('ob')}}
 function blick(glatt=lageJetzt()){const o=messort||platz,m=missweisung(o.lat,o.lon)+daz;let c=drehe(glatt.c,m),ob=drehe(glatt.ob,m),re=norm(kreuz(c,ob));ob=kreuz(re,c);
  if(dalt){const k=Math.cos(dalt*RAD),s=Math.sin(dalt*RAD),alt=c;c=norm(c.map((v,i)=>v*k+ob[i]*s));ob=norm(ob.map((v,i)=>v*k-alt[i]*s))}return{c,re,ob}}
 const lageJetzt=()=>aufnahme!=null&&performance.now()-videoBild<=300?lageBei(aufnahme):glatt;
@@ -86,7 +90,10 @@ function stopp(){frage++;kameraAus();fuer=messort=null;const lief=vorher;an=fals
 const video=$('himmelKamera'),kKnopf=$('bKamera');let strom=null,kamNr=0,kamText='';
 // Ein Kamerabild ist beim Anzeigen schon etwas alt. Der Himmel wird deshalb für den Augenblick der Aufnahme gezeichnet, sonst schwimmt er beim Schwenken über dem Bild.
 // Nennt der Browser die Aufnahmezeit nicht oder zu spät, gleicht der gemessene Zusatzverzug das aus, siehe messeVerzug.
-function videoTakt(nr){video.requestVideoFrameCallback?.((jetzt,{captureTime:t})=>{if(nr!==kamNr||!strom)return;videoTakt(nr);const da=t>0&&jetzt>=t&&jetzt-t<VERZUG_MAX/2;if(!da)t=jetzt;massTakt(t);if(!da&&!zusatz){aufnahme=null;videoBild=-1e9;return}aufnahme=t-zusatz;videoBild=performance.now();const alt=jetzt-aufnahme;verzug=verzug?verzug+.1*(alt-verzug):alt;zeichne(true)})}
+// Die Aufnahmezeit schwankt von Bild zu Bild, die Zeit im Videostrom (mediaTime) läuft gleichmäßig. Ihr Abstand wird deshalb nur langsam nachgeführt.
+let abstandZeit=null,letzteZeit=null;
+function gleichmaessig(t,strom){if(!Number.isFinite(strom)||strom===letzteZeit)return t;letzteZeit=strom;const a=t-strom*1000;abstandZeit=abstandZeit==null||Math.abs(a-abstandZeit)>100?a:abstandZeit+.05*(a-abstandZeit);return strom*1000+abstandZeit}
+function videoTakt(nr){video.requestVideoFrameCallback?.((jetzt,{captureTime:t,mediaTime})=>{if(nr!==kamNr||!strom)return;videoTakt(nr);const da=t>0&&jetzt>=t&&jetzt-t<VERZUG_MAX/2;t=gleichmaessig(da?t:jetzt,mediaTime);massTakt(t);if(!da&&!zusatz){aufnahme=null;videoBild=-1e9;return}aufnahme=t-zusatz;videoBild=performance.now();const alt=jetzt-aufnahme;verzug=verzug?verzug+.1*(alt-verzug):alt;zeichne(true)})}
 // ---- Maßstab des Kamerabildes messen ----
 // Wie stark eine Handykamera vergrößert, sagt der Browser nicht. Viele Handys schneiden das Livebild zu, dann wandert das Zimmer schneller als der Himmel.
 // Deshalb vergleicht die App beim Schwenken zwei Kamerabilder: Bei welchem Maßstab passt die gemessene Drehung zur Verschiebung im Bild?
@@ -124,8 +131,8 @@ async function kameraAn(){const nr=++kamNr;kamText='';let s;try{s=await navigato
  if(nr!==kamNr||!an||!vorher){s.getTracks().forEach(t=>t.stop());return}
  strom=s;const zv=App.merken.lies('kameraVerzug');zusatz=Number.isFinite(zv)&&zv>=0&&zv<=240?zv:0;video.srcObject=s;video.hidden=false;video.play().catch(()=>{});videoTakt(nr);zeigeKnopf();
  // Das Bild füllt den Schirm, was übersteht, ist abgeschnitten
- App.kamera(()=>{const b=video.videoWidth||3,h=video.videoHeight||4;return brennweite(b,h)*Math.max(video.clientWidth/b,video.clientHeight/h)})}
-function kameraAus(){kamNr++;kamText='';aufnahme=null;videoBild=-1e9;verzug=0;bilder=[];mass=[];verz=[];versuche=0;if(!strom)return;strom.getTracks().forEach(t=>t.stop());strom=null;video.srcObject=null;video.hidden=true;zeigeKnopf();App.kamera(null)}
+ App.kamera(()=>{const b=video.videoWidth||3,h=video.videoHeight||4;return brennweite(b,h)*Math.max(video.clientWidth/b,video.clientHeight/h)},video)}
+function kameraAus(){kamNr++;kamText='';aufnahme=abstandZeit=letzteZeit=null;videoBild=-1e9;verzug=0;bilder=[];mass=[];verz=[];versuche=0;if(!strom)return;strom.getTracks().forEach(t=>t.stop());strom=null;video.srcObject=null;video.hidden=true;zeigeKnopf();App.kamera(null)}
 kKnopf.onclick=()=>{const zu=!!strom;App.merken.setz('kamera',!zu);zu?kameraAus():kameraAn()};
 video.addEventListener('loadedmetadata',()=>zeichne());
 // Im Hintergrund die Kamera freigeben und danach wieder öffnen
