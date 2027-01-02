@@ -1,5 +1,10 @@
 # Änderungen am Sternenentdecker
 
+## Version 2.4.1
+2. Januar 2027, Vergleich bei der Wolkenkarte
+
+- Behoben: Der Link „Mit Kachelmannwetter vergleichen“ steht bei der Wolkenkarte jetzt immer. Bisher fehlte er in späteren Nächten und wenn die Karte nicht geladen werden konnte.
+
 ## Version 2.4
 1. Januar 2027, Mehrere Teleskope
 

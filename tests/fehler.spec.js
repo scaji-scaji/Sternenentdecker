@@ -694,3 +694,20 @@ test.describe('Mehrere Teleskope (behoben in Version 2.4)', () => {
     await expect(text).toContainText('einem üblichen Sucher 8×50');
   });
 });
+
+test.describe('Wolkenkarte: Link zu Kachelmannwetter (behoben in Version 2.4.1)', () => {
+  const link = page => page.locator('#wolkenkarte a', { hasText: 'Mit Kachelmannwetter vergleichen' });
+  const pruefe = async page => { await expect(link(page)).toHaveCount(1); await expect(link(page)).toBeVisible(); await expect(link(page)).toHaveAttribute('href', /^https:\/\/kachelmannwetter\.com\//); };
+
+  test('Er steht bei heute Nacht und in späteren Nächten ohne feine Bilder', async ({ app, page }) => {
+    await app.oeffne({ wolkenbilder: true }); await page.locator('#wolkenAuf').click();
+    await expect(page.locator('#wQuelle')).toContainText('Raster rund 2 km'); await pruefe(page);
+    await page.locator('#wZu').click(); await page.locator('#naechte button').nth(4).click(); await page.locator('#wolkenAuf').click();
+    await expect(page.locator('#wNacht')).toContainText('Nacht vom'); await expect(page.locator('#wQuelle')).toContainText('Vereinfachte Karte'); await pruefe(page);
+  });
+
+  test('Er steht auch da, wenn die Karte nicht erreichbar ist', async ({ app, page }) => {
+    await app.oeffne(); app.welt.dienste = 'weg'; await page.locator('#wolkenAuf').click();
+    await expect(page.locator('#wStatus')).toContainText('nicht erreichbar'); await pruefe(page);
+  });
+});
