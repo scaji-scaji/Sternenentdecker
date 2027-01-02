@@ -94,8 +94,8 @@ test.describe('Maßstab des Kamerabildes (behoben in Version 2.4.4)', () => {
     await page.locator('#folgen').click(); await expect(page.locator('#bLeiste')).toBeVisible();
     await page.locator('#bKamera').click(); await expect(page.locator('#himmelKamera')).toBeVisible();
   };
-  // Vier kurze Schwenks um 9°, dazwischen anhalten
-  const schwenke = async page => { for (const z of [194, 185, 194, 185, 194]) { await page.evaluate(z => { phone.az = z; }, z); await page.waitForTimeout(700); } };
+  // Sieben kurze Schwenks um 9°, dazwischen anhalten
+  const schwenke = async page => { for (const z of [194, 185, 194, 185, 194, 185, 194, 185]) { await page.evaluate(z => { phone.az = z; }, z); await page.waitForTimeout(700); } };
   const mass = page => page.evaluate(() => App.passung());
   test('Die App misst ihn beim Schwenken und merkt ihn sich', async ({ app, page }) => {
     await app.oeffne(START); await app.bereich('himmel'); await zimmer(page); expect(await mass(page)).toBe(1); await schwenke(page);
@@ -111,4 +111,32 @@ test.describe('Maßstab des Kamerabildes (behoben in Version 2.4.4)', () => {
     await page.locator('#bPruefen').click(); await page.locator('#rpZurueck').click(); await page.locator('#rpZu').click(); await schwenke(page);
     await expect.poll(() => mass(page)).toBeLessThan(1.24); expect(await mass(page)).toBeGreaterThan(1.16);
   });
+});
+
+// Gemeldet am 2.1.2027: „Maßstab der Kamera 1,00, noch nicht gemessen“ und „Kamerabild 8 ms alt“ trotz Schwenkens
+test('Ohne anzuhalten misst die App Maßstab und Verspätung des Kamerabildes (behoben in Version 2.4.5)', async ({ app, page }) => {
+  await app.oeffne(START); await app.bereich('himmel');
+  // Das Handy pendelt um 20° zur Seite. Das Kamerabild ist 90 ms alt und 1,2-mal so stark vergrößert, der Browser nennt keine brauchbare Aufnahmezeit.
+  await page.evaluate(() => {
+    const enu = (az, h) => [Math.sin(az * RAD) * Math.cos(h * RAD), Math.cos(az * RAD) * Math.cos(h * RAD), Math.sin(h * RAD)], mal = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    window.lage = t => 185 + 20 * Math.sin(t / 667);
+    const melde = (art, t, d, absolute) => { const e = new DeviceOrientationEvent(art, { alpha: ((Bewegung.missweisung(platz.lat, platz.lon) - lage(t) + d) % 360 + 360) % 360, beta: 95, gamma: 0, absolute }); Object.defineProperty(e, 'timeStamp', { value: t }); dispatchEvent(e); };
+    setInterval(() => { const t = performance.now(); melde('deviceorientation', t, 77, false); melde('deviceorientationabsolute', t, 0, true); }, 16);
+    let n = 7; const zufall = () => (n = n * 16807 % 2147483647) / 2147483647, flecken = Array.from({ length: 500 }, () => [enu(135 + zufall() * 100, -45 + zufall() * 100), 8 + zufall() * 30, 40 + Math.floor(zufall() * 200)]);
+    const l = document.createElement('canvas'); l.width = 480; l.height = 640; const x = l.getContext('2d'), f = 1.2 * 25 / 43.27 * 800;
+    setInterval(() => { const az = lage(performance.now() - 90), c = enu(az, 5), re = enu(az + 90, 0), ob = enu(az, 95); x.fillStyle = '#777'; x.fillRect(0, 0, 480, 640);
+      for (const [v, r, g] of flecken) { const t = mal(v, c); if (t < .3) continue; x.fillStyle = `rgb(${g},${g},${g})`; x.beginPath(); x.arc(240 + f * mal(v, re) / t, 320 - f * mal(v, ob) / t, r, 0, 7); x.fill(); } }, 33);
+    navigator.mediaDevices.getUserMedia = async () => l.captureStream(30);
+    // Im Test läuft eine nachgestellte Uhr, alle Zeiten müssen von ihr kommen
+    const P = HTMLVideoElement.prototype, alt = P.requestVideoFrameCallback; P.requestVideoFrameCallback = function (f) { return alt.call(this, () => f(performance.now(), {})); };
+  });
+  await page.locator('#folgen').click(); await expect(page.locator('#bLeiste')).toBeVisible(); await page.locator('#bKamera').click(); await expect(page.locator('#himmelKamera')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => App.passung()), { timeout: 25000 }).toBeGreaterThan(1.15);
+  await expect.poll(() => app.gespeichert('kameraVerzug'), { timeout: 25000 }).toBeGreaterThan(60); 
+  // Die ersten Werte dürfen streuen, mit jeder weiteren Messung wird es genauer
+  await page.waitForTimeout(4000); await expect.poll(() => page.evaluate(() => Math.abs(App.passung() - 1.2)), { timeout: 15000 }).toBeLessThan(.05);
+  const verzug = await app.gespeichert('kameraVerzug');
+  // 90 ms plus bis zu drei Bilder, die der Prüfrechner für das Kamerabild selbst braucht
+  expect(verzug).toBeGreaterThan(60); expect(verzug).toBeLessThan(200);
+  await page.locator('#bPruefen').click(); await expect(page.locator('#rpWerte')).toContainText('ausgeglichen'); await expect(page.locator('#rpWerte')).toContainText(', gemessen');
 });

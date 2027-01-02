@@ -1,5 +1,10 @@
 # Änderungen am Sternenentdecker
 
+## Version 2.4.5
+2. Januar 2027, Kamera misst sich auch beim Weiterschwenken ein
+
+- Behoben: Den Maßstab der Kamera misst die App jetzt auch, wenn du beim Schwenken nicht anhältst. Sie misst außerdem, wie verspätet das Kamerabild ankommt, und gleicht das aus. Manche Handys melden diese Verspätung viel zu klein, dann lief der Himmel dem Bild voraus.
+
 ## Version 2.4.4
 2. Januar 2027, Himmel und Kamerabild im gleichen Maßstab
 
