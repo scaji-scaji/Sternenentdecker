@@ -1,6 +1,6 @@
 // Legt die App auf dem Gerät ab, damit sie auch ohne Internet öffnet. Wolken, Sonnenbild und Zähler laufen daran vorbei.
 // Bei jeder neuen Version die Nummer hier mit ändern, neue Dateien in die Liste aufnehmen. Ein Test prüft beides.
-const VERSION='2.4',LAGER='sternenentdecker-'+VERSION,SEITE='./index.html';
+const VERSION='2.4.1',LAGER='sternenentdecker-'+VERSION,SEITE='./index.html';
 const PROGRAMM=['stil.css','astronomy.browser.min.js','daten.js','milchstrasse.js','objekte.js','hintergrund.js','ausfuehrlich.js','rechnen.js','bahnen.js','kalender.js','jupiter.js','mondziele.js','ausruestung.js','app.js','foto.js','filter.js','fotos.js','tagebuch.js','suchen.js','kompass.js','skizzen.js','mond.js','info.js','termine.js','sonne.js','plan.js','blickfeld.js','wolkenkarte.js','abfahren.js','orte.js','geraete.js','bewegung.js','teleskop.js','hilfe.js','melden.js','rundgang.js','stand.js','zurueck.js','sicherung.js','zaehler.js','offline.js'];
 // Die große Ortsliste kommt erst dazu, wenn man sie einmal gebraucht hat
 const DAZU=['sterne8.json','grundkarte.json','bilder/mond.webp','bilder/mondhoehen.webp','manifest.webmanifest','bilder/symbol.svg','bilder/symbol-192.png','schrift/josefin-sans-600.woff2','schrift/nunito-sans-400.woff2','schrift/nunito-sans-600.woff2','schrift/nunito-sans-700.woff2'];
