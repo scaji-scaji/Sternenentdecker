@@ -2,7 +2,7 @@
 // Die Himmelsrichtung kommt aus dem Kompass, während das Handy flach und ruhig liegt. Danach führt der Drehsensor sie weiter.
 {
 const $=i=>document.getElementById(i),{esc}=App,dlg=$('bewegHilfe');
-let an=false,glatt=null,daz=0,dalt=0,letzte=0,absolut=null,kompass=null,frage=0,bildNr=0,uhrNr=0,wach=null,nah=null,zielOk=false,vorher=null,gesetzt=false,letztes=null,gepeilt=0,pruefNr=0,spur=[],drehsensor=false,stoerung=0,stern=null,pause=false,fuer=null,messort=null;
+let an=false,glatt=null,tempo=null,daz=0,dalt=0,letzte=0,absolut=null,kompass=null,frage=0,bildNr=0,uhrNr=0,wach=null,nah=null,zielOk=false,vorher=null,gesetzt=false,letztes=null,gepeilt=0,pruefNr=0,spur=[],drehsensor=false,stoerung=0,stern=null,pause=false,fuer=null,messort=null;
 // Missweisung in Grad (Ost positiv), an das World Magnetic Model für 2027 angepasst, in Mitteleuropa auf etwa 1° genau
 const missweisung=(lat,lon)=>{const a=(lat-49)/10,o=(lon-10)/10;return 4.07+.71*a+2.69*o+.06*a*a+1.01*a*o-.24*o*o};
 const RUHE=400,ALT=5*60e3;// ms
@@ -20,25 +20,32 @@ function lage(e){if(e.alpha==null||e.beta==null||e.gamma==null)return;const abs=
  letztes=e;
  // Wer die Karte an einem Stern oder vor dem ersten Abgleich selbst ausgerichtet hat, behält diese Ausrichtung. Dann führt nur der Drehsensor.
  if(!abs&&!stern&&!(gesetzt&&!gepeilt)){const neu=absolut?peileAndroid(e):peile(e,kompass);if(kompass==null&&neu!=null){glatt=null;daz=dalt=0}kompass=neu}const n=achsen(e.alpha-(kompass??0),e.beta,e.gamma,screen.orientation?.angle??0);
- // Kleine Zitterbewegungen glätten, schnelle Schwenks sofort mitnehmen
- if(glatt){const k=Math.min(1,.12+winkel(glatt.c,n.c)/12);glatt={c:norm(glatt.c.map((v,i)=>v+k*(n.c[i]-v))),ob:norm(glatt.ob.map((v,i)=>v+k*(n.ob[i]-v)))}}else glatt=n;
- bildNr||=requestAnimationFrame(zeichne)}
+ glaetteLage(n,e.timeStamp);bildNr||=requestAnimationFrame(()=>zeichne(true))}
+// Nur ein ruhiges Handy wird geglättet, damit das Bild nicht zittert. Je schneller es schwenkt, desto weniger, sonst zieht der Himmel nach.
+// Der Rückstand bleibt so bei jedem Tempo unter 1/(2π·FOLGSAM) Grad, rund einem Bildpunkt (Verfahren: 1-Euro-Filter).
+const RUHIG=1.5,FOLGSAM=2;// Hz, Hz je Grad pro Sekunde
+function glaetteLage(n,t){if(!glatt){glatt=n;tempo={t,roh:n,v:[0,0,0,0,0,0]};return}
+ const s=Math.max(.004,Math.min(.1,(t-tempo.t)/1000||0)),teil=hz=>1-1/(1+2*Math.PI*hz*s),roh=[...n.c,...n.ob],alt=[...tempo.roh.c,...tempo.roh.ob],v=tempo.v.map((x,i)=>x+teil(1)*((roh[i]-alt[i])/s-x));tempo={t,roh:n,v};
+ const k=teil(RUHIG+FOLGSAM*Math.max(Math.hypot(...v.slice(0,3)),Math.hypot(...v.slice(3)))/RAD),zu=(a,b)=>norm(a.map((x,i)=>x+k*(b[i]-x)));glatt={c:zu(glatt.c,n.c),ob:zu(glatt.ob,n.ob)}}
 // iPhone: alpha zählt ab einer beliebigen Richtung, webkitCompassHeading ist die magnetische Richtung der Oberkante.
 // Der Unterschied wird gemerkt, solange das Handy nicht zu steil steht, denn aufrecht ist der Kompasswert unbrauchbar.
 // Es zählt nur ein ruhiges Handy: Der Kompass hinkt Drehungen hinterher, und der Fehler bliebe nach dem Anheben stehen.
-function ruhig(e){const t=Date.now();if(spur.at(-1)?.e!==e)spur.push({e,t,a:e.alpha});while(spur.length>1&&(t-spur[1].t>=RUHE||t-spur[0].t>RUHE*4))spur.shift();
- return t-spur[0].t>=RUHE&&spur.every(x=>Math.abs((e.alpha-x.a+540)%360-180)<5)}
+function ruhig(e,grenze=5){const t=Date.now();if(spur.at(-1)?.e!==e)spur.push({e,t,a:e.alpha});while(spur.length>1&&(t-spur[1].t>=RUHE||t-spur[0].t>RUHE*4))spur.shift();
+ return t-spur[0].t>=RUHE&&spur.every(x=>Math.abs((e.alpha-x.a+540)%360-180)<grenze)}
 function peile(e,alt){const k=e.webkitCompassHeading,still=ruhig(e);if(!still||!Number.isFinite(k)||k<0||e.webkitCompassAccuracy<0||Math.abs(e.beta)>65||Math.abs(e.gamma)>45)return alt;
  gepeilt=Date.now();const neu=((e.alpha+k)%360+360)%360;return alt==null?neu:(alt+(((neu-alt+540)%360)-180)*.1+360)%360}
 // Drehung zwischen beiden Meldungen um die Senkrechte, aus denselben Achsen des Handys
 function unterschied(e){const r=achsen(e.alpha,e.beta,e.gamma,0),a=achsen(absolut.alpha,absolut.beta,absolut.gamma,0);let s=0,c=0;for(const k of['c','ob']){s+=r[k][0]*a[k][1]-r[k][1]*a[k][0];c+=r[k][0]*a[k][0]+r[k][1]*a[k][1]}return((-Math.atan2(s,c)/RAD)%360+360)%360}
 function peileAndroid(e){const neu=unterschied(e),still=ruhig(e),flach=Math.abs(e.beta)<35&&Math.abs(e.gamma)<35;
  if(still&&flach){const erst=!gepeilt;gepeilt=Date.now();if(erst){stoerung=0;return neu}return(kompass+dreh(neu,kompass)*.1+360)%360}
- if(!gepeilt)return neu;// vorläufig: ganz nach dem Kompass
+ // Vorläufig gilt der Kompass auch gehoben, aber nur das ruhige Handy gleicht sich ihm an. Beim Schwenken führt der Drehsensor allein,
+ // denn die Kompassmeldung ist immer etwas älter und zöge den Himmel mit.
+ if(!gepeilt)return kompass==null?neu:ruhig(e,1.5)?(kompass+dreh(neu,kompass)*.05+360)%360:kompass;
  if(still)stoerung=Math.max(stoerung,Math.abs(dreh(neu,kompass)));return kompass}
 function blick(){const o=messort||platz,m=missweisung(o.lat,o.lon)+daz;let c=drehe(glatt.c,m),ob=drehe(glatt.ob,m),re=norm(kreuz(c,ob));ob=kreuz(re,c);
  if(dalt){const k=Math.cos(dalt*RAD),s=Math.sin(dalt*RAD),alt=c;c=norm(c.map((v,i)=>v*k+ob[i]*s));ob=norm(ob.map((v,i)=>v*k-alt[i]*s))}return{c,re,ob}}
-function zeichne(){bildNr=0;if(!an||!glatt)return;if(fuer){fuer(blick());return}const b=bekannt(),schub=versatz();$('bZustand').textContent=kamText||(b?schub||hinweis():'webkitCompassHeading'in(letztes||{})?'Himmelsrichtung noch unbekannt: Halte das Handy kurz flach und ruhig.':'Dieses Handy meldet keine Himmelsrichtung. Schiebe die Karte, bis sie passt.');$('bLeiste').classList.toggle('offen',!b);App.blicke({...blick(),offen:!b})}
+// sofort: wir sind schon im Zeichentakt des Browsers, die Karte darf nicht noch ein Bild länger warten
+function zeichne(sofort=false){bildNr=0;if(!an||!glatt)return;if(fuer){fuer(blick());return}const b=bekannt(),schub=versatz();$('bZustand').textContent=kamText||(b?schub||hinweis():'webkitCompassHeading'in(letztes||{})?'Himmelsrichtung noch unbekannt: Halte das Handy kurz flach und ruhig.':'Dieses Handy meldet keine Himmelsrichtung. Schiebe die Karte, bis sie passt.');$('bLeiste').classList.toggle('offen',!b);App.blicke({...blick(),offen:!b},sofort)}
 // Ist Norden bekannt? Bis dahin zeigt das iPhone irgendwohin, und jede Richtungsangabe wäre geraten.
 const bekannt=()=>!!absolut||kompass!=null||gesetzt;
 // Der Drehsensor läuft langsam davon, deshalb ab und zu neu abgleichen

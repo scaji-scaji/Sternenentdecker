@@ -211,9 +211,11 @@ let milch=null,milchBild=null;
 function milchstrasse(cx,W,H,S,m,c,re,ob,F,rot,da){const mond=hor(m,koerper('Moon',z.t))[1],al=da*(z.kam?.7:1)*({hell:.4,dorf:.7,dunkel:1}[platz.himmel]??.7)*(1-.7*Math.max(0,Math.sin(mond*RAD))**.5*nacht(z.n).hell);if(al<.02)return;
  milch??=Uint8Array.from([...MILCHSTRASSE.matchAll(/([a-p])(\d*)/g)].flatMap(q=>Array(+q[2]||1).fill(q[1].charCodeAt(0)-97)));
  const G=5,b=Math.ceil(W/G)+1,h=Math.ceil(H/G)+1;milchBild??=document.createElement('canvas');if(milchBild.width!==b||milchBild.height!==h){milchBild.width=b;milchBild.height=h}
+ // Blickachsen gleich in Himmelskoordinaten drehen, dann bleibt je Bildpunkt wenig zu rechnen. Das muss bei „Handy folgen“ in jedem Bild schnell gehen.
+ const eq=u=>m.map(r=>r[0]*u[1]-r[1]*u[0]+r[2]*u[2]),[C0,C1,C2]=eq(c),[R0,R1,R2]=eq(re),[O0,O1,O2]=eq(ob);
  const x=milchBild.getContext('2d'),d=x.createImageData(b,h),f=parseInt((rot?F.ink:'#d6e4ea').slice(1),16);
  for(let j=0,k=0;j<h;j++)for(let i=0;i<b;i++,k+=4){const X=(i*G-W/2)/S,Y=(H/2-j*G)/S,q=X*X+Y*Y,l=z.kam?1/Math.sqrt(1+q):1/(4+q),n=z.kam?l:(4-q)*l,g=z.kam?l:4*l,o=c[2]*n+(re[2]*X+ob[2]*Y)*g;if(o<-.05)continue;
-  const nord=c[1]*n+(re[1]*X+ob[1]*Y)*g,west=-(c[0]*n+(re[0]*X+ob[0]*Y)*g),v=m.map(r=>r[0]*nord+r[1]*west+r[2]*o),ra=(Math.atan2(v[1],v[0])/RAD+360)%360/1.5,de=(Math.asin(Math.max(-1,Math.min(1,v[2])))/RAD+90)/1.5,r0=Math.floor(ra),d0=Math.min(119,Math.floor(de)),fr=ra-r0,fd=de-d0,w=(r,e)=>milch[(d0+e)*240+(r0+r)%240];
+  const v0=C0*n+(R0*X+O0*Y)*g,v1=C1*n+(R1*X+O1*Y)*g,v2=C2*n+(R2*X+O2*Y)*g,ra=(Math.atan2(v1,v0)/RAD+360)%360/1.5,de=(Math.asin(Math.max(-1,Math.min(1,v2)))/RAD+90)/1.5,r0=Math.floor(ra),d0=Math.min(119,Math.floor(de)),fr=ra-r0,fd=de-d0,w=(r,e)=>milch[(d0+e)*240+(r0+r)%240];
   d.data[k]=f>>16;d.data[k+1]=f>>8&255;d.data[k+2]=f&255;d.data[k+3]=((w(0,0)*(1-fr)+w(1,0)*fr)*(1-fd)+(w(0,1)*(1-fr)+w(1,1)*fr)*fd)*7*al}
  x.putImageData(d,0,0);cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';cx.drawImage(milchBild,-G/2,-G/2,b*G,h*G)}
 // Bildpunkte je Bogenmaß in der Mitte der Karte. Mit Kamera so groß wie im Kamerabild, z.passung gleicht aus, was am Handy anders ist.
@@ -258,6 +260,8 @@ function landschaft(cx,pe,rand,W,H,re,ob,rot,grund){const p=pe(enu(z.az,0),-1),l
  rand(vorn(HUEGEL[0]),1,rot?'#2a0602':lauf(-.05,.05,'#2b5f68','#1f4c55'));rand(vorn(HUEGEL[1]),1,rot?'#1c0401':lauf(-.03,.08,'#1b444c','#143840'));rand(vorn(HUEGEL[2]),1,rot?grund:lauf(0,.55,'#0f2d33','#0a2026',grund))}
 // So weit seitlich der Blickrichtung wird gezeichnet. Schaut man steil nach oben, ist auch zu sehen, was hinter einem steht.
 const weite=()=>z.hoehe>25?181:112;
+// Liegt etwas im Umkreis von r Grad um diese Richtung sicher außerhalb des Bildes? Solche Häuser zu zeichnen kostet nur Zeit.
+const ausserhalb=(az,h,r)=>winkel(enu(az,h),enu(z.az,z.hoehe))>r+2*Math.atan(Math.hypot(cv.clientWidth,cv.clientHeight)/4/massstab())/RAD+1;
 // Baumreihe auf der Horizontlinie: Laubkronen und Fichten im Wechsel, Aussehen erfunden
 function baeume(cx,pe,blick,rot,sonnenhoehe=null){const k=sonnenhoehe==null?0:tageslicht(sonnenhoehe),farben=rot?['#1c0300','#260500','#150200']:['#0f2a20','#143326','#0b211a'].map((f,i)=>misch(f,['#4c7a4b','#5b8a52','#3f6b45'][i],k));
  for(let i=0;i<180;i++){const az=i*2+((i*37)%10)/8,h=horizont(az);if(h<3||Math.abs((az-blick+540)%360-180)>weite())continue;
@@ -279,6 +283,7 @@ function haeuser(cx,pe,blick,rot,sonnenhoehe=null){
   const linie=(x0,y0,x1,y1,f,w)=>{cx.beginPath();for(let j=0;j<=6;j++){const p=P(x0+(x1-x0)*j/6,y0+(y1-y0)*j/6);j?cx.lineTo(...p):cx.moveTo(...p)}cx.strokeStyle=f;cx.lineWidth=w;cx.stroke()};
   const y=v=>v>0?v*k:v,first=y(6.4),traufe=y(3.7);
   for(let j=0;j<n;j++){const s=i*5+j*3,x0=-halb+j*b,x1=x0+b,z0=(m,q)=>((s*7+m*5+q*3)%10);
+   const l=Math.atan(x0/D)/RAD,r=Math.atan(x1/D)/RAD,auf=Math.atan(first*1.2/D)/RAD,ab=Math.atan(1.8/D)/RAD;if(ausserhalb(i*45+(l+r)/2,(auf-ab)/2,(r-l+auf+ab)/2+2))continue;
    flaeche(x0,-1.7,x1,traufe,wand[s%wand.length]);
    // Schornstein hinter dem First
    if(b>3){const c=x0+b*(s%2?.27:.7);flaeche(c,first-.2,c+.6,first+.75*k,dach[(s+1)%dach.length]);flaeche(c-.08,first+.75*k,c+.68,first+.9*k,dunkel)}
@@ -302,7 +307,8 @@ function haeuserzeile(cx,pe,blick,rot,sonnenhoehe=null){const licht=sonnenhoehe=
  const waende=[['#3b4a4d','#a9b3ae','#210400'],['#4a4743','#c2b7a4','#2a0600'],['#34454d','#9fb0b3','#1b0300'],['#4b423f','#c4b0a2','#260500']].map(x=>f(...x)),ziegel=[['#5b3430','#a2604f','#3a0a02'],['#4d2f2f','#8f564b','#310800'],['#653b32','#b06a55','#3a0a02']].map(x=>f(...x)),kante=f('#a0685a','#8f564b','#7a1c0c'),dunkel=f('#111f26','#54707c','#0c0100'),hell=rot?'#ff5a38':istTag()?'#a9cbd8':'#ffd68f',rahmen=rot?'#4a0e04':'#8d918a';
  const P=(a,h)=>pe(enu(a,h),-.98),zug=p=>{cx.beginPath();p.forEach((q,i)=>i?cx.lineTo(...q):cx.moveTo(...q))},flaeche=(p,farbe)=>{zug(p);cx.closePath();cx.fillStyle=farbe;cx.fill()},linie=(p,farbe,w)=>{zug(p);cx.strokeStyle=farbe;cx.lineWidth=w;cx.stroke()};
  const senkrecht=(a,h)=>[0,.25,.5,.75,1].map(t=>P(a,-3+(h+3)*t));
- hausliste().forEach((haus,nr)=>{const breit=haus.b-haus.a,mitte=(haus.a+haus.b)/2*STUFE;
+ hausliste().forEach((haus,nr)=>{const breit=haus.b-haus.a,mitte=(haus.a+haus.b)/2*STUFE,gipfel=Math.min(90,Math.max(...haus.p.map(q=>q[1]))+12);
+  if(ausserhalb(mitte,gipfel/2,breit*STUFE/2+gipfel/2+4))return;
   // Hinter dem Betrachter lässt sich nichts zeichnen, dort nur den sichtbaren Teil nehmen
   const p=haus.p.filter(([a])=>Math.abs((a-blick+540)%360-180)<=weite());if(p.length<2)return;const ha=haus.p[0][1],hb=haus.p.at(-1)[1],tief=Math.min(ha,hb),dach=h=>Math.min(6,Math.max(1.2,h*.24));
   // Die Traufe läuft gerade von Wand zu Wand. Bei einem Giebel bleibt darüber die Dachfläche.
@@ -510,7 +516,7 @@ function start(){for(const[id,d]of Object.entries(merken.lies('orte')||{})){cons
 // Schnittstelle für die anderen Dateien
 window.App={
  // Kamera hinter dem Himmel: f liefert die Brennweite in Bildpunkten, null schaltet zurück
- kamera(f){z.kam=f;const p=merken.lies('kameraPassung');z.passung=Number.isFinite(p)&&p>=.6&&p<=1.7?p:1;male()},gewaehlt:()=>ALLE.find(o=>o.id===z.wahl),blicke(b){z.blick=b;z.az=(Math.atan2(b.c[0],b.c[1])/RAD+360)%360;z.hoehe=Math.asin(Math.max(-1,Math.min(1,b.c[2])))/RAD;male()},
+ kamera(f){z.kam=f;const p=merken.lies('kameraPassung');z.passung=Number.isFinite(p)&&p>=.6&&p<=1.7?p:1;male()},gewaehlt:()=>ALLE.find(o=>o.id===z.wahl),blicke(b,sofort){z.blick=b;z.az=(Math.atan2(b.c[0],b.c[1])/RAD+360)%360;z.hoehe=Math.asin(Math.max(-1,Math.min(1,b.c[2])))/RAD;if(!sofort){male();return}cancelAnimationFrame(bild);bild=0;karte()},
  // Bei „Handy folgen“ läuft die Uhrzeit mit, bis man sie am Zeitband verstellt. Das Band liegt dann in der unteren Leiste.
  uhrStellen(){if(z.fest||zug||rollt)return;z.t=Date.now();male()},folgeAn(){rollt=0;zug=null;z.fest=false;$('bLeiste').prepend(zb);const v={t:z.t,n:z.n,zoom:z.zoom};if(z.n)setzeNacht(0);z.zoom=1.5;z.t=Date.now();return v},folgeAus(v){rollt=0;zug=null;z.fest=false;$('bJetzt').hidden=true;$('bPruefen').hidden=false;cv.after(zb);z.blick=null;z.zoom=v.zoom;z.hoehe=nachFolgen();setzeNacht(v.n,v.t);male()},stand:()=>({ansicht:jetztAnsicht,modus:z.modus,d:z.d,mt:nacht(z.n).mt,t:z.film?z.film.bis:z.blick||Math.abs(z.t-Date.now())<15*MIN?null:z.t,um:z.um,live:z.live,ganz:z.ganz,az:z.film?.az??z.az,hoehe:z.film?.hoehe??z.hoehe,folgt:!!z.blick,wahl:z.wahl,gezeigt:!!z.gezeigt,roll:document.documentElement.scrollTop||document.body.scrollTop}),
  setzeStand(s){if(istTag()){if(s.modus==='tag')setzeTag(+s.d||0,Number.isFinite(s.t)?s.t:undefined);ansicht(s.ansicht,'oben');rolle(+s.roll||0);return}let n=0;while(n<29&&nacht(n).mt<s.mt)n++;z.live=s.live===true;z.um=Number.isFinite(s.um)?s.um:null;z.ganz=s.ganz===true;z.wahl=ALLE.some(o=>o.id===s.wahl)?s.wahl:null;setzeNacht(n,Number.isFinite(s.t)?s.t:undefined);if(Number.isFinite(s.az)&&Number.isFinite(s.hoehe)){z.az=s.az;z.hoehe=s.hoehe;if(s.folgt||s.hoehe<5||s.hoehe>88)z.hoehe=nachFolgen()}z.gezeigt=s.gezeigt===true;ansicht(s.ansicht,'oben');rolle(+s.roll||0);if(s.ansicht==='himmel')abendablauf()},listeNeu(){if(z.t!=null)zeigeListe()},neuRechnen(){if(z.t!=null)alles()},trefferZahl:()=>treffer,orte:()=>orte,waehleOrt,lesePlatz,imRahmen,speichereOrt(p){orte={...orte,[p.id]:p};const ok=merken.setz('orte',orte);if(p.id===platz.id)wende();return ok},loescheOrt(id){const{[id]:_,...rest}=orte;orte=rest;merken.setz('orte',orte);if(platz.id===id)waehleOrt(null)},jupitermonde,modus:()=>z.modus,setzeModus,setzeTag,tagNr:()=>z.d,TAGE,nachtNr:()=>istTag()?ersterSonnentag()+z.d:jetztAnsicht==='heute'||jetztAnsicht==='himmel'?z.n:0,fenster:()=>jetztAnsicht==='planen'?Plan.fenster:'ganz',

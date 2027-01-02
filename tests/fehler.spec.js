@@ -711,3 +711,52 @@ test.describe('Wolkenkarte: Link zu Kachelmannwetter (behoben in Version 2.4.1)'
     await expect(page.locator('#wStatus')).toContainText('nicht erreichbar'); await pruefe(page);
   });
 });
+
+test.describe('„Handy folgen“ zieht nicht nach (behoben in Version 2.4.2)', () => {
+  // Gemeldet am 2.1.2027: Beim Schwenken liefen die Himmelsobjekte dem Handy ein Stück hinterher
+  const start = async (app, page) => {
+    await app.oeffne(); await app.bereich('himmel');
+    // Jede Meldung zählt als 16 ms, egal wie schnell der Prüfrechner ist.
+    // melde() schickt die Lage so, wie es Android tut: Drehsensor und Kompass kurz nacheinander. Die Rückseite zeigt nach az, 40° hoch.
+    await page.evaluate(() => {
+      window.phone = { az: 100, h: 40, t: 1000 };
+      window.melde = () => { const a = Bewegung.missweisung(platz.lat, platz.lon) - phone.az, m = (art, alpha, absolute) => { const e = new DeviceOrientationEvent(art, { alpha: (alpha % 360 + 360) % 360, beta: 90 + phone.h, gamma: 0, absolute }); Object.defineProperty(e, 'timeStamp', { value: phone.t }); dispatchEvent(e); }; phone.t += 16; m('deviceorientation', a + 77, false); m('deviceorientationabsolute', a, true); };
+      window.daneben = () => Math.abs((App.stand().az - phone.az + 540) % 360 - 180);
+      window.sensor = setInterval(melde, 16);
+    });
+    await page.locator('#folgen').click();
+    await expect(page.locator('#bLeiste')).toBeVisible();
+    await expect.poll(() => page.evaluate(() => daneben())).toBeLessThan(0.1);
+  };
+  for (const tempo of [5, 15, 40]) test(`Bei einem Schwenk mit ${tempo}° je Sekunde liegt die Karte höchstens 0,2° zurück`, async ({ app, page }) => {
+    await start(app, page);
+    const l = await page.evaluate(async tempo => {
+      clearInterval(sensor); const l = [], blicke = App.blicke; App.blicke = (...a) => { blicke(...a); l.push(daneben()); };
+      for (let i = 0; i < 60; i++) { phone.az += tempo * 0.016; melde(); await new Promise(r => requestAnimationFrame(r)); }
+      App.blicke = blicke; return l.slice(15);
+    }, tempo);
+    expect(l.length).toBeGreaterThan(30);
+    expect(Math.max(...l)).toBeLessThan(0.2);
+  });
+  test('Eine neue Lage ist schon im nächsten Bild zu sehen', async ({ app, page }) => {
+    await start(app, page);
+    const gezeichnet = await page.evaluate(async () => {
+      clearInterval(sensor); const bild = () => new Promise(r => requestAnimationFrame(r)); for (let i = 0; i < 5; i++) await bild();
+      // Jedes Zeichnen der Karte beginnt mit setTransform
+      const cx = document.getElementById('karte').getContext('2d'), alt = cx.setTransform; let n = 0; cx.setTransform = function (...a) { n++; return alt.apply(this, a); };
+      phone.az += 10; melde(); await bild(); const r = n; delete cx.setTransform; return r;
+    });
+    expect(gezeichnet).toBe(1);
+  });
+  test('In der ruhigen Hand zittert das Bild nicht', async ({ app, page }) => {
+    await start(app, page);
+    const streuung = l => Math.sqrt(l.reduce((s, x) => s + x * x, 0) / l.length);
+    const { roh, karte } = await page.evaluate(async () => {
+      clearInterval(sensor); const az = phone.az, roh = [], karte = [], blicke = App.blicke; App.blicke = (...a) => { blicke(...a); karte.push(App.stand().az - az); };
+      // Gleichmäßig wiederholbares Zittern bis 0,1°
+      let z = 1; await new Promise(fertig => { let i = 0; const n = setInterval(() => { z = z * 16807 % 2147483647; const d = (z / 2147483647 - 0.5) * 0.2; roh.push(d); phone.az = az + d; melde(); if (++i === 90) { clearInterval(n); fertig(); } }, 16); });
+      App.blicke = blicke; return { roh, karte };
+    });
+    expect(streuung(karte.slice(5))).toBeLessThan(streuung(roh) * 0.75);
+  });
+});
