@@ -1,5 +1,10 @@
 # Änderungen am Sternenentdecker
 
+## Version 2.4.2
+2. Januar 2027, „Handy folgen“ zieht nicht mehr nach
+
+- Behoben: Bei „Handy folgen“ zog der Himmel beim Schwenken etwas nach. Sterne und Planeten bleiben jetzt an ihrem Platz, wenn du das Handy bewegst.
+
 ## Version 2.4.1
 2. Januar 2027, Vergleich bei der Wolkenkarte
 
