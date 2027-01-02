@@ -74,3 +74,41 @@ test('Im Hintergrund ist die Kamera aus, danach wieder an', async ({ app, page }
   await verdecke(true); expect(await offen(page)).toBe(0);
   await verdecke(false); await expect(page.locator('#himmelKamera')).toBeVisible(); expect(await offen(page)).toBe(1);
 });
+
+// Gemeldet am 2.1.2027: Beim Schwenken wanderte der Mond langsamer als das Zimmer, weil die Kamera 1,2-mal so stark vergrößert wie angenommen
+test.describe('Maßstab des Kamerabildes (behoben in Version 2.4.4)', () => {
+  // Ein Zimmer aus zufälligen Flecken, aufgenommen mit 1,2-facher Brennweite. hell: false ist ein fast schwarzes Bild mit Rauschen.
+  const zimmer = async (page, hell = true) => {
+    await page.evaluate(hell => {
+      window.phone = { az: 185, h: 5 }; const enu = (az, h) => [Math.sin(az * RAD) * Math.cos(h * RAD), Math.cos(az * RAD) * Math.cos(h * RAD), Math.sin(h * RAD)];
+      setInterval(() => dispatchEvent(new DeviceOrientationEvent('deviceorientationabsolute', { alpha: ((Bewegung.missweisung(platz.lat, platz.lon) - phone.az) % 360 + 360) % 360, beta: 90 + phone.h, gamma: 0, absolute: true })), 20);
+      let n = 7; const zufall = () => (n = n * 16807 % 2147483647) / 2147483647, flecken = Array.from({ length: 500 }, () => [enu(135 + zufall() * 100, -45 + zufall() * 100), 15 + zufall() * 60, 40 + Math.floor(zufall() * 200)]);
+      const l = document.createElement('canvas'); l.width = 960; l.height = 1280; const x = l.getContext('2d'), f = 1.2 * 25 / 43.27 * Math.hypot(960, 1280), mal = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+      setInterval(() => {
+        x.fillStyle = hell ? '#777' : '#020202'; x.fillRect(0, 0, 960, 1280); const a = phone.az * RAD, h = phone.h * RAD, c = enu(phone.az, phone.h), re = [Math.cos(a), -Math.sin(a), 0], ob = [-Math.sin(h) * Math.sin(a), -Math.sin(h) * Math.cos(a), Math.cos(h)];
+        if (!hell) { for (let i = 0; i < 200; i++) { x.fillStyle = '#0a0a0a'; x.fillRect(zufall() * 960, zufall() * 1280, 8, 8); } return; }
+        for (const [v, r, g] of flecken) { const t = mal(v, c); if (t < .3) continue; x.fillStyle = `rgb(${g},${g},${g})`; x.beginPath(); x.arc(480 + f * mal(v, re) / t, 640 - f * mal(v, ob) / t, r, 0, 7); x.fill(); }
+      }, 40);
+      navigator.mediaDevices.getUserMedia = async () => l.captureStream(25);
+    }, hell);
+    await page.locator('#folgen').click(); await expect(page.locator('#bLeiste')).toBeVisible();
+    await page.locator('#bKamera').click(); await expect(page.locator('#himmelKamera')).toBeVisible();
+  };
+  // Vier kurze Schwenks um 9°, dazwischen anhalten
+  const schwenke = async page => { for (const z of [194, 185, 194, 185, 194]) { await page.evaluate(z => { phone.az = z; }, z); await page.waitForTimeout(700); } };
+  const mass = page => page.evaluate(() => App.passung());
+  test('Die App misst ihn beim Schwenken und merkt ihn sich', async ({ app, page }) => {
+    await app.oeffne(START); await app.bereich('himmel'); await zimmer(page); expect(await mass(page)).toBe(1); await schwenke(page);
+    await expect.poll(() => mass(page)).toBeGreaterThan(1.16); expect(await mass(page)).toBeLessThan(1.24);
+    expect(await app.gespeichert('kameraPassung')).toBeCloseTo(await mass(page), 5);
+    await page.locator('#bPruefen').click(); await expect(page.locator('#rpWerte')).toContainText(/1,(1[6-9]|2[0-4]), gemessen/);
+  });
+  test('Ein dunkles Bild verstellt ihn nicht', async ({ app, page }) => {
+    await app.oeffne(START); await app.bereich('himmel'); await zimmer(page, false); await schwenke(page); expect(await mass(page)).toBe(1);
+  });
+  test('Von Hand angeglichen bleibt er, bis man zurücksetzt', async ({ app, page }) => {
+    await app.oeffne({ ...START, daten: { orte: { [ORT.id]: ORT }, ort: ORT.id, kameraPassung: 1.4, kameraHand: true } }); await app.bereich('himmel'); await zimmer(page); await schwenke(page); expect(await mass(page)).toBe(1.4);
+    await page.locator('#bPruefen').click(); await page.locator('#rpZurueck').click(); await page.locator('#rpZu').click(); await schwenke(page);
+    await expect.poll(() => mass(page)).toBeLessThan(1.24); expect(await mass(page)).toBeGreaterThan(1.16);
+  });
+});

@@ -1,5 +1,10 @@
 # Änderungen am Sternenentdecker
 
+## Version 2.4.4
+2. Januar 2027, Himmel und Kamerabild im gleichen Maßstab
+
+- Behoben: Viele Handykameras vergrößern stärker, als die App annahm. Beim Schwenken wanderte der Himmel deshalb langsamer als das Kamerabild. Die App misst den Maßstab jetzt selbst, wenn du bei Licht ein paar Mal langsam schwenkst und kurz anhältst, und merkt ihn sich.
+
 ## Version 2.4.3
 2. Januar 2027, „Handy folgen“ bleibt am Platz, ohne Abgleich und mit Kamera
 
