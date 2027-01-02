@@ -1,5 +1,11 @@
 # Änderungen am Sternenentdecker
 
+## Version 2.4.3
+2. Januar 2027, „Handy folgen“ bleibt am Platz, ohne Abgleich und mit Kamera
+
+- Behoben: Bei „Handy folgen“ verschob sich der Himmel nach dem Schwenken gegen die Umgebung, wenn Metall oder ein Magnet den Kompass störte. Die Richtung gibt der Kompass jetzt nur noch beim Start vor und wenn du das Handy flach und ruhig hältst.
+- Behoben: Mit eingeschalteter Kamera passt der Himmel jetzt auch während des Schwenkens zum Kamerabild, das immer etwas verspätet ankommt.
+
 ## Version 2.4.2
 2. Januar 2027, „Handy folgen“ zieht nicht mehr nach
 
