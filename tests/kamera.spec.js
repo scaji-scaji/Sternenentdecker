@@ -22,8 +22,12 @@ test('Die Kamera liegt an jedem Ort hinter dem Himmel und geht mit „Handy folg
   await expect(page.locator('#himmelKamera')).toBeHidden();
   await page.locator('#bKamera').click();
   await expect(page.locator('#himmelKamera')).toBeVisible(); await expect(page.locator('#bKamera')).toHaveAttribute('aria-pressed', 'true');
-  // Die Karte ist durchscheinend, auch unten, wo sonst Häuser oder Landschaft stehen
-  await expect.poll(() => page.evaluate(() => { const c = document.getElementById('karte'), x = c.getContext('2d'); return [.2, .6, .9].map(y => x.getImageData(5, c.height * y, 1, 1).data[3]).every(a => a > 60 && a < 220); })).toBe(true);
+  // Das grüne Kamerabild scheint durch den Himmel, auch unten, wo sonst Häuser oder Landschaft stehen. Es ist auf der Karte selbst gezeichnet.
+  const punkte = () => page.evaluate(() => { const c = document.getElementById('karte'), x = c.getContext('2d'); return [.2, .6, .9].map(y => [...x.getImageData(5, c.height * y, 1, 1).data]); });
+  await expect.poll(async () => (await punkte()).every(([r, g, b, a]) => a === 255 && g > 90 && g > r + 40 && g > b + 40)).toBe(true);
+  // Bei Rotlicht bleibt die Karte durchsichtig, das Video dahinter wird rot gefärbt
+  await page.evaluate(() => document.documentElement.classList.add('rot')); await expect.poll(async () => (await punkte()).every(([, , , a]) => a > 60 && a < 220)).toBe(true);
+  await page.evaluate(() => document.documentElement.classList.remove('rot'));
   await page.locator('#bEnde').click();
   await expect(page.locator('#himmelKamera')).toBeHidden(); expect(await offen(page)).toBe(0);
   expect(await page.evaluate(() => { const c = document.getElementById('karte'); return new Promise(r => setTimeout(() => r(c.getContext('2d').getImageData(5, 5, 1, 1).data[3]), 300)); })).toBe(255);
@@ -139,4 +143,28 @@ test('Ohne anzuhalten misst die App Maßstab und Verspätung des Kamerabildes (b
   // 90 ms plus bis zu drei Bilder, die der Prüfrechner für das Kamerabild selbst braucht
   expect(verzug).toBeGreaterThan(60); expect(verzug).toBeLessThan(200);
   await page.locator('#bPruefen').click(); await expect(page.locator('#rpWerte')).toContainText('ausgeglichen'); await expect(page.locator('#rpWerte')).toContainText(', gemessen');
+});
+
+// Gemeldet am 2.1.2027: Die Objekte ruckelten beim Bewegen noch gegen das Kamerabild
+test('Schwankende Zeitangaben lassen den Himmel nicht ruckeln (behoben in Version 2.4.6)', async ({ app, page }) => {
+  await app.oeffne(START); await app.bereich('himmel');
+  // Schwenk mit 40° je Sekunde. Kamerabilder kommen bis zu 15 ms, Lagemeldungen bis zu 8 ms zu spät, beide auf 0,1° gerundet und unregelmäßig.
+  const fehler = await page.evaluate(async () => {
+    let n = 7; const zufall = () => (n = n * 16807 % 2147483647) / 2147483647, lage = t => 120 + .04 * t, warte = () => new Promise(r => setTimeout(r, 0));
+    let t = 0, rueckruf = null; performance.now = () => t;
+    const melde = (art, d, absolute) => { const e = new DeviceOrientationEvent(art, { alpha: Math.round((((Bewegung.missweisung(platz.lat, platz.lon) - lage(t) + d) % 360 + 360) % 360) * 10) / 10, beta: 95, gamma: 0, absolute }); Object.defineProperty(e, 'timeStamp', { value: t + zufall() * 8 }); dispatchEvent(e); };
+    HTMLVideoElement.prototype.requestVideoFrameCallback = function (f) { rueckruf = f; return 1; };
+    const l = document.createElement('canvas'); l.width = 480; l.height = 640; l.getContext('2d').fillRect(0, 0, 480, 640); navigator.mediaDevices.getUserMedia = async () => l.captureStream(5);
+    const takt = setInterval(() => { melde('deviceorientation', 77, false); melde('deviceorientationabsolute', 0, true); }, 20);
+    document.getElementById('folgen').click(); while (!Bewegung.an()) await new Promise(r => setTimeout(r, 30));
+    document.getElementById('bKamera').click(); while (!rueckruf) await new Promise(r => setTimeout(r, 30)); clearInterval(takt);
+    const l2 = [], blicke = App.blicke; let wahr = 0; App.blicke = (...a) => { blicke(...a); if (a[1]) l2.push((App.stand().az - lage(wahr) + 540) % 360 - 180); };
+    for (let i = 1; i <= 150; i++) { for (let k = 0; k < 2; k++) { t = i * 33 + k * 16; melde('deviceorientation', 77, false); melde('deviceorientationabsolute', 0, true); }
+      wahr = i * 33 - 60; const f = rueckruf; f(t, { captureTime: wahr + zufall() * 15, mediaTime: (i * 33) / 1000 }); if (i % 30 === 0) await warte(); }
+    App.blicke = blicke; return l2.slice(60);
+  });
+  expect(fehler.length).toBeGreaterThan(50);
+  const mitte = fehler.reduce((a, b) => a + b) / fehler.length;
+  // Ein fester Versatz ruckelt nicht, es zählt die Streuung
+  expect(Math.sqrt(fehler.reduce((s, x) => s + (x - mitte) ** 2, 0) / fehler.length)).toBeLessThan(0.08);
 });

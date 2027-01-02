@@ -155,7 +155,7 @@ function karte(){const W=cv.clientWidth,H=cv.clientHeight,d=Math.min(2,devicePix
  const ein=(a,b)=>film?Math.max(0,Math.min(1,(a-sonne[1])/(a-b))):1;
  g.addColorStop(0,farbe('himmel1'));g.addColorStop(1,farbe('himmel2'));cx.fillStyle=g;
  // Mit Kamera scheint das echte Bild durch. Am Tag ist es hell, dann braucht der Himmel mehr Deckung.
- if(z.kam){const h=hor(matrix(Date.now()),koerper('Sun',Date.now()))[1];cx.clearRect(0,0,W,H);cx.globalAlpha=h>0?.68:h>-10?.6:.5;cx.fillRect(0,0,W,H);cx.globalAlpha=1}else cx.fillRect(0,0,W,H);
+ if(z.kam){const h=hor(matrix(Date.now()),koerper('Sun',Date.now()))[1];cx.clearRect(0,0,W,H);kamerabild(W,H,rot);cx.globalAlpha=h>0?.68:h>-10?.6:.5;cx.fillRect(0,0,W,H);cx.globalAlpha=1}else cx.fillRect(0,0,W,H);
  if(film&&!rot)abendhimmel(cx,W,H,sonne,pe);
  if(!istTag())milchstrasse(cx,W,H,S,m,c,re,ob,F,rot,ein(-11,-17));
  const wahl=ALLE.find(o=>o.id===z.wahl);
@@ -206,6 +206,9 @@ function karte(){const W=cv.clientWidth,H=cv.clientHeight,d=Math.min(2,devicePix
  if(istTag())b='Sonne: '+(sonne[1]<0?'unter dem Horizont':richtung(sonne[0])+', '+Math.round(sonne[1])+'° hoch'+(frei(sonne)?'':', verdeckt'));
  zeitband();const w=wolke(z.t);$('blick').textContent=b+(w!=null?' · '+Math.round(w)+' % Wolken':'');
  document.querySelectorAll('#richtung button').forEach((x,i)=>x.setAttribute('aria-pressed',i<8?z.hoehe<78&&Math.round(z.az/45)%8===i:z.hoehe>=78))}
+// Das Kamerabild kommt mit auf die Karte. Läge nur das Video dahinter, zeigte der Browser beide manchmal um ein Bild versetzt, und der Himmel ruckelte.
+// Bei Rotlicht färbt stil.css das Video dahinter um, dort bleibt die Karte durchsichtig.
+function kamerabild(W,H,rot){const v=z.kamVideo,b=v?.videoWidth,h=v?.videoHeight;if(rot||!b||!h||v.readyState<2)return;const k=Math.max(W/b,H/h);cx.drawImage(v,(W-b*k)/2,(H-h*k)/2,b*k,h*k)}
 // Milchstraße: grobes Bild, für jeden Bildpunkt zurück zur Stelle am Himmel gerechnet und weich vergrößert. Mond und heller Himmel lassen sie verblassen.
 let milch=null,milchBild=null;
 function milchstrasse(cx,W,H,S,m,c,re,ob,F,rot,da){const mond=hor(m,koerper('Moon',z.t))[1],al=da*(z.kam?.7:1)*({hell:.4,dorf:.7,dunkel:1}[platz.himmel]??.7)*(1-.7*Math.max(0,Math.sin(mond*RAD))**.5*nacht(z.n).hell);if(al<.02)return;
@@ -518,7 +521,7 @@ window.App={
  // Kamera hinter dem Himmel: f liefert die Brennweite in Bildpunkten, null schaltet zurück
  // Gemessener Maßstab des Kamerabildes, siehe bewegung.js
  passe(p){z.passung=Math.max(.6,Math.min(1.7,p));merken.setz('kameraPassung',z.passung);male()},passung:()=>z.passung||1,
- kamera(f){z.kam=f;const p=merken.lies('kameraPassung');z.passung=Number.isFinite(p)&&p>=.6&&p<=1.7?p:1;male()},gewaehlt:()=>ALLE.find(o=>o.id===z.wahl),blicke(b,sofort){z.blick=b;z.az=(Math.atan2(b.c[0],b.c[1])/RAD+360)%360;z.hoehe=Math.asin(Math.max(-1,Math.min(1,b.c[2])))/RAD;if(!sofort){male();return}cancelAnimationFrame(bild);bild=0;karte()},
+ kamera(f,video=null){z.kam=f;z.kamVideo=video;const p=merken.lies('kameraPassung');z.passung=Number.isFinite(p)&&p>=.6&&p<=1.7?p:1;male()},gewaehlt:()=>ALLE.find(o=>o.id===z.wahl),blicke(b,sofort){z.blick=b;z.az=(Math.atan2(b.c[0],b.c[1])/RAD+360)%360;z.hoehe=Math.asin(Math.max(-1,Math.min(1,b.c[2])))/RAD;if(!sofort){male();return}cancelAnimationFrame(bild);bild=0;karte()},
  // Bei „Handy folgen“ läuft die Uhrzeit mit, bis man sie am Zeitband verstellt. Das Band liegt dann in der unteren Leiste.
  uhrStellen(){if(z.fest||zug||rollt)return;z.t=Date.now();male()},folgeAn(){rollt=0;zug=null;z.fest=false;$('bLeiste').prepend(zb);const v={t:z.t,n:z.n,zoom:z.zoom};if(z.n)setzeNacht(0);z.zoom=1.5;z.t=Date.now();return v},folgeAus(v){rollt=0;zug=null;z.fest=false;$('bJetzt').hidden=true;$('bPruefen').hidden=false;cv.after(zb);z.blick=null;z.zoom=v.zoom;z.hoehe=nachFolgen();setzeNacht(v.n,v.t);male()},stand:()=>({ansicht:jetztAnsicht,modus:z.modus,d:z.d,mt:nacht(z.n).mt,t:z.film?z.film.bis:z.blick||Math.abs(z.t-Date.now())<15*MIN?null:z.t,um:z.um,live:z.live,ganz:z.ganz,az:z.film?.az??z.az,hoehe:z.film?.hoehe??z.hoehe,folgt:!!z.blick,wahl:z.wahl,gezeigt:!!z.gezeigt,roll:document.documentElement.scrollTop||document.body.scrollTop}),
  setzeStand(s){if(istTag()){if(s.modus==='tag')setzeTag(+s.d||0,Number.isFinite(s.t)?s.t:undefined);ansicht(s.ansicht,'oben');rolle(+s.roll||0);return}let n=0;while(n<29&&nacht(n).mt<s.mt)n++;z.live=s.live===true;z.um=Number.isFinite(s.um)?s.um:null;z.ganz=s.ganz===true;z.wahl=ALLE.some(o=>o.id===s.wahl)?s.wahl:null;setzeNacht(n,Number.isFinite(s.t)?s.t:undefined);if(Number.isFinite(s.az)&&Number.isFinite(s.hoehe)){z.az=s.az;z.hoehe=s.hoehe;if(s.folgt||s.hoehe<5||s.hoehe>88)z.hoehe=nachFolgen()}z.gezeigt=s.gezeigt===true;ansicht(s.ansicht,'oben');rolle(+s.roll||0);if(s.ansicht==='himmel')abendablauf()},listeNeu(){if(z.t!=null)zeigeListe()},neuRechnen(){if(z.t!=null)alles()},trefferZahl:()=>treffer,orte:()=>orte,waehleOrt,lesePlatz,imRahmen,speichereOrt(p){orte={...orte,[p.id]:p};const ok=merken.setz('orte',orte);if(p.id===platz.id)wende();return ok},loescheOrt(id){const{[id]:_,...rest}=orte;orte=rest;merken.setz('orte',orte);if(platz.id===id)waehleOrt(null)},jupitermonde,modus:()=>z.modus,setzeModus,setzeTag,tagNr:()=>z.d,TAGE,nachtNr:()=>istTag()?ersterSonnentag()+z.d:jetztAnsicht==='heute'||jetztAnsicht==='himmel'?z.n:0,fenster:()=>jetztAnsicht==='planen'?Plan.fenster:'ganz',
